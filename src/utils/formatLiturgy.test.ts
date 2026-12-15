@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+import { LISTS } from '../config/assignments'
+import { TEMPLATES, templateFields } from '../config/templates'
+import type { FieldValues } from '../types/liturgy'
+import { completion, formatLiturgy } from './formatLiturgy'
+
+const values: FieldValues = {
+  song1: 'S1',
+  callToWorship: 'P-call',
+  song2: 'S2',
+  song3: 'S3',
+  scriptureReading: 'P-reading',
+  song4: 'S4',
+  congregationalReading: 'P-congregational',
+  creed: 'Nicene Creed',
+  song5: 'S5',
+  song6: 'S6',
+  sermon: 'P-sermon',
+  song7: 'S7',
+  serviceLeader: 'Bro. Eder Gayondato',
+  pastoralPrayer: 'Pastor Mark Casas',
+  communionFencing: 'Pastor Kim Castardo',
+  scriptureReader: 'Bro. Abbey Chavez',
+  musicLead: 'Bro. Jherwin Gadaingan',
+}
+
+/** The supplied templates, with each {placeholder} replaced by the sample value. */
+const EXPECTED = {
+  regular: `December 20, 2026
+Preparatory Song: S1
+Call to Worship: P-call
+Congregational Singing: S2
+Congregational Singing: S3
+
+Scripture Reading: P-reading
+Prayer of Confession:
+Congregational Singing: S4
+Congregational Reading of Scripture: P-congregational
+Prayer of Thanksgiving
+Congregational Singing: S5
+
+Pastoral Prayer
+Congregational Singing: S6
+
+Sermon: P-sermon
+Response Song: S7
+
+Service Leader: Bro. Eder Gayondato
+Scripture Reader: Bro. Abbey Chavez
+Music Lead: Bro. Jherwin Gadaingan`,
+
+  communion: `January 3, 2027
+Preparatory Song: S1
+Call to Worship: P-call
+Congregational Singing: S2
+Congregational Singing: S3
+
+Prayer of Confession:
+Congregational Singing: S4
+Congregational Reading of Scripture: P-congregational
+Prayer of Thanksgiving
+Congregational Singing: S5
+
+Pastoral Prayer
+Congregational Singing: S6
+
+Sermon: P-sermon
+Response Song: S7
+
+Communion Proper
+Communion Song: Behold The Lamb
+
+Service Leader: Bro. Eder Gayondato
+Pastoral Prayer: Pastor Mark Casas
+Communion Fencing: Pastor Kim Castardo
+Scripture Reader: Bro. Abbey Chavez
+Music Lead: Bro. Jherwin Gadaingan`,
+
+  creed: `December 27, 2026
+Preparatory Song: S1
+Call to Worship: P-call
+Congregational Singing: S2
+Congregational Singing: S3
+
+Scripture Reading: P-reading
+Prayer of Confession:
+Congregational Singing: S4
+Congregational Reading of Creed: Nicene Creed
+Prayer of Thanksgiving
+Congregational Singing: S5
+
+Pastoral Prayer
+Congregational Singing: S6
+
+Sermon: P-sermon
+Response Song: S7
+
+Service Leader: Bro. Eder Gayondato
+Scripture Reader: Bro. Abbey Chavez
+Music Lead: Bro. Jherwin Gadaingan`,
+}
+
+describe('formatLiturgy', () => {
+  it('matches Template A — Regular Sunday exactly', () => {
+    expect(formatLiturgy(TEMPLATES.regular, '2026-12-20', values)).toBe(EXPECTED.regular)
+  })
+
+  it('matches Template B — First Sunday (Communion) exactly', () => {
+    expect(formatLiturgy(TEMPLATES.communion, '2027-01-03', values)).toBe(EXPECTED.communion)
+  })
+
+  it('matches Template C — Last Sunday (Creed) exactly', () => {
+    expect(formatLiturgy(TEMPLATES.creed, '2026-12-27', values)).toBe(EXPECTED.creed)
+  })
+
+  it('never outputs values of fields hidden by the template', () => {
+    const regular = formatLiturgy(TEMPLATES.regular, '2026-12-20', values)
+    expect(regular).not.toContain('Nicene Creed')
+    expect(regular).not.toContain('Communion')
+    expect(regular).not.toContain('Pastor Mark Casas')
+
+    const communion = formatLiturgy(TEMPLATES.communion, '2027-01-03', values)
+    expect(communion).not.toContain('Scripture Reading:')
+    expect(communion).not.toContain('P-reading')
+    expect(communion).not.toContain('Creed')
+
+    const creed = formatLiturgy(TEMPLATES.creed, '2026-12-27', values)
+    expect(creed).not.toContain('Congregational Reading of Scripture')
+    expect(creed).not.toContain('P-congregational')
+  })
+
+  it('leaves labels bare for empty values, with no placeholders, braces or markup', () => {
+    const text = formatLiturgy(TEMPLATES.regular, '2026-12-20', {})
+    expect(text).not.toMatch(/[{}()<>*#]|undefined|null/)
+    expect(text.split('\n')[1]).toBe('Preparatory Song:')
+    expect(text).not.toMatch(/ \n| $/) // no trailing spaces
+    expect(text).toContain('Prayer of Confession:\nCongregational Singing:')
+  })
+
+  it('trims whitespace around typed values', () => {
+    const text = formatLiturgy(TEMPLATES.regular, '2026-12-20', { song1: '  Amazing Grace  ' })
+    expect(text.split('\n')[1]).toBe('Preparatory Song: Amazing Grace')
+  })
+
+  it('uses plain \\n line breaks and single blank lines between paragraphs', () => {
+    const text = formatLiturgy(TEMPLATES.communion, '2027-01-03', values)
+    expect(text).not.toContain('\r')
+    expect(text).not.toMatch(/\n{3,}/)
+    expect(text.split('\n\n')).toHaveLength(6)
+  })
+})
+
+describe('completion', () => {
+  it('counts only applicable editable fields', () => {
+    expect(completion(TEMPLATES.regular, {})).toEqual({ filled: 0, total: 14 })
+    expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 15 })
+    expect(completion(TEMPLATES.creed, {})).toEqual({ filled: 0, total: 14 })
+    expect(completion(TEMPLATES.regular, values)).toEqual({ filled: 14, total: 14 })
+    expect(completion(TEMPLATES.regular, { song1: '   ' })).toEqual({ filled: 0, total: 14 })
+  })
+
+  it('every template field resolves to a definition', () => {
+    for (const t of Object.values(TEMPLATES)) expect(templateFields(t).length).toBeGreaterThan(0)
+  })
+})
+
+describe('lists of values', () => {
+  it('keep the exact names and order', () => {
+    expect(LISTS.serviceLeader).toEqual([
+      'Bro. Eder Gayondato',
+      'Deacon John Paul Tolin',
+      'Deacon Angelo Kabigting',
+      'Pastor Roseman Natunay',
+      'Pastor Mark Casas',
+    ])
+    expect(LISTS.scriptureReader).toEqual([
+      'Bro. Jervil Angelo De Leon',
+      'Bro. Joshua Valientes',
+      'Bro. Abbey Chavez',
+      'Bro. Elbert Lloveras',
+    ])
+    expect(LISTS.musicLead).toEqual(['Bro. Jherwin Gadaingan', 'Bro. Joshua Valientes', 'Bro. Eder Gayondato'])
+    const pastors = ['Pastor Roseman Natunay', 'Pastor Mark Casas', 'Pastor Kim Castardo']
+    expect(LISTS.pastoralPrayer).toEqual(pastors)
+    expect(LISTS.communionFencing).toEqual(pastors)
+    expect(LISTS.creed).toEqual(['Nicene Creed', 'Apostles Creed'])
+  })
+})

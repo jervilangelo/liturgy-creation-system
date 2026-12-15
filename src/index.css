@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-ground: #f4f4f2;
+  --color-surface: #ffffff;
+  --color-raised: #eeeeeb;
+  --color-line: #e3e3df;
+  --color-rule: #ededea;
+  --color-control: #cbcbc5;
+  --color-ink: #1d1d1b;
+  --color-muted: #5c5a55;
+  --color-faint: #6b6963;
+  --color-accent: #3c6455;
+  --color-accent-soft: #e3ebe6;
+  --color-notice-bg: #fbf5e6;
+  --color-notice-line: #ecdcaf;
+  --color-notice-ink: #7a4a0c;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ground text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
