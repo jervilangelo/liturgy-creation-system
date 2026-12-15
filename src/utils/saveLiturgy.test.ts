@@ -16,6 +16,7 @@ const rest = {
   communionFencing: 'Pastor Kim Castardo',
   creed: 'Nicene Creed',
   exhortation: 'Deacon JP Tolin',
+  preacher: 'Pastor Kim Castardo',
   cppSong1: 'S7',
   cppSong2: 'S2',
 }
@@ -30,7 +31,7 @@ const draft = (date: string, templateId: LiturgyDraft['templateId'], extra = {})
 
 describe('missingFields', () => {
   it('requires every applicable field', () => {
-    expect(missingFields(TEMPLATES.regular, {}, known)).toHaveLength(14)
+    expect(missingFields(TEMPLATES.regular, {}, known)).toHaveLength(15)
     expect(missingFields(TEMPLATES.communion, draft('2027-01-03', 'communion').values, known)).toEqual([])
   })
   it('rejects songs that are no longer in the SongList', () => {
@@ -46,7 +47,7 @@ describe('buildSavedLiturgy', () => {
   it('stores the template-specific fields, text and timestamps', () => {
     const r = buildSavedLiturgy(draft('2026-12-27', 'creed'), TEMPLATES.creed, library, null, now)
     expect(r.id).toBe('2026-12-27')
-    expect(r.assignments).toEqual({ serviceLeader: 'Bro. Eder Gayondato', scriptureReader: 'Bro. Abbey Chavez', musicLead: 'Bro. Joshua Valientes', creed: 'Nicene Creed' })
+    expect(r.assignments).toEqual({ preacher: 'Pastor Kim Castardo', serviceLeader: 'Bro. Eder Gayondato', scriptureReader: 'Bro. Abbey Chavez', musicLead: 'Bro. Joshua Valientes', creed: 'Nicene Creed' })
     expect(r.songs).not.toHaveProperty('cppSong1')
     expect(r.passages).not.toHaveProperty('congregationalReading')
     expect(r.text).toContain('Congregational Reading of Creed: Nicene Creed')

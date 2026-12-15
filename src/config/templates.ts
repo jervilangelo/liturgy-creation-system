@@ -31,6 +31,7 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
   communionFencing: { id: 'communionFencing', formLabel: 'Communion Fencing', kind: 'select', list: 'communionFencing' },
   scriptureReader: { id: 'scriptureReader', formLabel: 'Scripture Reader', kind: 'select', list: 'scriptureReader' },
   musicLead: { id: 'musicLead', formLabel: 'Music Lead', kind: 'select', list: 'musicLead' },
+  preacher: { id: 'preacher', formLabel: 'Preacher', kind: 'select', list: 'preacher' },
   exhortation: { id: 'exhortation', formLabel: 'Exhortation', kind: 'select', list: 'exhortation' },
   cppSong1: { id: 'cppSong1', formLabel: 'Congregational Singing', hint: 'CPP Song 1', kind: 'song' },
   cppSong2: { id: 'cppSong2', formLabel: 'Congregational Singing', hint: 'CPP Song 2', kind: 'song' },
@@ -56,9 +57,13 @@ const pastoralPrayer: TemplateBlock = {
 const sermon: TemplateBlock = {
   lines: [field('Sermon', 'sermon'), field('Response Song', 'song7')],
 }
+/** Preacher appears on the poster and in saved liturgies, not in the copied text. */
+const preacher: TemplateLine = { type: 'field', label: 'Preacher', field: 'preacher', inText: false }
+
 const standardAssignments: TemplateBlock = {
   assignments: true,
   lines: [
+    preacher,
     field('Service Leader', 'serviceLeader'),
     field('Scripture Reader', 'scriptureReader'),
     field('Music Lead', 'musicLead'),
@@ -131,6 +136,7 @@ export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
       {
         assignments: true,
         lines: [
+          preacher,
           field('Service Leader', 'serviceLeader'),
           field('Pastoral Prayer', 'pastoralPrayer'),
           field('Communion Fencing', 'communionFencing'),

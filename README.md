@@ -18,11 +18,34 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Takes songs from the live SongList.** Every song field is a searchable dropdown: seven per service, plus two CPP songs on second Sundays.
   - Each song shows its Last Sung date. Once chosen, it shows its Lyrics and Chords links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
+- **Makes the Order of Worship poster.** The preview panel has two tabs, **Text Preview** and **Poster Preview**. The poster follows the church's Canva design: background, gold Lora heading, divider, right-aligned date, songs as bullets, assignments, and the logo at the bottom right. It updates as you type, and **Download Poster** saves a 3000 × 3000 PNG named `ECCM-Order-of-Worship-YYYY-MM-DD.png`. See [Poster](#poster).
 - **Shows a live preview,** copies plain text for Messenger, clears single fields or everything (Clear All), keeps the unsaved draft on the device, and counts completed fields.
 - **Saves the finalized liturgy** to Supabase, one per service date. Every field must be filled, and saving asks for confirmation. Saving a date that already has a liturgy asks before replacing it. If another device changed it in the meantime, you choose between loading their version and replacing it with yours.
 - **Updates Last Sung** in the sheet after a confirmed save, then shows one of these:
   - **"Liturgy saved successfully. Google Sheets Last Sung dates have been synchronized."** This appears only when Google confirms the change.
   - **"Liturgy saved. Google Sheets synchronization pending."** This comes with a **Retry Sync** button. The saved liturgy is never lost.
+
+## Poster
+
+- **Where the code is:** everything lives in [`src/poster/`](src/poster).
+  - `config.ts` holds every size, colour and position, measured from the Canva export.
+  - `content.ts` maps the form to the poster's order of worship.
+  - `layout.ts` wraps and fits the text.
+  - `render.ts` draws the poster on a canvas.
+- **Preview and download match:** both draw the same layout with the same function. The preview simply scales it down.
+- **Order of worship:** the poster adds the printed-only elements (Welcome and Announcement, Benediction, Moment of Silence and Reflection, Doxology) and shows each song as a bullet. It follows the template:
+  - Communion adds Communion Proper, *Communion Song: Behold The Lamb*, Pastoral Prayer and Communion Fencing.
+  - Second Sunday adds *Congregational Prayer and Praise* with both songs, plus Exhortation.
+  - Creed Reading shows *Congregational Reading of Creed*.
+  - The copied text liturgy is unchanged.
+- **Preacher** is a required assignment (from `src/config/assignments.ts`). It appears on the poster and in saved liturgies, but not in the copied text.
+- **Fitting text:**
+  - Long entries wrap and are never cut.
+  - When a liturgy is long, the body text shrinks step by step so it stays inside the margins and clear of the logo.
+  - Below 58 px the app warns that the text may be hard to read.
+- **Assets:** the assets are `public/img/background.png` (already darkened, so no overlay is drawn) and `public/img/logo.png`. Lora is self-hosted in `src/poster/fonts/` under the SIL Open Font License.
+- **Loading:** the poster code, font and background load only when the Poster tab is opened. The PNG is made only after the font and images have loaded.
+- **Side effects:** downloading never saves a liturgy or touches Google Sheets.
 
 ## Production architecture
 

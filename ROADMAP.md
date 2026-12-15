@@ -55,6 +55,13 @@
 - [x] Protected `/api/songs` (direct Lyrics/Chords links) and `/api/last-sung` with session checks, an account allowlist, input validation and rate limiting
 - [x] Preview deployments write only to a private test copy of the sheet
 
+## Phase 5 — Order of Worship poster ✅
+
+- Poster Preview tab next to the text preview, updating live from the form
+- A native canvas renderer that matches the Canva design (measured from the Canva export); self-hosted Lora; 3000 × 3000 PNG download
+- All four templates; automatic wrapping and text fitting; readability warning
+- Preacher assignment added (poster and saved liturgies; not in the copied text)
+
 ## Later (not started)
 
 - [ ] History view: browse past Sundays, copy one, or start a new liturgy from it

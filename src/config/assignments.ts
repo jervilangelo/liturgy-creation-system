@@ -35,6 +35,7 @@ export const LISTS: Record<ListId, readonly string[]> = {
     'Pastor Kim Castardo',
   ],
   creed: ['Nicene Creed', 'Apostles Creed'],
+  preacher: ['Pastor Roseman Natunay', 'Pastor Mark Casas', 'Pastor Kim Castardo'],
   exhortation: [
     'Bro. Jherwin Gadaingan',
     'Bro. Joshua Valientes',

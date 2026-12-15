@@ -1,5 +1,5 @@
 import { Copy, Eye, PencilLine } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ActionButtons, primaryButton } from './components/ActionButtons'
 import { CompletionIndicator } from './components/CompletionIndicator'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -20,12 +20,17 @@ import { completion, formatLiturgy, renderLiturgy } from './utils/formatLiturgy'
 import { buildSavedLiturgy, missingFields } from './utils/saveLiturgy'
 
 type MobileView = 'edit' | 'preview'
+type PreviewTab = 'text' | 'poster'
+
+// The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
+const PosterPreview = lazy(() => import('./components/PosterPreview'))
 
 export default function App({ onSignOut }: { onSignOut?: () => void }) {
   const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved } = useLiturgyDraft()
   const [conflict, setConflict] = useState<{ current: SavedLiturgy | null } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mobileView, setMobileView] = useState<MobileView>('edit')
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('text')
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
   const library = useSongLibrary()
@@ -144,14 +149,49 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
           className={`${mobileView === 'preview' ? '' : 'hidden'} lg:block`}
         >
           <div className="rounded-lg border border-line bg-surface lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col">
-            <div className="flex items-baseline justify-between gap-3 border-b border-rule px-4 pt-4 pb-3 sm:px-5">
-              <h2 id="preview-heading" className="text-base font-semibold">
+            <div className="flex items-center justify-between gap-3 border-b border-rule px-4 pt-3 pb-3 sm:px-5">
+              <h2 id="preview-heading" className="sr-only">
                 Preview
               </h2>
-              <span className="truncate text-[13px] text-muted">{template.name}</span>
+              <div className="flex rounded-md bg-raised p-1" role="tablist" aria-label="Preview type">
+                {(
+                  [
+                    ['text', 'Text Preview'],
+                    ['poster', 'Poster Preview'],
+                  ] as const
+                ).map(([tab, label]) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    id={`tab-${tab}`}
+                    aria-selected={previewTab === tab}
+                    aria-controls={`panel-${tab}`}
+                    onClick={() => setPreviewTab(tab)}
+                    className={
+                      'h-8 rounded px-2.5 text-[13px] font-medium transition-colors ' +
+                      (previewTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden truncate text-[13px] text-muted min-[420px]:inline">{template.name}</span>
             </div>
-            <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5 lg:flex-1">
-              <LiturgyPreview blocks={blocks} />
+            <div
+              id={`panel-${previewTab}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${previewTab}`}
+              className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5 lg:flex-1"
+            >
+              {previewTab === 'text' ? (
+                <LiturgyPreview blocks={blocks} />
+              ) : (
+                <Suspense fallback={<p className="text-sm text-muted">Preparing the poster…</p>}>
+                  <PosterPreview template={template} date={draft.date} values={draft.values} />
+                </Suspense>
+              )}
             </div>
             <div className="space-y-4 border-t border-rule px-4 py-4 sm:px-5">
               <CompletionIndicator filled={filled} total={total} />

@@ -30,7 +30,9 @@ function renderLine(line: TemplateLine, date: string, values: FieldValues): Rend
  * The preview renders this structure; the clipboard joins it into plain text.
  */
 export function renderLiturgy(template: LiturgyTemplate, date: string, values: FieldValues): RenderedLine[][] {
-  return template.blocks.map((block) => block.lines.map((line) => renderLine(line, date, values)))
+  return template.blocks.map((block) =>
+    block.lines.filter((line) => !(line.type === 'field' && line.inText === false)).map((line) => renderLine(line, date, values)),
+  )
 }
 
 /** Plain text, one line per element, one blank line between paragraphs. */

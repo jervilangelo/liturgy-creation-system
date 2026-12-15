@@ -19,6 +19,7 @@ export type FieldId =
   | 'scriptureReader'
   | 'musicLead'
   | 'exhortation'
+  | 'preacher'
   | 'cppSong1'
   | 'cppSong2'
 
@@ -30,6 +31,7 @@ export type ListId =
   | 'communionFencing'
   | 'creed'
   | 'exhortation'
+  | 'preacher'
 
 export interface FieldDefinition {
   id: FieldId
@@ -46,7 +48,8 @@ export interface FieldDefinition {
 /** One line of a liturgy template. */
 export type TemplateLine =
   | { type: 'date' }
-  | { type: 'field'; label: string; field: FieldId }
+  /** `inText: false` keeps a field out of the plain-text liturgy (e.g. Preacher, used on the poster). */
+  | { type: 'field'; label: string; field: FieldId; inText?: false }
   | { type: 'fixed'; text: string }
 
 /** A paragraph of lines; paragraphs are separated by one blank line. */

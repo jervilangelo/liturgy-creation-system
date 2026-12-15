@@ -23,6 +23,7 @@ const values: FieldValues = {
   scriptureReader: 'Bro. Abbey Chavez',
   musicLead: 'Bro. Jherwin Gadaingan',
   exhortation: 'Deacon JP Tolin',
+  preacher: 'Pastor Kim Castardo',
   cppSong1: 'C1',
   cppSong2: 'C2',
 }
@@ -190,13 +191,14 @@ describe('formatLiturgy', () => {
 
 describe('completion', () => {
   it('counts only applicable editable fields', () => {
-    expect(completion(TEMPLATES.regular, {})).toEqual({ filled: 0, total: 14 })
-    expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 15 })
-    expect(completion(TEMPLATES.creed, {})).toEqual({ filled: 0, total: 14 })
-    expect(completion(TEMPLATES.cpp, {})).toEqual({ filled: 0, total: 17 })
-    expect(completion(TEMPLATES.cpp, values)).toEqual({ filled: 17, total: 17 })
-    expect(completion(TEMPLATES.regular, values)).toEqual({ filled: 14, total: 14 })
-    expect(completion(TEMPLATES.regular, { song1: '   ' })).toEqual({ filled: 0, total: 14 })
+    // Preacher counts as a required field (poster), though it is not in the copied text.
+    expect(completion(TEMPLATES.regular, {})).toEqual({ filled: 0, total: 15 })
+    expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 16 })
+    expect(completion(TEMPLATES.creed, {})).toEqual({ filled: 0, total: 15 })
+    expect(completion(TEMPLATES.cpp, {})).toEqual({ filled: 0, total: 18 })
+    expect(completion(TEMPLATES.cpp, values)).toEqual({ filled: 18, total: 18 })
+    expect(completion(TEMPLATES.regular, values)).toEqual({ filled: 15, total: 15 })
+    expect(completion(TEMPLATES.regular, { song1: '   ' })).toEqual({ filled: 0, total: 15 })
   })
 
   it('every template field resolves to a definition', () => {
