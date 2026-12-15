@@ -93,14 +93,114 @@ export type Database = {
         }
         Relationships: []
       }
+      liturgy_drafts: {
+        Row: {
+          created_at: string
+          draft_data: NonNullable<Json>
+          field_editors: NonNullable<Json>
+          field_versions: NonNullable<Json>
+          finalized_at: string | null
+          finalized_by: string | null
+          id: string
+          service_date: string
+          status: string
+          template_id: string
+          template_overridden: boolean
+          updated_at: string
+          updated_by: string | null
+          version: number
+          draft_state: Json | null
+        }
+        ComputedFields: "draft_state"
+        Insert: {
+          created_at?: string
+          draft_data?: NonNullable<Json>
+          field_editors?: NonNullable<Json>
+          field_versions?: NonNullable<Json>
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          service_date: string
+          status?: string
+          template_id: string
+          template_overridden?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          draft_data?: NonNullable<Json>
+          field_editors?: NonNullable<Json>
+          field_versions?: NonNullable<Json>
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          service_date?: string
+          status?: string
+          template_id?: string
+          template_overridden?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      draft_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
+      draft_state: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["liturgy_drafts"]["Row"],
+            Database["public"]["Tables"]["liturgy_drafts"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      draft_topic: { Args: { p_date: string }; Returns: string }
+      finalize_liturgy_draft: {
+        Args: { p_date: string; p_editor: string; p_version: number }
+        Returns: Json
+      }
       is_planning_account: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      open_liturgy_draft: {
+        Args: { p_date: string; p_template: string }
+        Returns: Json
+      }
+      reopen_liturgy_draft: {
+        Args: { p_date: string; p_editor: string }
+        Returns: Json
+      }
+      replace_liturgy_values: {
+        Args: { p_date: string; p_editor: string; p_values: Json }
+        Returns: Json
+      }
+      set_liturgy_field: {
+        Args: {
+          p_base_rev: number
+          p_date: string
+          p_editor: string
+          p_field: string
+          p_value: string
+        }
+        Returns: Json
+      }
+      set_liturgy_template: {
+        Args: {
+          p_base_rev: number
+          p_date: string
+          p_editor: string
+          p_overridden: boolean
+          p_template: string
+        }
+        Returns: Json
       }
     }
     Enums: {

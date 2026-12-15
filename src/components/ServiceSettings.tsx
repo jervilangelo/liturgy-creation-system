@@ -9,21 +9,28 @@ interface Props {
   templateOverridden: boolean
   onDateChange: (date: string) => void
   onTemplateChange: (id: TemplateId) => void
+  /** Shown at the right of the heading (shared draft save status). */
+  status?: React.ReactNode
+  /** Locks the template choice (finalized liturgy). */
+  locked?: boolean
 }
 
 const stepButton =
   'flex size-11 shrink-0 items-center justify-center rounded-md border border-control bg-surface text-muted ' +
   'transition-colors hover:border-faint hover:text-ink active:bg-raised sm:size-10'
 
-export function ServiceSettings({ date, templateId, templateOverridden, onDateChange, onTemplateChange }: Props) {
+export function ServiceSettings({ date, templateId, templateOverridden, onDateChange, onTemplateChange, status, locked = false }: Props) {
   const detected = detectTemplate(date)
   const sunday = isSunday(date)
 
   return (
     <section aria-labelledby="service-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-      <h2 id="service-heading" className="text-base font-semibold">
-        Service
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="service-heading" className="text-base font-semibold">
+          Service
+        </h2>
+        {status}
+      </div>
 
       <div className="mt-4">
         <label htmlFor="service-date" className="mb-1.5 block text-sm font-medium">
@@ -57,7 +64,7 @@ export function ServiceSettings({ date, templateId, templateOverridden, onDateCh
         )}
       </div>
 
-      <fieldset className="mt-5">
+      <fieldset className="mt-5" disabled={locked}>
         <legend className="mb-1.5 text-sm font-medium">Template</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {TEMPLATE_ORDER.map((id) => {

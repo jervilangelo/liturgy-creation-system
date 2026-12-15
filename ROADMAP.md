@@ -73,6 +73,13 @@
 - Protected `/api/scripture` proxy to the official ESV API, with validation, rate limiting, caches of at most 500 verses, Crossway attribution and a link to esv.org
 - Needs `ESV_API_KEY` from api.esv.org (see README)
 
+## Phase 7 — Live collaboration ✅
+
+- One shared draft per service date in Supabase; edits saved per field and broadcast live to everyone on that date
+- Revision-checked writes (stale writes become conflicts with Keep mine / Use theirs); resync after reconnecting; offline edits kept until confirmed
+- Presence: self-chosen editor names, "Live · N editors online", per-field "is editing" notes
+- Save Liturgy finalizes the shared draft once (locks it for everyone; Reopen to Revise); only finalizing updates Last Sung
+
 ## Later (not started)
 
 - [ ] Service Review module (can reuse `ScriptureViewer`)

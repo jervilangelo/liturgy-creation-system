@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, RefreshCw, Save } from 'lucide-react'
+import { CircleAlert, CircleCheck, Lock, RefreshCw, Save } from 'lucide-react'
 import { displaySongTitle } from '../../shared/songs'
 import type { SavedLiturgy } from '../services/liturgyRepository'
 import { primaryButton, secondaryButton } from './ActionButtons'
@@ -15,6 +15,9 @@ interface Props {
   loadError: string | null
   onSave: () => void
   onRetrySync: () => void
+  /** Shared drafts: the liturgy is finalized and locked for everyone. */
+  finalized?: { by: string | null; at: string | null } | null
+  onReopen?: () => void
 }
 
 const stamp = (iso: string) =>
@@ -27,7 +30,7 @@ const stamp = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso))
 
-export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, loadError, onSave, onRetrySync }: Props) {
+export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, loadError, onSave, onRetrySync, finalized, onReopen }: Props) {
   return (
     <section aria-labelledby="save-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -65,6 +68,24 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, 
         </div>
       )}
 
+      {finalized && (
+        <div className="mt-4 flex flex-col gap-3 rounded-md bg-raised px-3 py-2.5 text-[13px] sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2 text-ink">
+            <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted" strokeWidth={2} />
+            <span>
+              Finalized{finalized.by ? ` by ${finalized.by}` : ''}
+              {finalized.at ? `, ${stamp(finalized.at)}` : ''}. Editing is locked for everyone.
+            </span>
+          </p>
+          {onReopen && (
+            <button type="button" onClick={onReopen} className={`${secondaryButton} shrink-0`}>
+              Reopen to Revise
+            </button>
+          )}
+        </div>
+      )}
+
+      {!finalized && (
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <button type="button" onClick={onSave} disabled={saving || loading} className={`${primaryButton} w-full disabled:opacity-60 sm:w-auto`}>
           <Save aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -76,6 +97,7 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, 
           </p>
         )}
       </div>
+      )}
     </section>
   )
 }

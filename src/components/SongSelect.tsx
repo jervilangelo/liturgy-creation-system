@@ -14,6 +14,8 @@ interface Props {
   library: SongLibrary
   onChange: (value: string) => void
   onClear: () => void
+  /** A small element at the right of the label row (e.g. who else is choosing). */
+  action?: React.ReactNode
 }
 
 /** Search ignores case and punctuation: "holy, holy" finds "HOLY HOLY HOLY". */
@@ -26,7 +28,7 @@ const searchKey = (text: string) =>
 const lastSungText = (song: Song) => (song.lastSung ? `Last sung ${formatServiceDate(song.lastSung)}` : 'Not sung yet')
 
 /** Searchable single-select over the live SongList. Free text is never accepted. */
-export function SongSelect({ id, label, hint, value, invalid, library, onChange, onClear }: Props) {
+export function SongSelect({ id, label, hint, value, invalid, library, onChange, onClear, action }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -92,10 +94,13 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
 
   return (
     <div ref={rootRef}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-2 text-sm font-medium">
-        {label}
-        {hint && <span className="text-xs font-normal text-faint">{hint}</span>}
-      </label>
+      <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2">
+        <label htmlFor={id} className="flex items-baseline gap-2 text-sm font-medium">
+          {label}
+          {hint && <span className="text-xs font-normal text-faint">{hint}</span>}
+        </label>
+        {action}
+      </div>
 
       <div className="relative">
         <button

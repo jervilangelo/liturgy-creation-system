@@ -1,6 +1,10 @@
 import { Copy, Eye, PencilLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useDraft } from './collab/useDraft'
+import { useEditorName } from './collab/identity'
 import { ActionButtons, primaryButton } from './components/ActionButtons'
+import { PresenceIndicator, SaveStatus } from './components/collab/CollabStatus'
+import { EditorNameDialog } from './components/collab/EditorNameDialog'
 import { CompletionIndicator } from './components/CompletionIndicator'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Header } from './components/Header'
@@ -9,8 +13,7 @@ import { LiturgyPreview } from './components/LiturgyPreview'
 import { SaveLiturgy } from './components/SaveLiturgy'
 import { ServiceSettings } from './components/ServiceSettings'
 import { Toast } from './components/Toast'
-import { TEMPLATES } from './config/templates'
-import { useLiturgyDraft } from './hooks/useLiturgyDraft'
+import { FIELDS, TEMPLATES, templateFields } from './config/templates'
 import { useSavedLiturgy } from './hooks/useSavedLiturgy'
 import { useSongLibrary } from './hooks/useSongLibrary'
 import { LiturgyConflictError, type SavedLiturgy } from './services/liturgyRepository'
@@ -18,6 +21,8 @@ import { copyText } from './utils/clipboard'
 import { formatServiceDate } from './utils/dateUtils'
 import { completion, formatLiturgy, renderLiturgy } from './utils/formatLiturgy'
 import { buildSavedLiturgy, missingFields } from './utils/saveLiturgy'
+import { resolvedValue } from './utils/fieldValues'
+import type { TemplateId } from './types/liturgy'
 
 type MobileView = 'edit' | 'preview'
 type PreviewTab = 'text' | 'poster'
@@ -26,7 +31,13 @@ type PreviewTab = 'text' | 'poster'
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
 
 export default function App({ onSignOut }: { onSignOut?: () => void }) {
-  const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved } = useLiturgyDraft()
+  const { name: editorName, setName: setEditorName } = useEditorName()
+  const [nameDialog, setNameDialog] = useState(false)
+  const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved, collab } = useDraft(editorName)
+  const [templateChange, setTemplateChange] = useState<{ id: TemplateId; lost: string[] } | null>(null)
+  const [reopenOpen, setReopenOpen] = useState(false)
+  const finalized = collab?.status === 'finalized'
+  const locked = !!collab && (!collab.ready || finalized)
   const [conflict, setConflict] = useState<{ current: SavedLiturgy | null } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mobileView, setMobileView] = useState<MobileView>('edit')
@@ -51,6 +62,34 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
+  // Another device finalized or reopened this date: refresh the saved record shown here.
+  const reloadSaved = saved.reload
+  useEffect(() => {
+    if (collab?.ready) void reloadSaved()
+  }, [collab?.status, collab?.finalizedAt, collab?.ready, reloadSaved])
+  // Finalization is announced before the finalizing device has stored the record; look again
+  // a few times (bounded) until it appears.
+  const awaitingRecord = !!collab && collab.status === 'finalized' && !saved.loading && !saved.record
+  useEffect(() => {
+    if (!awaitingRecord) return
+    let tries = 0
+    const t = window.setInterval(() => {
+      if (++tries > 10) window.clearInterval(t)
+      else void reloadSaved()
+    }, 3000)
+    return () => window.clearInterval(t)
+  }, [awaitingRecord, reloadSaved])
+
+  /** Switching template asks first when filled fields would drop out of the liturgy. */
+  const handleTemplateChange = (id: TemplateId) => {
+    const next = new Set(templateFields(TEMPLATES[id]))
+    const lost = templateFields(template)
+      .filter((f) => !next.has(f) && resolvedValue(f, draft.values))
+      .map((f) => FIELDS[f].formLabel + (FIELDS[f].hint ? ` (${FIELDS[f].hint})` : ''))
+    if (lost.length) setTemplateChange({ id, lost })
+    else setTemplate(id)
+  }
+
   const showToast = (message: string, tone: 'success' | 'error' = 'success', ms = 2600) => {
     window.clearTimeout(toastTimer.current)
     setToast({ message, tone })
@@ -66,7 +105,20 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
     }
   }
 
-  const handleSaveClick = () => {
+  const handleSaveClick = async () => {
+    if (collab) {
+      if (finalized) return
+      // Make sure every edit made here is in the shared draft before finalizing.
+      const flushed = await collab.flush()
+      if (!flushed) {
+        showToast(
+          collab.conflictCount > 0 ? 'Resolve the highlighted conflicts before saving.' : 'Some changes are not saved yet. Check the connection and try again.',
+          'error',
+          4000,
+        )
+        return
+      }
+    }
     if (missing.length > 0) {
       setShowErrors(true)
       setMobileView('edit')
@@ -81,7 +133,25 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
     setSaveOpen(false)
     setConflict(null)
     setSaving(true)
+    let claimed = false
     try {
+      if (collab) {
+        // Claim finalization once; another device finalizing at the same moment gets a clear message.
+        const claim = await collab.finalize()
+        if (!claim.ok) {
+          showToast(
+            claim.reason === 'finalized'
+              ? `${claim.by ?? 'Someone'} already finalized this liturgy.`
+              : claim.reason === 'changed'
+                ? 'Someone changed the liturgy just now. Review the latest values and save again.'
+                : 'Could not finalize the liturgy. Check the connection and try again.',
+            'error',
+            4500,
+          )
+          return
+        }
+        claimed = true
+      }
       const record = buildSavedLiturgy(draft, template, library.songs.map((s) => s.title), base)
       const result = await saved.save(record, base?.version ?? null)
       setShowErrors(false)
@@ -91,6 +161,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
         3500,
       )
     } catch (e) {
+      if (claimed) await collab?.reopen() // the save failed: undo the finalization
       if (e instanceof LiturgyConflictError) setConflict({ current: e.current })
       else showToast('Could not save the liturgy. Check the connection and try again. Nothing was sent to Google Sheets.', 'error', 4500)
     } finally {
@@ -110,7 +181,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
 
   return (
     <div className="min-h-dvh pb-24 lg:pb-0">
-      <Header onSignOut={onSignOut} />
+      <Header onSignOut={onSignOut} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} />
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
@@ -119,7 +190,9 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
             templateId={draft.templateId}
             templateOverridden={draft.templateOverridden}
             onDateChange={setDate}
-            onTemplateChange={setTemplate}
+            onTemplateChange={handleTemplateChange}
+            status={collab && <SaveStatus collab={collab} />}
+            locked={locked}
           />
           <LiturgyForm
             template={template}
@@ -128,6 +201,8 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
             invalid={invalid}
             onChange={setValue}
             onClear={clearValue}
+            collab={collab ?? undefined}
+            locked={locked}
             footer={
               <SaveLiturgy
                 record={saved.record}
@@ -137,7 +212,9 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
                 syncing={saved.syncing}
                 loading={saved.loading}
                 loadError={saved.loadError}
-                onSave={handleSaveClick}
+                onSave={() => void handleSaveClick()}
+                finalized={finalized ? { by: collab?.finalizedBy ?? null, at: collab?.finalizedAt ?? null } : null}
+                onReopen={collab ? () => setReopenOpen(true) : undefined}
                 onRetrySync={handleRetrySync}
               />
             }
@@ -199,7 +276,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
                 onCopy={handleCopy}
                 onClearAll={() => setConfirmOpen(true)}
                 remaining={total - filled}
-                hasValues={hasValues}
+                hasValues={hasValues && !locked}
               />
             </div>
           </div>
@@ -291,12 +368,50 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
       </ConfirmDialog>
       <ConfirmDialog
         open={confirmOpen}
-        title="Clear all values?"
-        message="Every song, passage and assignment will be emptied. The date and template stay as they are."
-        confirmLabel="Clear All"
+        title={collab ? 'Clear this shared liturgy?' : 'Clear all values?'}
+        message={
+          collab
+            ? 'Are you sure you want to clear this shared liturgy? This will remove all current values for everyone editing this service date.'
+            : 'Every song, passage and assignment will be emptied. The date and template stay as they are.'
+        }
+        confirmLabel={collab ? 'Clear Shared Draft' : 'Clear All'}
         onConfirm={handleClearAll}
         onCancel={() => setConfirmOpen(false)}
       />
+      <ConfirmDialog
+        open={!!templateChange}
+        title={`Change the template${collab ? ' for everyone' : ''}?`}
+        message={`${templateChange ? TEMPLATES[templateChange.id].name : ''} does not use these filled fields, so they will be left out of the liturgy: ${templateChange?.lost.join(', ') ?? ''}. Their values are kept if you switch back.`}
+        confirmLabel="Change Template"
+        onConfirm={() => {
+          if (templateChange) setTemplate(templateChange.id)
+          setTemplateChange(null)
+        }}
+        onCancel={() => setTemplateChange(null)}
+      />
+      <ConfirmDialog
+        open={reopenOpen}
+        title="Reopen this liturgy?"
+        message="It will become editable again for everyone. The finalized record stays until you save again, and Last Sung is updated again only when you do."
+        confirmLabel="Reopen to Revise"
+        onConfirm={() => {
+          setReopenOpen(false)
+          void collab?.reopen().then((ok) => showToast(ok ? 'Liturgy reopened for revision.' : 'Could not reopen the liturgy.', ok ? 'success' : 'error'))
+        }}
+        onCancel={() => setReopenOpen(false)}
+      />
+      {collab && (
+        <EditorNameDialog
+          key={editorName ?? 'new'}
+          open={!editorName || nameDialog}
+          current={editorName}
+          onSave={(n) => {
+            setEditorName(n)
+            setNameDialog(false)
+          }}
+          onCancel={editorName ? () => setNameDialog(false) : undefined}
+        />
+      )}
       <Toast message={toast?.message ?? null} tone={toast?.tone} />
     </div>
   )

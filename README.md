@@ -19,6 +19,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   - Each song shows its Last Sung date. Once chosen, it shows its Lyrics and Chords links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
 - **Makes the Order of Worship poster.** The preview panel has two tabs, **Text Preview** and **Poster Preview**. The poster follows the church's Canva design: background, gold Lora heading, divider, right-aligned date, songs as bullets, assignments, and the logo at the bottom right. It updates as you type, and **Download Poster** saves a 3000 × 3000 PNG named `ECCM-Order-of-Worship-YYYY-MM-DD.png`. See [Poster](#poster).
+- **Lets several people plan the same Sunday at once.** Everyone who opens the same service date edits one shared draft, live, like a shared document. See [Live collaboration](#live-collaboration).
 - **Opens Scripture passages.** A small **View passage** button appears beside Call to Worship, Scripture Reading, Congregational Reading of Scripture and Sermon once a reference is typed. It opens the ESV text in a reading modal (see [Bible passages](#bible-passages-esv)). Passages are only read, never put into the copied liturgy, the poster or the database.
 - **Shows a live preview,** copies plain text for Messenger, clears single fields or everything (Clear All), keeps the unsaved draft on the device, and counts completed fields.
 - **Saves the finalized liturgy** to Supabase, one per service date. Every field must be filled, and saving asks for confirmation. Saving a date that already has a liturgy asks before replacing it. If another device changed it in the meantime, you choose between loading their version and replacing it with yours.
@@ -49,6 +50,43 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Assets:** the assets are `public/img/background.png` (already darkened, so no overlay is drawn) and `public/img/logo.png`. Lora is self-hosted in `src/poster/fonts/` under the SIL Open Font License.
 - **Loading:** the poster code, font and background load only when the Poster tab is opened. The PNG is made only after the font and images have loaded.
 - **Side effects:** downloading never saves a liturgy or touches Google Sheets.
+
+## Live collaboration
+
+### What people see
+
+- **A name on each device:** the first time the app opens on a device, it asks "Who is planning?" (Pastor Kim, Pastor Mark, … or Other). The name is remembered on that device and can be changed from the header. Everyone shares one login, so names are self-reported labels, not separate accounts.
+- **Who's online:** the header shows **● Live · N editors online**. Click it for the list of names with initials.
+- **Who's editing what:** a small note such as "Joshua is editing…" or "Jervil is selecting a song…" appears beside a field someone else is in. It disappears when they leave the field or disconnect, and stale notes expire after two minutes.
+- **Saving:** the Service card shows *Saving…*, *All changes saved* (only after the database has confirmed), *Offline · changes not synced yet*, or *Synchronization failed · Retry*.
+- **Conflicts:** if two people change the same field at the same moment, one change is saved. The other person sees "X changed this to … while you were editing", with **Keep mine** or **Use theirs**. Nothing is overwritten silently, and finalizing is blocked until every conflict is resolved.
+- **Template changes** apply to everyone. If filled fields would drop out of the liturgy, the app asks first.
+- **Clear All** clears the draft for everyone, after the confirmation "Are you sure you want to clear this shared liturgy? …".
+- **Changing the date** only affects your own screen; you join that date's draft.
+
+### Shared drafts and finalizing
+
+- **One shared draft per service date** lives in Supabase (`liturgy_drafts`). It's created the first time someone opens that date. If a finalized liturgy already exists for the date, the draft starts from it.
+- **Saving the draft is automatic:** text is saved after a 0.7-second pause in typing; dropdowns, song choices and clearing a field save immediately. The draft stays after everyone leaves and reopens on any device.
+- **Save Liturgy finalizes** the shared draft:
+  1. It sends any unsaved edits.
+  2. It claims finalization in the database. Only one device can, and only if nobody changed the draft in the meantime.
+  3. It saves the finalized liturgy and updates Last Sung.
+
+  Everyone else sees "Finalized by …", and editing locks. **Reopen to Revise** (with confirmation) unlocks it. If the save fails, the finalization is undone.
+- **Draft autosaves never update Google Sheets.** Only finalizing does.
+
+### How it works
+
+- **Every change goes through a database function** (`set_liturgy_field`, `set_liturgy_template`, `replace_liturgy_values`, `finalize_liturgy_draft`, `reopen_liturgy_draft`). The function locks the draft row and checks the field's revision. A write based on an old revision is rejected as a conflict.
+- **The database broadcasts each change** with `realtime.send` to the private channel `liturgy-draft:YYYY-MM-DD`, carrying only that field and its new revision. Clients never broadcast values themselves, which avoids echo loops. Old or duplicate events are ignored by revision.
+- **Presence** on the same channel carries each tab's name and the field it's in. It's updated only when focus changes, and at most once every 6.5 s (Supabase allows 5 presence calls per 30 s).
+- **Reconnecting:** after a drop the app rejoins automatically (backing off up to 30 s), re-reads the draft, and sends what was waiting.
+- **Offline edits** are kept in the browser (`liturgy:unsaved:<date>`) until the server confirms them. If someone else changed the same field meanwhile, they come back as conflicts.
+- **Who can access drafts:** the table and channels are limited to the planning account. Anonymous users can't read drafts or join channels, and nobody, the planning account included, can write the table directly.
+- **Code:** `src/collab/` holds the revision rules (`draftState.ts`, unit-tested), the live hook (`useSharedDraft.ts`) and editor identity (`identity.ts`).
+- **Free plan:** Supabase Realtime allows 200 concurrent connections, 100 messages a second and 256 KB per broadcast. A planning session uses a few connections and a handful of small messages per minute.
+- **Prototype:** the GitHub Pages prototype keeps its single-device draft.
 
 ## Bible passages (ESV)
 
@@ -125,6 +163,12 @@ src/                             the React app: Root.tsx (sign-in gate), service
 - `created_at` and `updated_at`, both set by the server.
 
 Row-level security lets only the shared planning account read, add and update rows. Anonymous visitors get nothing, and the app never deletes rows.
+
+[`supabase/migrations/20261215070000_liturgy_drafts.sql`](supabase/migrations/20261215070000_liturgy_drafts.sql) adds the shared drafts:
+
+- **`liturgy_drafts`:** one row per date, holding the template, `draft_data` (JSONB), per-field revisions and last editors, `version`, `status` and who finalized it and when.
+- **The functions above,** which are the only way to change a draft.
+- **Realtime authorization policies** for the `liturgy-draft:*` channels.
 
 ```bash
 npx supabase link --project-ref hbngctdiofzqcrniumdr

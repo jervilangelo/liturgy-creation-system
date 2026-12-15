@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import type { FocusEvent, ReactNode } from 'react'
+import type { Activity } from '../collab/useSharedDraft'
+import type { Conflict } from '../collab/draftState'
+import { ConflictNotice } from './collab/CollabStatus'
 import { FIELDS } from '../config/templates'
 import type { SongLibrary } from '../hooks/useSongLibrary'
 import type { FieldId, FieldValues, LiturgyTemplate, TemplateBlock } from '../types/liturgy'
@@ -18,16 +21,63 @@ interface Props {
   onClear: (id: FieldId) => void
   /** Rendered after the service assignments (the Save section). */
   footer?: ReactNode
+  /** Live collaboration (production): who is in which field, conflicts, focus reporting. */
+  collab?: {
+    activityByField: Record<string, { name: string; activity: Activity }[]>
+    conflicts: Record<string, Conflict>
+    resolveConflict: (field: string, choice: 'mine' | 'theirs') => void
+    setFocus: (field: string | null, activity?: Activity) => void
+  }
+  /** Locks every input (finalized liturgy). */
+  locked?: boolean
+}
+
+function ActivityTag({ people }: { people?: { name: string; activity: Activity }[] }) {
+  if (!people?.length) return null
+  const first = people[0]
+  const text = people.length > 1 ? `${first.name} and ${people.length - 1} more are here` : `${first.name} is ${first.activity}…`
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] font-medium text-accent">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
+      <span className="truncate">{text}</span>
+    </span>
+  )
 }
 
 /**
  * Renders the editable fields in the same order and paragraphs as the liturgy itself.
  * Fixed elements appear as quiet, non-editable rows so the sequence stays legible.
  */
-export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer }: Props) {
+export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer, collab, locked = false }: Props) {
   const worship = template.blocks.filter((b) => !b.assignments && !b.cpp)
   const cpp = template.blocks.filter((b) => b.cpp)
   const assignments = template.blocks.filter((b) => b.assignments)
+
+  /** Reports focus for presence (once per field, not per keystroke) and shows conflicts. */
+  const live = (id: FieldId, activity: Activity, children: ReactNode) => {
+    const conflict = collab?.conflicts[id]
+    return (
+      <div
+        key={id}
+        onFocusCapture={() => collab?.setFocus(id, activity)}
+        onBlurCapture={(e: FocusEvent<HTMLDivElement>) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) collab?.setFocus(null)
+        }}
+      >
+        {children}
+        {conflict && (
+          <ConflictNotice
+            value={values[id] ?? ''}
+            theirs={conflict.theirs}
+            editor={conflict.editor}
+            onMine={() => collab?.resolveConflict(id, 'mine')}
+            onTheirs={() => collab?.resolveConflict(id, 'theirs')}
+          />
+        )}
+      </div>
+    )
+  }
+  const tag = (id: FieldId) => <ActivityTag people={collab?.activityByField[id]} />
 
   const renderBlock = (block: TemplateBlock, key: number) => (
     <div key={key} className="space-y-4">
@@ -52,28 +102,44 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
           onClear: () => onClear(line.field),
         }
         return field.kind === 'song' ? (
-          <SongSelect
-            key={line.field}
-            id={`field-${line.field}`}
-            label={line.label}
-            hint={field.hint}
-            library={library}
-            {...common}
-          />
+          live(
+            line.field,
+            'selecting a song',
+            <SongSelect
+              id={`field-${line.field}`}
+              label={line.label}
+              hint={field.hint}
+              library={library}
+              action={tag(line.field)}
+              {...common}
+            />,
+          )
         ) : (
           <div key={line.field}>
+            {live(
+              line.field,
+              field.kind === 'select' ? 'selecting' : 'editing',
             <FieldInput
               field={field}
               label={line.label}
               {...common}
-              action={field.scripture ? <ScriptureViewer reference={common.value} context={line.label} /> : undefined}
+              action={
+                <span className="flex min-w-0 items-center gap-2">
+                  {tag(line.field)}
+                  {field.scripture && <ScriptureViewer reference={common.value} context={line.label} />}
+                </span>
+              }
               onClear={() => {
                 onClear(line.field)
                 if (line.field === 'preacher') onClear('guestPreacher')
               }}
-            />
+            />,
+            )}
             {line.field === 'preacher' && isGuestPreacher(values) && (
               <div className="mt-4">
+                {live(
+                  'guestPreacher',
+                  'editing',
                 <FieldInput
                   field={FIELDS.guestPreacher}
                   label="Guest preacher's name and title"
@@ -81,7 +147,9 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
                   invalid={invalid.has('guestPreacher')}
                   onChange={(v) => onChange('guestPreacher', v)}
                   onClear={() => onClear('guestPreacher')}
-                />
+                  action={tag('guestPreacher')}
+                />,
+                )}
               </div>
             )}
           </div>
@@ -92,6 +160,7 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
 
   return (
     <>
+      <fieldset disabled={locked} className="contents">
       <section aria-labelledby="worship-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 id="worship-heading" className="text-base font-semibold">
@@ -126,6 +195,8 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
           <div className="mt-5">{cpp.map((b, i) => renderBlock({ ...b, lines: b.lines.filter((l) => l.type !== 'fixed') }, i))}</div>
         </section>
       )}
+
+      </fieldset>
 
       {footer}
     </>
