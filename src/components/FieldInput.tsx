@@ -7,17 +7,20 @@ interface Props {
   /** Overrides the form label, e.g. when a template uses a different wording. */
   label?: string
   value: string
+  invalid?: boolean
   onChange: (value: string) => void
   onClear: () => void
 }
 
 const controlBase =
-  'h-11 w-full rounded-md border border-control bg-surface text-[15px] text-ink transition-colors ' +
-  'hover:border-faint focus:border-accent focus:outline-none focus-visible:outline-none ' +
-  'focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm'
+  'h-11 w-full rounded-md border bg-surface text-[15px] text-ink transition-colors ' +
+  'focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm '
 
-export function FieldInput({ field, label, value, onChange, onClear }: Props) {
+export function FieldInput({ field, label, value, invalid = false, onChange, onClear }: Props) {
   const id = `field-${field.id}`
+  const errorId = `${id}-error`
+  const state = invalid ? 'border-danger ' : 'border-control hover:border-faint focus:border-accent '
+  const a11y = { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined }
   const name = label ?? field.formLabel
   const hasValue = value !== ''
 
@@ -53,7 +56,8 @@ export function FieldInput({ field, label, value, onChange, onClear }: Props) {
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
-            className={`${controlBase} pl-3 pr-10 placeholder:text-faint`}
+            {...a11y}
+            className={`${controlBase}${state}pl-3 pr-10 placeholder:text-faint`}
           />
         ) : (
           <>
@@ -61,7 +65,8 @@ export function FieldInput({ field, label, value, onChange, onClear }: Props) {
               id={id}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              className={`${controlBase} cursor-pointer appearance-none pl-3 ${hasValue ? 'pr-16' : 'pr-9 text-faint'}`}
+              {...a11y}
+              className={`${controlBase}${state}cursor-pointer appearance-none pl-3 ${hasValue ? 'pr-16' : 'pr-9 text-faint'}`}
             >
               <option value="">Select…</option>
               {LISTS[field.list!].map((option) => (
@@ -79,6 +84,11 @@ export function FieldInput({ field, label, value, onChange, onClear }: Props) {
         )}
         {clearButton}
       </div>
+      {invalid && (
+        <p id={errorId} className="mt-1.5 text-[13px] text-danger">
+          {field.kind === 'select' ? 'Choose an option.' : 'Required.'}
+        </p>
+      )}
     </div>
   )
 }

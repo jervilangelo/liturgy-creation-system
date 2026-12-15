@@ -1,19 +1,28 @@
+import type { ReactNode } from 'react'
 import { FIELDS } from '../config/templates'
+import type { SongLibrary } from '../hooks/useSongLibrary'
 import type { FieldId, FieldValues, LiturgyTemplate, TemplateBlock } from '../types/liturgy'
 import { FieldInput } from './FieldInput'
+import { SongListStatus } from './SongListStatus'
+import { SongSelect } from './SongSelect'
 
 interface Props {
   template: LiturgyTemplate
   values: FieldValues
+  library: SongLibrary
+  /** Fields to mark as blocking the save. */
+  invalid: ReadonlySet<FieldId>
   onChange: (id: FieldId, value: string) => void
   onClear: (id: FieldId) => void
+  /** Rendered after the service assignments (the Save section). */
+  footer?: ReactNode
 }
 
 /**
  * Renders the editable fields in the same order and paragraphs as the liturgy itself.
  * Fixed elements appear as quiet, non-editable rows so the sequence stays legible.
  */
-export function LiturgyForm({ template, values, onChange, onClear }: Props) {
+export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer }: Props) {
   const worship = template.blocks.filter((b) => !b.assignments)
   const assignments = template.blocks.filter((b) => b.assignments)
 
@@ -33,15 +42,23 @@ export function LiturgyForm({ template, values, onChange, onClear }: Props) {
           )
         }
         const field = FIELDS[line.field]
-        return (
-          <FieldInput
+        const common = {
+          value: values[line.field] ?? '',
+          invalid: invalid.has(line.field),
+          onChange: (v: string) => onChange(line.field, v),
+          onClear: () => onClear(line.field),
+        }
+        return field.kind === 'song' ? (
+          <SongSelect
             key={line.field}
-            field={field}
+            id={`field-${line.field}`}
             label={line.label}
-            value={values[line.field] ?? ''}
-            onChange={(v) => onChange(line.field, v)}
-            onClear={() => onClear(line.field)}
+            hint={field.hint}
+            library={library}
+            {...common}
           />
+        ) : (
+          <FieldInput key={line.field} field={field} label={line.label} {...common} />
         )
       })}
     </div>
@@ -50,10 +67,13 @@ export function LiturgyForm({ template, values, onChange, onClear }: Props) {
   return (
     <>
       <section aria-labelledby="worship-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-        <h2 id="worship-heading" className="text-base font-semibold">
-          Order of worship
-        </h2>
-        <p className="mt-1 text-sm text-muted">Songs and Scripture passages, in service order.</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 id="worship-heading" className="text-base font-semibold">
+            Order of worship
+          </h2>
+          <SongListStatus library={library} />
+        </div>
+        <p className="mt-1 text-sm text-muted">Songs from the SongList and Scripture passages, in service order.</p>
         <div className="mt-5 divide-y divide-rule">
           {worship.map((block, i) => (
             <div key={i} className="py-5 first:pt-0 last:pb-0">
@@ -69,6 +89,8 @@ export function LiturgyForm({ template, values, onChange, onClear }: Props) {
         </h2>
         <div className="mt-5">{assignments.map(renderBlock)}</div>
       </section>
+
+      {footer}
     </>
   )
 }

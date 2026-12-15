@@ -25,3 +25,8 @@ dist-ssr
 
 # Local tooling
 .taste-skill
+
+# Secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,119 @@
+import { CircleAlert, CircleCheck, RefreshCw, Save } from 'lucide-react'
+import type { SavedLiturgy } from '../services/liturgyRepository'
+import { primaryButton, secondaryButton } from './ActionButtons'
+
+interface Props {
+  record: SavedLiturgy | null
+  /** True when the form differs from the saved liturgy. */
+  dirty: boolean
+  missing: number
+  saving: boolean
+  syncing: boolean
+  onSave: () => void
+  onRetrySync: () => void
+}
+
+const stamp = (iso: string) =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso))
+
+export function SaveLiturgy({ record, dirty, missing, saving, syncing, onSave, onRetrySync }: Props) {
+  return (
+    <section aria-labelledby="save-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="save-heading" className="text-base font-semibold">
+          Save liturgy
+        </h2>
+        {record && (
+          <p className="text-[13px] text-muted">
+            Saved {stamp(record.createdAt)}
+            {record.updatedAt !== record.createdAt && <> · Updated {stamp(record.updatedAt)}</>}
+          </p>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {record
+          ? dirty
+            ? 'This form has changes that are not saved yet.'
+            : 'The saved liturgy matches this form.'
+          : 'Save the finalized liturgy for this date. Saving also updates Last Sung in the SongList.'}
+      </p>
+
+      {record && <SyncResult record={record} syncing={syncing} onRetry={onRetrySync} />}
+
+      {record && record.reconciliation.length > 0 && (
+        <div className="mt-4 rounded-md border border-notice-line bg-notice-bg px-3 py-2.5 text-[13px] text-notice-ink">
+          <p className="font-medium">Check Last Sung for songs removed from this liturgy</p>
+          <p className="mt-0.5">
+            {record.reconciliation.join(', ')} {record.reconciliation.length === 1 ? 'was' : 'were'} recorded for this
+            date earlier. Their Last Sung dates were not changed back automatically; correct them in the sheet if needed.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onSave} disabled={saving} className={`${primaryButton} disabled:opacity-60`}>
+          <Save aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          {record ? 'Save Changes' : 'Save Liturgy'}
+        </button>
+        {missing > 0 && (
+          <p className="text-[13px] text-muted">
+            {missing === 1 ? '1 field needs' : `${missing} fields need`} a value before saving.
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function SyncResult({ record, syncing, onRetry }: { record: SavedLiturgy; syncing: boolean; onRetry: () => void }) {
+  const { sync } = record
+  if (sync.status === 'synced') {
+    return (
+      <div role="status" className="mt-4 flex gap-2.5 rounded-md bg-raised px-3 py-2.5 text-[13px]">
+        <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={2} />
+        <div>
+          <p className="font-medium text-ink">Liturgy saved successfully.</p>
+          <p className="mt-0.5 text-muted">
+            All selected songs' Last Sung dates have been updated in Google Sheets
+            {sync.syncedAt ? ` (${stamp(sync.syncedAt)})` : ''}.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const attention = sync.status === 'attention'
+  return (
+    <div role="status" className="mt-4 rounded-md border border-notice-line bg-notice-bg px-3 py-2.5 text-[13px] text-notice-ink">
+      <div className="flex gap-2.5">
+        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">
+            {attention
+              ? 'Liturgy saved. Some songs could not be updated in Google Sheets.'
+              : 'Liturgy saved. Google Sheets synchronization pending.'}
+          </p>
+          {attention ? (
+            <ul className="mt-0.5 space-y-0.5">
+              {sync.ambiguous?.map((t) => <li key={t}>{t}: more than one row has this title.</li>)}
+              {sync.notFound?.map((t) => <li key={t}>{t}: no longer in the SongList.</li>)}
+            </ul>
+          ) : (
+            sync.message && <p className="mt-0.5">{sync.message}</p>
+          )}
+        </div>
+      </div>
+      <button type="button" onClick={onRetry} disabled={syncing} className={`${secondaryButton} mt-3 h-9 text-[13px]`}>
+        <RefreshCw aria-hidden="true" className={`size-3.5 ${syncing ? 'animate-spin' : ''}`} strokeWidth={2} />
+        {syncing ? 'Syncing…' : 'Retry Sync'}
+      </button>
+    </div>
+  )
+}

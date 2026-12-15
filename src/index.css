@@ -17,6 +17,8 @@
   --color-notice-bg: #fbf5e6;
   --color-notice-line: #ecdcaf;
   --color-notice-ink: #7a4a0c;
+  --color-danger: #b42318;
+  --color-success: #247b50;
 }
 
 @layer base {

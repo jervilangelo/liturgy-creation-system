@@ -9,12 +9,12 @@ import type {
 
 /** Every editable value, defined once. Templates reference these by id. */
 export const FIELDS: Record<FieldId, FieldDefinition> = {
-  song1: { id: 'song1', formLabel: 'Preparatory Song', kind: 'text', placeholder: 'Song title' },
+  song1: { id: 'song1', formLabel: 'Preparatory Song', kind: 'song' },
   callToWorship: { id: 'callToWorship', formLabel: 'Call to Worship', kind: 'text', placeholder: 'Passage' },
-  song2: { id: 'song2', formLabel: 'Congregational Singing', hint: 'Song 2', kind: 'text', placeholder: 'Song title' },
-  song3: { id: 'song3', formLabel: 'Congregational Singing', hint: 'Song 3', kind: 'text', placeholder: 'Song title' },
+  song2: { id: 'song2', formLabel: 'Congregational Singing', hint: 'Song 2', kind: 'song' },
+  song3: { id: 'song3', formLabel: 'Congregational Singing', hint: 'Song 3', kind: 'song' },
   scriptureReading: { id: 'scriptureReading', formLabel: 'Scripture Reading', kind: 'text', placeholder: 'Passage' },
-  song4: { id: 'song4', formLabel: 'Congregational Singing', hint: 'Song 4', kind: 'text', placeholder: 'Song title' },
+  song4: { id: 'song4', formLabel: 'Congregational Singing', hint: 'Song 4', kind: 'song' },
   congregationalReading: {
     id: 'congregationalReading',
     formLabel: 'Congregational Reading of Scripture',
@@ -22,10 +22,10 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
     placeholder: 'Passage',
   },
   creed: { id: 'creed', formLabel: 'Congregational Reading of Creed', kind: 'select', list: 'creed' },
-  song5: { id: 'song5', formLabel: 'Congregational Singing', hint: 'Song 5', kind: 'text', placeholder: 'Song title' },
-  song6: { id: 'song6', formLabel: 'Congregational Singing', hint: 'Song 6', kind: 'text', placeholder: 'Song title' },
+  song5: { id: 'song5', formLabel: 'Congregational Singing', hint: 'Song 5', kind: 'song' },
+  song6: { id: 'song6', formLabel: 'Congregational Singing', hint: 'Song 6', kind: 'song' },
   sermon: { id: 'sermon', formLabel: 'Sermon', hint: 'Passage', kind: 'text', placeholder: 'Passage' },
-  song7: { id: 'song7', formLabel: 'Response Song', kind: 'text', placeholder: 'Song title' },
+  song7: { id: 'song7', formLabel: 'Response Song', kind: 'song' },
   serviceLeader: { id: 'serviceLeader', formLabel: 'Service Leader', kind: 'select', list: 'serviceLeader' },
   pastoralPrayer: { id: 'pastoralPrayer', formLabel: 'Pastoral Prayer', kind: 'select', list: 'pastoralPrayer' },
   communionFencing: { id: 'communionFencing', formLabel: 'Communion Fencing', kind: 'select', list: 'communionFencing' },

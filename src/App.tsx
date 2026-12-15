@@ -6,12 +6,17 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { Header } from './components/Header'
 import { LiturgyForm } from './components/LiturgyForm'
 import { LiturgyPreview } from './components/LiturgyPreview'
+import { SaveLiturgy } from './components/SaveLiturgy'
 import { ServiceSettings } from './components/ServiceSettings'
 import { Toast } from './components/Toast'
 import { TEMPLATES } from './config/templates'
 import { useLiturgyDraft } from './hooks/useLiturgyDraft'
+import { useSavedLiturgy } from './hooks/useSavedLiturgy'
+import { useSongLibrary } from './hooks/useSongLibrary'
 import { copyText } from './utils/clipboard'
+import { formatServiceDate } from './utils/dateUtils'
 import { completion, formatLiturgy, renderLiturgy } from './utils/formatLiturgy'
+import { buildSavedLiturgy, missingFields } from './utils/saveLiturgy'
 
 type MobileView = 'edit' | 'preview'
 
@@ -21,27 +26,72 @@ export default function App() {
   const [mobileView, setMobileView] = useState<MobileView>('edit')
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
+  const library = useSongLibrary()
+  const saved = useSavedLiturgy(draft.date)
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [showErrors, setShowErrors] = useState(false)
 
   const template = TEMPLATES[draft.templateId]
   const blocks = useMemo(() => renderLiturgy(template, draft.date, draft.values), [template, draft.date, draft.values])
   const { filled, total } = completion(template, draft.values)
   const hasValues = Object.values(draft.values).some((v) => v && v.trim() !== '')
+  const text = useMemo(() => formatLiturgy(template, draft.date, draft.values), [template, draft.date, draft.values])
+  const isKnownSong = library.songs.length > 0 ? (title: string) => !!library.find(title) : null
+  const missing = missingFields(template, draft.values, isKnownSong)
+  const invalid = new Set(showErrors ? missing : [])
+  const dirty = !!saved.record && (saved.record.text !== text || saved.record.templateId !== template.id)
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  const showToast = (message: string, tone: 'success' | 'error' = 'success') => {
+  const showToast = (message: string, tone: 'success' | 'error' = 'success', ms = 2600) => {
     window.clearTimeout(toastTimer.current)
     setToast({ message, tone })
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+    toastTimer.current = window.setTimeout(() => setToast(null), ms)
   }
 
   const handleCopy = async () => {
     try {
-      await copyText(formatLiturgy(template, draft.date, draft.values))
+      await copyText(text)
       showToast('Liturgy copied to clipboard.')
     } catch {
       showToast('Could not copy. Select the preview text and copy it manually.', 'error')
     }
+  }
+
+  const handleSaveClick = () => {
+    if (missing.length > 0) {
+      setShowErrors(true)
+      setMobileView('edit')
+      showToast(`Complete the ${missing.length === 1 ? 'highlighted field' : `${missing.length} highlighted fields`} before saving.`, 'error', 3500)
+      document.getElementById(`field-${missing[0]}`)?.focus()
+      return
+    }
+    setSaveOpen(true)
+  }
+
+  const handleConfirmSave = async () => {
+    setSaveOpen(false)
+    setSaving(true)
+    try {
+      const record = buildSavedLiturgy(draft, template, library.songs.map((s) => s.title), saved.record)
+      const result = await saved.save(record)
+      setShowErrors(false)
+      showToast(
+        result.sync.status === 'synced' ? 'Liturgy saved successfully.' : 'Liturgy saved. Google Sheets synchronization pending.',
+        result.sync.status === 'synced' ? 'success' : 'error',
+        3500,
+      )
+    } catch {
+      showToast('Could not save the liturgy on this device. Nothing was sent to Google Sheets.', 'error', 4000)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRetrySync = async () => {
+    const result = await saved.retrySync()
+    if (result?.sync.status === 'synced') showToast('Last Sung dates updated in Google Sheets.')
   }
 
   const handleClearAll = () => {
@@ -62,7 +112,25 @@ export default function App() {
             onDateChange={setDate}
             onTemplateChange={setTemplate}
           />
-          <LiturgyForm template={template} values={draft.values} onChange={setValue} onClear={clearValue} />
+          <LiturgyForm
+            template={template}
+            values={draft.values}
+            library={library}
+            invalid={invalid}
+            onChange={setValue}
+            onClear={clearValue}
+            footer={
+              <SaveLiturgy
+                record={saved.record}
+                dirty={dirty}
+                missing={missing.length}
+                saving={saving}
+                syncing={saved.syncing}
+                onSave={handleSaveClick}
+                onRetrySync={handleRetrySync}
+              />
+            }
+          />
         </div>
 
         <aside
@@ -134,6 +202,20 @@ export default function App() {
         </div>
       </nav>
 
+      <ConfirmDialog
+        open={saveOpen}
+        title="Are you sure you want to save this liturgy?"
+        message="Please confirm that all songs, Scripture passages, and service assignments have been finalized."
+        confirmLabel="Confirm & Save"
+        onConfirm={handleConfirmSave}
+        onCancel={() => setSaveOpen(false)}
+      >
+        {saved.record && (
+          <p className="mt-3 rounded-md bg-raised px-3 py-2 text-[13px] text-ink">
+            A liturgy for {formatServiceDate(draft.date)} is already saved. Confirming will update it.
+          </p>
+        )}
+      </ConfirmDialog>
       <ConfirmDialog
         open={confirmOpen}
         title="Clear all values?"

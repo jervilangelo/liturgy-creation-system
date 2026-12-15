@@ -33,7 +33,7 @@ export interface FieldDefinition {
   formLabel: string
   /** Optional hint shown beside the label, e.g. "Song 2". */
   hint?: string
-  kind: 'text' | 'select'
+  kind: 'text' | 'select' | 'song'
   /** For selects: which list of values to offer. */
   list?: ListId
   placeholder?: string
