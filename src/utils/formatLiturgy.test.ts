@@ -22,6 +22,9 @@ const values: FieldValues = {
   communionFencing: 'Pastor Kim Castardo',
   scriptureReader: 'Bro. Abbey Chavez',
   musicLead: 'Bro. Jherwin Gadaingan',
+  exhortation: 'Deacon JP Tolin',
+  cppSong1: 'C1',
+  cppSong2: 'C2',
 }
 
 /** The supplied templates, with each {placeholder} replaced by the sample value. */
@@ -76,6 +79,34 @@ Communion Fencing: Pastor Kim Castardo
 Scripture Reader: Bro. Abbey Chavez
 Music Lead: Bro. Jherwin Gadaingan`,
 
+  cpp: `January 10, 2027
+Preparatory Song: S1
+Call to Worship: P-call
+Congregational Singing: S2
+Congregational Singing: S3
+
+Scripture Reading: P-reading
+Prayer of Confession:
+Congregational Singing: S4
+Congregational Reading of Scripture: P-congregational
+Prayer of Thanksgiving
+Congregational Singing: S5
+
+Pastoral Prayer
+Congregational Singing: S6
+
+Sermon: P-sermon
+Response Song: S7
+
+Service Leader: Bro. Eder Gayondato
+Scripture Reader: Bro. Abbey Chavez
+Music Lead: Bro. Jherwin Gadaingan
+
+Congregational Prayer and Praise
+Exhortation: Deacon JP Tolin
+Congregational Singing: C1
+Congregational Singing: C2`,
+
   creed: `December 27, 2026
 Preparatory Song: S1
 Call to Worship: P-call
@@ -109,6 +140,10 @@ describe('formatLiturgy', () => {
     expect(formatLiturgy(TEMPLATES.communion, '2027-01-03', values)).toBe(EXPECTED.communion)
   })
 
+  it('matches the Second Sunday (CPP) template exactly', () => {
+    expect(formatLiturgy(TEMPLATES.cpp, '2027-01-10', values)).toBe(EXPECTED.cpp)
+  })
+
   it('matches Template C — Last Sunday (Creed) exactly', () => {
     expect(formatLiturgy(TEMPLATES.creed, '2026-12-27', values)).toBe(EXPECTED.creed)
   })
@@ -118,6 +153,9 @@ describe('formatLiturgy', () => {
     expect(regular).not.toContain('Nicene Creed')
     expect(regular).not.toContain('Communion')
     expect(regular).not.toContain('Pastor Mark Casas')
+    expect(regular).not.toContain('Congregational Prayer and Praise')
+    expect(regular).not.toContain('Deacon JP Tolin')
+    expect(regular).not.toContain('C1')
 
     const communion = formatLiturgy(TEMPLATES.communion, '2027-01-03', values)
     expect(communion).not.toContain('Scripture Reading:')
@@ -155,6 +193,8 @@ describe('completion', () => {
     expect(completion(TEMPLATES.regular, {})).toEqual({ filled: 0, total: 14 })
     expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 15 })
     expect(completion(TEMPLATES.creed, {})).toEqual({ filled: 0, total: 14 })
+    expect(completion(TEMPLATES.cpp, {})).toEqual({ filled: 0, total: 17 })
+    expect(completion(TEMPLATES.cpp, values)).toEqual({ filled: 17, total: 17 })
     expect(completion(TEMPLATES.regular, values)).toEqual({ filled: 14, total: 14 })
     expect(completion(TEMPLATES.regular, { song1: '   ' })).toEqual({ filled: 0, total: 14 })
   })
@@ -184,5 +224,13 @@ describe('lists of values', () => {
     expect(LISTS.pastoralPrayer).toEqual(pastors)
     expect(LISTS.communionFencing).toEqual(pastors)
     expect(LISTS.creed).toEqual(['Nicene Creed', 'Apostles Creed'])
+    expect(LISTS.exhortation).toEqual([
+      'Bro. Jherwin Gadaingan',
+      'Bro. Joshua Valientes',
+      'Bro. Abbey Valientes',
+      'Deacon Angelo Kabigting',
+      'Bro. Jervil Angelo De Leon',
+      'Deacon JP Tolin',
+    ])
   })
 })

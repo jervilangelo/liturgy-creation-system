@@ -69,6 +69,11 @@ export function isFirstSundayOfMonth(iso: string): boolean {
   return !!d && isSunday(iso) && d.day <= 7
 }
 
+export function isSecondSundayOfMonth(iso: string): boolean {
+  const d = parseIsoDate(iso)
+  return !!d && isSunday(iso) && d.day >= 8 && d.day <= 14
+}
+
 export function isLastSundayOfMonth(iso: string): boolean {
   const d = parseIsoDate(iso)
   return !!d && isSunday(iso) && d.day + 7 > daysInMonth(d.year, d.month)
@@ -77,6 +82,7 @@ export function isLastSundayOfMonth(iso: string): boolean {
 /** Template for a date. Non-Sundays fall back to the Regular template. */
 export function detectTemplate(iso: string): TemplateId {
   if (isFirstSundayOfMonth(iso)) return 'communion'
+  if (isSecondSundayOfMonth(iso)) return 'cpp'
   if (isLastSundayOfMonth(iso)) return 'creed'
   return 'regular'
 }

@@ -6,7 +6,7 @@ A small web app for preparing the Sunday worship liturgy. Pick the date, fill in
 
 ## What it does
 
-- **Picks the template from the date.** The first Sunday of the month uses the Communion template and the last Sunday uses the Creed Reading template. Every other Sunday uses the Regular template. Dates follow the Asia/Manila calendar, and the app opens on the upcoming Sunday.
+- **Picks the template from the date.** The first Sunday of the month uses the Communion template, the second Sunday uses Congregational Prayer and Praise, and the last Sunday uses Creed Reading. Every other Sunday uses the Regular template (the third Sunday, plus the fourth in five-Sunday months). Dates follow the Asia/Manila calendar, and the app opens on the upcoming Sunday.
 - **Lets you override the template** when a week is an exception. A note shows which template the date would normally use.
 - **Keeps the liturgy fixed.** Labels, order, capitalization and paragraph spacing come from the templates. Only the songs, passages and assignments are editable.
 - **Shows a live preview** of exactly what will be copied.
@@ -14,7 +14,7 @@ A small web app for preparing the Sunday worship liturgy. Pick the date, fill in
 - **Clears a single field** with the × inside it. **Clear All** asks for confirmation first, then empties every value but keeps the date and template.
 - **Saves the draft automatically** in the browser (LocalStorage). It survives a refresh or reopening the browser.
 - **Counts completed fields**, for example "12 of 14 fields completed". You can still copy an incomplete liturgy; a note says how many fields are empty.
-- **Picks songs from the live SongList.** The seven song fields are searchable dropdowns filled from the church's Google Sheet. They show each song's Last Sung date and, once a song is chosen, its Lyrics and Chords links. Only titles from the sheet can be chosen, and only the title goes into the liturgy.
+- **Picks songs from the live SongList.** The song fields (seven, plus two CPP songs on second Sundays) are searchable dropdowns filled from the church's Google Sheet. They show each song's Last Sung date and, once a song is chosen, its Lyrics and Chords links. Only titles from the sheet can be chosen, and only the title goes into the liturgy.
 - **Saves the finalized liturgy** (Save Liturgy, after the assignments). It checks that every field is filled, asks for confirmation, and keeps one record per service date. Saving the same date again updates that record after confirmation.
 - **Updates Last Sung in the sheet** after a confirmed save, through a protected server endpoint. See [Google Sheets integration](#google-sheets-integration) for what works on the prototype.
 - **Works on phones.** The app is one column there, with an Edit / Preview switch and a Copy button that stays in reach.
@@ -25,6 +25,7 @@ A small web app for preparing the Sunday worship liturgy. Pick the date, fill in
 | --- | --- | --- |
 | Regular Sunday | Every other Sunday | — |
 | First Sunday — Communion | First Sunday of the month | No Scripture Reading line; adds Communion Proper, *Communion Song: Behold The Lamb*, and Pastoral Prayer / Communion Fencing assignments |
+| Second Sunday — Congregational Prayer and Praise | Second Sunday of the month | Same as Regular, plus a final paragraph after Music Lead: *Congregational Prayer and Praise*, *Exhortation* (dropdown), and two *Congregational Singing* lines (CPP Song 1 and 2, from the SongList) |
 | Last Sunday — Creed Reading | Last Sunday of the month | *Congregational Reading of Creed* (Nicene or Apostles) replaces *Congregational Reading of Scripture* |
 
 The date line is written as `December 20, 2026`.
@@ -51,7 +52,7 @@ The **SongList** tab of the church's song spreadsheet is the only song library. 
 
 ### Updating Last Sung (needs the server; deferred until Vercel + sign-in)
 
-The app only writes after a **confirmed save**. It never writes on selecting a song, editing, copying, clearing or cancelling. It sends the saved liturgy's songs and the **service date** to `POST /api/last-sung` ([`api/last-sung.ts`](api/last-sung.ts)). On first Sundays this includes the sheet's "Behold The Lamb" row, if exactly one exists. The endpoint:
+The app only writes after a **confirmed save**. It never writes on selecting a song, editing, copying, clearing or cancelling. It sends the saved liturgy's songs and the **service date** to `POST /api/last-sung` ([`api/last-sung.ts`](api/last-sung.ts)). On first Sundays this includes the sheet's "Behold The Lamb" row, if exactly one exists. On second Sundays it includes both CPP songs. The endpoint:
 
 - requires a signed-in user: an HS256 session token checked against `AUTH_JWT_SECRET`, with an optional email allowlist. With no secret set, it refuses every request;
 - validates the request: the date must be real and not far in the future, with 1–20 song titles;

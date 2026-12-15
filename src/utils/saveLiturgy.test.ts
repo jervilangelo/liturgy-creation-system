@@ -15,6 +15,9 @@ const rest = {
   pastoralPrayer: 'Pastor Mark Casas',
   communionFencing: 'Pastor Kim Castardo',
   creed: 'Nicene Creed',
+  exhortation: 'Deacon JP Tolin',
+  cppSong1: 'S7',
+  cppSong2: 'S2',
 }
 const library = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'BEHOLD THE LAMB (COMMUNION HYMN)']
 const known = (t: string) => library.includes(t)
@@ -44,6 +47,7 @@ describe('buildSavedLiturgy', () => {
     const r = buildSavedLiturgy(draft('2026-12-27', 'creed'), TEMPLATES.creed, library, null, now)
     expect(r.id).toBe('2026-12-27')
     expect(r.assignments).toEqual({ serviceLeader: 'Bro. Eder Gayondato', scriptureReader: 'Bro. Abbey Chavez', musicLead: 'Bro. Joshua Valientes', creed: 'Nicene Creed' })
+    expect(r.songs).not.toHaveProperty('cppSong1')
     expect(r.passages).not.toHaveProperty('congregationalReading')
     expect(r.text).toContain('Congregational Reading of Creed: Nicene Creed')
     expect(r.createdAt).toBe(now.toISOString())
@@ -55,6 +59,15 @@ describe('buildSavedLiturgy', () => {
     const r = buildSavedLiturgy(draft('2027-01-03', 'communion'), TEMPLATES.communion, library, null, now)
     expect(r.sheetSongs.at(-1)).toBe('BEHOLD THE LAMB (COMMUNION HYMN)')
     expect(r.text).toContain('Communion Song: Behold The Lamb')
+  })
+
+  it('includes the exhortation and both CPP songs on second Sundays', () => {
+    const r = buildSavedLiturgy(draft('2027-01-10', 'cpp', { song7: 'S1' }), TEMPLATES.cpp, library, null, now)
+    expect(r.assignments.exhortation).toBe('Deacon JP Tolin')
+    expect(r.songs).toMatchObject({ cppSong1: 'S7', cppSong2: 'S2' })
+    expect(r.sheetSongs).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']) // S2 repeated in CPP: sent once
+    expect(r.text.endsWith('Music Lead: Bro. Joshua Valientes\n\nCongregational Prayer and Praise\nExhortation: Deacon JP Tolin\nCongregational Singing: S7\nCongregational Singing: S2')).toBe(true)
+    expect(missingFields(TEMPLATES.cpp, { ...songs, ...rest, cppSong2: '' }, known)).toEqual(['cppSong2'])
   })
 
   it('keeps createdAt on update and flags songs removed after a confirmed sync', () => {

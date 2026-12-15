@@ -59,7 +59,7 @@ export function ServiceSettings({ date, templateId, templateOverridden, onDateCh
 
       <fieldset className="mt-5">
         <legend className="mb-1.5 text-sm font-medium">Template</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           {TEMPLATE_ORDER.map((id) => {
             const t = TEMPLATES[id]
             const checked = id === templateId

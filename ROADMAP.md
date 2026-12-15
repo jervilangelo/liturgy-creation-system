@@ -38,6 +38,13 @@
 - Last Sung updates: the protected `/api/last-sung` endpoint is written and tested against a mocked Google API; the app shows pending and Retry Sync until it's live
 - Reconciliation notice when a song is removed from an already-synced liturgy
 
+## Phase 3.6 — Congregational Prayer and Praise ✅
+
+- New Second Sunday template: Regular plus a final paragraph with Exhortation and two CPP songs
+- Second Sunday detected automatically (first → Communion, second → CPP, last → Creed, others → Regular), with the manual override kept
+- Exhortation list in `src/config/assignments.ts`; CPP songs use the live SongList dropdowns
+- CPP fields are part of the preview, copy, validation, completion count, draft, Clear All, saved record and Last Sung sync
+
 ## Phase 4 — Production integration (not started)
 
 Starts after the prototype has been reviewed and approved.

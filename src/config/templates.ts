@@ -31,6 +31,9 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
   communionFencing: { id: 'communionFencing', formLabel: 'Communion Fencing', kind: 'select', list: 'communionFencing' },
   scriptureReader: { id: 'scriptureReader', formLabel: 'Scripture Reader', kind: 'select', list: 'scriptureReader' },
   musicLead: { id: 'musicLead', formLabel: 'Music Lead', kind: 'select', list: 'musicLead' },
+  exhortation: { id: 'exhortation', formLabel: 'Exhortation', kind: 'select', list: 'exhortation' },
+  cppSong1: { id: 'cppSong1', formLabel: 'Congregational Singing', hint: 'CPP Song 1', kind: 'song' },
+  cppSong2: { id: 'cppSong2', formLabel: 'Congregational Singing', hint: 'CPP Song 2', kind: 'song' },
 }
 
 const field = (label: string, id: FieldId): TemplateLine => ({ type: 'field', label, field: id })
@@ -62,26 +65,49 @@ const standardAssignments: TemplateBlock = {
   ],
 }
 
+const regularMiddle: TemplateBlock = {
+  lines: [
+    field('Scripture Reading', 'scriptureReading'),
+    fixed('Prayer of Confession:'),
+    field('Congregational Singing', 'song4'),
+    field('Congregational Reading of Scripture', 'congregationalReading'),
+    fixed('Prayer of Thanksgiving'),
+    field('Congregational Singing', 'song5'),
+  ],
+}
+
 export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
   regular: {
     id: 'regular',
     name: 'Regular Sunday',
-    description: 'Sundays between the first and last of the month',
+    description: 'Third Sunday, and the fourth in five-Sunday months',
     blocks: [
       opening,
-      {
-        lines: [
-          field('Scripture Reading', 'scriptureReading'),
-          fixed('Prayer of Confession:'),
-          field('Congregational Singing', 'song4'),
-          field('Congregational Reading of Scripture', 'congregationalReading'),
-          fixed('Prayer of Thanksgiving'),
-          field('Congregational Singing', 'song5'),
-        ],
-      },
+      regularMiddle,
       pastoralPrayer,
       sermon,
       standardAssignments,
+    ],
+  },
+  cpp: {
+    id: 'cpp',
+    name: 'Second Sunday — Congregational Prayer and Praise',
+    description: 'Second Sunday of the month',
+    blocks: [
+      opening,
+      regularMiddle,
+      pastoralPrayer,
+      sermon,
+      standardAssignments,
+      {
+        cpp: true,
+        lines: [
+          fixed('Congregational Prayer and Praise'),
+          field('Exhortation', 'exhortation'),
+          field('Congregational Singing', 'cppSong1'),
+          field('Congregational Singing', 'cppSong2'),
+        ],
+      },
     ],
   },
   communion: {
@@ -137,7 +163,7 @@ export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
   },
 }
 
-export const TEMPLATE_ORDER: TemplateId[] = ['regular', 'communion', 'creed']
+export const TEMPLATE_ORDER: TemplateId[] = ['regular', 'communion', 'cpp', 'creed']
 
 /** The editable fields a template uses, in liturgy order. */
 export function templateFields(template: LiturgyTemplate): FieldId[] {

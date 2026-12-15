@@ -35,4 +35,12 @@ export const LISTS: Record<ListId, readonly string[]> = {
     'Pastor Kim Castardo',
   ],
   creed: ['Nicene Creed', 'Apostles Creed'],
+  exhortation: [
+    'Bro. Jherwin Gadaingan',
+    'Bro. Joshua Valientes',
+    'Bro. Abbey Valientes',
+    'Deacon Angelo Kabigting',
+    'Bro. Jervil Angelo De Leon',
+    'Deacon JP Tolin',
+  ],
 }

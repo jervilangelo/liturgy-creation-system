@@ -23,7 +23,8 @@ interface Props {
  * Fixed elements appear as quiet, non-editable rows so the sequence stays legible.
  */
 export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer }: Props) {
-  const worship = template.blocks.filter((b) => !b.assignments)
+  const worship = template.blocks.filter((b) => !b.assignments && !b.cpp)
+  const cpp = template.blocks.filter((b) => b.cpp)
   const assignments = template.blocks.filter((b) => b.assignments)
 
   const renderBlock = (block: TemplateBlock, key: number) => (
@@ -89,6 +90,17 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
         </h2>
         <div className="mt-5">{assignments.map(renderBlock)}</div>
       </section>
+
+      {cpp.length > 0 && (
+        <section aria-labelledby="cpp-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+          <h2 id="cpp-heading" className="text-base font-semibold">
+            Congregational Prayer and Praise
+          </h2>
+          <p className="mt-1 text-sm text-muted">Second Sunday only. Added after the service assignments.</p>
+          {/* The section heading stands in for the block's fixed title line. */}
+          <div className="mt-5">{cpp.map((b, i) => renderBlock({ ...b, lines: b.lines.filter((l) => l.type !== 'fixed') }, i))}</div>
+        </section>
+      )}
 
       {footer}
     </>

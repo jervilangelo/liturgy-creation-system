@@ -1,4 +1,4 @@
-export type TemplateId = 'regular' | 'communion' | 'creed'
+export type TemplateId = 'regular' | 'communion' | 'cpp' | 'creed'
 
 export type FieldId =
   | 'song1'
@@ -18,6 +18,9 @@ export type FieldId =
   | 'communionFencing'
   | 'scriptureReader'
   | 'musicLead'
+  | 'exhortation'
+  | 'cppSong1'
+  | 'cppSong2'
 
 export type ListId =
   | 'serviceLeader'
@@ -26,6 +29,7 @@ export type ListId =
   | 'pastoralPrayer'
   | 'communionFencing'
   | 'creed'
+  | 'exhortation'
 
 export interface FieldDefinition {
   id: FieldId
@@ -49,6 +53,8 @@ export type TemplateLine =
 export interface TemplateBlock {
   /** Marks the service-assignment paragraph so the form can group it. */
   assignments?: boolean
+  /** Marks the Congregational Prayer and Praise paragraph (second Sundays). */
+  cpp?: boolean
   lines: TemplateLine[]
 }
 
