@@ -1,7 +1,7 @@
 import '../../poster/fonts.css'
 import { Check, Copy, RefreshCw, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { ESV_COPYRIGHT, type Passage } from '../../../shared/scripture'
+import { ESV_COPYRIGHT, verseLabels, type Passage } from '../../../shared/scripture'
 import { fetchPassage } from '../../services/scripture'
 import { copyText } from '../../utils/clipboard'
 import { primaryButton, secondaryButton } from '../ActionButtons'
@@ -14,14 +14,14 @@ interface Props {
 type State = { status: 'loading' } | { status: 'ready'; passage: Passage } | { status: 'error'; message: string }
 
 /** Verse markers "[16]" become small superscript numbers; the words are untouched. */
-function Verses({ line }: { line: string }) {
+function Verses({ line, labels }: { line: string; labels: string[] }) {
   return (
     <>
       {line.split(/(\[\d+\])/).map((part, i) => {
         const n = /^\[(\d+)\]$/.exec(part)?.[1]
         return n ? (
           <sup key={i} className="mr-0.5 align-[0.45em] font-sans text-[0.62em] font-semibold text-faint">
-            {n}
+            {labels.shift() ?? n}
           </sup>
         ) : (
           <Fragment key={i}>{part}</Fragment>
@@ -35,7 +35,8 @@ function Verses({ line }: { line: string }) {
  * Renders ESV plain text with its own layout: headings (unindented lines without verses),
  * indented paragraphs and poetry lines, blank lines between paragraphs.
  */
-function PassageText({ text }: { text: string }) {
+function PassageText({ text, canonical }: { text: string; canonical: string }) {
+  const labels = verseLabels(text, canonical)
   return (
     <div className="font-['Lora',Georgia,serif] text-[17px] leading-[1.75] text-ink">
       {text.split('\n').map((line, i) => {
@@ -50,7 +51,7 @@ function PassageText({ text }: { text: string }) {
         }
         return (
           <p key={i} className="whitespace-pre-wrap">
-            <Verses line={line} />
+            <Verses line={line} labels={labels} />
           </p>
         )
       })}
@@ -137,7 +138,7 @@ export default function PassageModal({ reference, onClose }: Props) {
                 open a smaller range to read the rest.
               </p>
             )}
-            <PassageText text={state.passage.text} />
+            <PassageText text={state.passage.text} canonical={state.passage.canonical} />
             <p className="mt-6 border-t border-rule pt-4 text-[12px] leading-relaxed text-muted">{ESV_COPYRIGHT}</p>
           </>
         )}

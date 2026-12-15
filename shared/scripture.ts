@@ -46,6 +46,22 @@ export function countVerses(text: string): number {
 }
 
 /**
+ * Labels for the verse markers in order. The ESV text restarts at [1] in a new chapter, so
+ * the first verse of each new chapter is labelled "2:1", starting from the canonical reference.
+ */
+export function verseLabels(text: string, canonical: string): string[] {
+  let chapter = Number(/\p{L}\s+(\d+)/u.exec(canonical)?.[1] ?? 0)
+  let previous = 0
+  return [...text.matchAll(/\[(\d+)\]/g)].map((m) => {
+    const verse = Number(m[1])
+    const newChapter = verse <= previous && chapter > 0
+    if (newChapter) chapter += 1
+    previous = verse
+    return newChapter ? `${chapter}:${verse}` : String(verse)
+  })
+}
+
+/**
  * A small cache that never holds more than `limit` verses in total, evicting the oldest
  * passages first, and forgets entries after `ttlMs` so corrected text is picked up.
  */
