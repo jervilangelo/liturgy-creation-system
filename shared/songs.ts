@@ -74,6 +74,36 @@ export function findCommunionSong(titles: string[]): string | null {
   return qualified.length === 1 ? qualified[0] : null
 }
 
+/*
+ * Display-only title case. The sheet stores titles in capitals; the app keeps those raw
+ * titles for matching and Last Sung updates, and formats them only where they're shown.
+ */
+const MINOR_WORDS = new Set([
+  'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'into', 'is', 'nor', 'of', 'on', 'or', 'the', 'to', 'with',
+])
+
+const capitalize = (word: string) =>
+  word.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (_, lead: string, c: string) => lead + c.toUpperCase()).replace(/-(\p{L})/gu, (_, c: string) => '-' + c.toUpperCase())
+
+/**
+ * "BEFORE THE THRONE OF GOD ABOVE" → "Before the Throne of God Above".
+ * Minor words stay lowercase except at the start or end of the title or of a bracketed part.
+ * Names (God, Jesus, Christ…) are never minor words, so they stay capitalized.
+ */
+export function displaySongTitle(raw: string): string {
+  const words = raw.trim().split(/\s+/).filter(Boolean)
+  return words
+    .map((word, i) => {
+      if (/\p{N}/u.test(word)) return word // numbers and labels like "1A" or "121" stay as written
+      const lower = word.toLowerCase()
+      const core = lower.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+      const opensPart = i === 0 || /^[("“[]/.test(word) || /[:(—–]$/.test(words[i - 1])
+      const closesPart = i === words.length - 1 || /[)\]]$/.test(word)
+      return !opensPart && !closesPart && MINOR_WORDS.has(core) ? lower : capitalize(lower)
+    })
+    .join(' ')
+}
+
 /** Removes repeats (by normalized title), keeping the first spelling. */
 export function dedupeTitles(titles: string[]): string[] {
   const seen = new Set<string>()

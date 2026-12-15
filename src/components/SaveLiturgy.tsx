@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, RefreshCw, Save } from 'lucide-react'
+import { displaySongTitle } from '../../shared/songs'
 import type { SavedLiturgy } from '../services/liturgyRepository'
 import { primaryButton, secondaryButton } from './ActionButtons'
 
@@ -51,7 +52,7 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, onSave, o
         <div className="mt-4 rounded-md border border-notice-line bg-notice-bg px-3 py-2.5 text-[13px] text-notice-ink">
           <p className="font-medium">Check Last Sung for songs removed from this liturgy</p>
           <p className="mt-0.5">
-            {record.reconciliation.join(', ')} {record.reconciliation.length === 1 ? 'was' : 'were'} recorded for this
+            {record.reconciliation.map(displaySongTitle).join(', ')} {record.reconciliation.length === 1 ? 'was' : 'were'} recorded for this
             date earlier. Their Last Sung dates were not changed back automatically; correct them in the sheet if needed.
           </p>
         </div>
@@ -102,8 +103,8 @@ function SyncResult({ record, syncing, onRetry }: { record: SavedLiturgy; syncin
           </p>
           {attention ? (
             <ul className="mt-0.5 space-y-0.5">
-              {sync.ambiguous?.map((t) => <li key={t}>{t}: more than one row has this title.</li>)}
-              {sync.notFound?.map((t) => <li key={t}>{t}: no longer in the SongList.</li>)}
+              {sync.ambiguous?.map((t) => <li key={t}>{displaySongTitle(t)}: more than one row has this title.</li>)}
+              {sync.notFound?.map((t) => <li key={t}>{displaySongTitle(t)}: no longer in the SongList.</li>)}
             </ul>
           ) : (
             sync.message && <p className="mt-0.5">{sync.message}</p>

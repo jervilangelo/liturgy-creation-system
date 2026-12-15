@@ -1,6 +1,6 @@
 import { ChevronDown, ExternalLink, RefreshCw, Search, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { normalizeTitle, type Song } from '../../shared/songs'
+import { displaySongTitle, normalizeTitle, type Song } from '../../shared/songs'
 import { sheetUrl } from '../config/songList'
 import type { SongLibrary } from '../hooks/useSongLibrary'
 import { formatServiceDate } from '../utils/dateUtils'
@@ -120,7 +120,7 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
             (invalid ? 'border-danger focus-visible:border-danger' : 'border-control hover:border-faint focus-visible:border-accent')
           }
         >
-          <span className={`truncate ${value ? 'text-ink' : 'text-faint'}`}>{value || 'Select a song…'}</span>
+          <span className={`truncate ${value ? 'text-ink' : 'text-faint'}`}>{value ? displaySongTitle(value) : 'Select a song…'}</span>
         </button>
         <ChevronDown
           aria-hidden="true"
@@ -185,7 +185,7 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
                     (song.title === selected?.title ? ' font-medium' : '')
                   }
                 >
-                  <span className="min-w-0">{song.title}</span>
+                  <span className="min-w-0">{displaySongTitle(song.title)}</span>
                   <span className="shrink-0 text-xs text-muted tabular-nums">
                     {song.lastSung ? formatServiceDate(song.lastSung) : '—'}
                   </span>

@@ -55,6 +55,13 @@ describe('buildSavedLiturgy', () => {
     expect(r.sheetSongs).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']) // S1 repeated as song7
   })
 
+  it('shows title-cased songs but keeps raw sheet titles for matching', () => {
+    const r = buildSavedLiturgy(draft('2026-12-20', 'regular', { song1: 'BEFORE THE THRONE OF GOD ABOVE' }), TEMPLATES.regular, library, null, now)
+    expect(r.text.split('\n')[1]).toBe('Preparatory Song: Before the Throne of God Above')
+    expect(r.songs.song1).toBe('BEFORE THE THRONE OF GOD ABOVE')
+    expect(r.sheetSongs[0]).toBe('BEFORE THE THRONE OF GOD ABOVE')
+  })
+
   it('adds the Communion song on first Sundays', () => {
     const r = buildSavedLiturgy(draft('2027-01-03', 'communion'), TEMPLATES.communion, library, null, now)
     expect(r.sheetSongs.at(-1)).toBe('BEHOLD THE LAMB (COMMUNION HYMN)')

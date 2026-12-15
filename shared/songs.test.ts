@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   dedupeTitles,
+  displaySongTitle,
   findCommunionSong,
   isoToSerial,
   normalizeTitle,
@@ -64,6 +65,28 @@ describe('planLastSungUpdates', () => {
     const reordered = [...rows].reverse().map((r, i) => ({ ...r, row: 100 + i }))
     const plan = planLastSungUpdates(reordered, ['Holy, Holy, Holy'], '2026-12-20')
     expect(plan.updates[0]).toMatchObject({ title: 'HOLY, HOLY, HOLY', row: 103 })
+  })
+})
+
+describe('displaySongTitle', () => {
+  it('matches the requested examples', () => {
+    expect(displaySongTitle('THERE IS A HIGHER THRONE')).toBe('There is A Higher Throne')
+    expect(displaySongTitle('BEFORE THE THRONE OF GOD ABOVE')).toBe('Before the Throne of God Above')
+    expect(displaySongTitle('COME THOU LONG EXPECTED JESUS')).toBe('Come Thou Long Expected Jesus')
+  })
+  it('handles names, apostrophes, brackets, hyphens and punctuation', () => {
+    expect(displaySongTitle("A CHRISTIAN'S DAILY PRAYER")).toBe("A Christian's Daily Prayer")
+    expect(displaySongTitle('ALAS! AND DID MY SAVIOR BLEED (AT THE CROSS)')).toBe('Alas! and Did My Savior Bleed (At the Cross)')
+    expect(displaySongTitle('BEHOLD THE LAMB (COMMUNION HYMN)')).toBe('Behold the Lamb (Communion Hymn)')
+    expect(displaySongTitle('HOLY HOLY HOLY, LORD GOD ALMIGHTY')).toBe('Holy Holy Holy, Lord God Almighty')
+    expect(displaySongTitle('IN CHRIST ALONE')).toBe('In Christ Alone')
+    expect(displaySongTitle('JESUS, THE VERY THOUGHT OF THEE')).toBe('Jesus, the Very Thought of Thee')
+    expect(displaySongTitle('O COME, ALL YE FAITHFUL')).toBe('O Come, All Ye Faithful')
+    expect(displaySongTitle('WHAT A FRIEND WE HAVE IN JESUS')).toBe('What A Friend We Have in Jesus')
+    expect(displaySongTitle('GOD IS FOR US')).toBe('God is for Us')
+    expect(displaySongTitle('SPIRIT-FILLED LIFE')).toBe('Spirit-Filled Life')
+    expect(displaySongTitle('  TIS SO  SWEET ')).toBe('Tis So Sweet')
+    expect(displaySongTitle('PSALM 1A (THAT MAN IS BLESSED)')).toBe('Psalm 1A (That Man is Blessed)')
   })
 })
 

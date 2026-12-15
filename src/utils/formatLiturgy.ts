@@ -1,4 +1,5 @@
-import { templateFields } from '../config/templates'
+import { displaySongTitle } from '../../shared/songs'
+import { FIELDS, templateFields } from '../config/templates'
 import type { FieldValues, LiturgyTemplate, TemplateLine } from '../types/liturgy'
 import { formatServiceDate } from './dateUtils'
 
@@ -17,7 +18,8 @@ function renderLine(line: TemplateLine, date: string, values: FieldValues): Rend
     case 'fixed':
       return { text: line.text, empty: false }
     case 'field': {
-      const value = (values[line.field] ?? '').trim()
+      const raw = (values[line.field] ?? '').trim()
+      const value = raw && FIELDS[line.field].kind === 'song' ? displaySongTitle(raw) : raw
       return { text: value ? `${line.label}: ${value}` : `${line.label}:`, empty: !value }
     }
   }
