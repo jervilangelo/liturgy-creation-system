@@ -10,6 +10,9 @@ interface Props {
   missing: number
   saving: boolean
   syncing: boolean
+  /** True while the saved liturgy for this date is still being looked up. */
+  loading: boolean
+  loadError: string | null
   onSave: () => void
   onRetrySync: () => void
 }
@@ -24,7 +27,7 @@ const stamp = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso))
 
-export function SaveLiturgy({ record, dirty, missing, saving, syncing, onSave, onRetrySync }: Props) {
+export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, loadError, onSave, onRetrySync }: Props) {
   return (
     <section aria-labelledby="save-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -39,7 +42,11 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, onSave, o
         )}
       </div>
       <p className="mt-1 text-sm text-muted">
-        {record
+        {loading
+          ? loadError
+            ? `Could not check saved liturgies: ${loadError}`
+            : 'Checking for a saved liturgy for this date…'
+          : record
           ? dirty
             ? 'This form has changes that are not saved yet.'
             : 'The saved liturgy matches this form.'
@@ -59,7 +66,7 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, onSave, o
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onSave} disabled={saving} className={`${primaryButton} disabled:opacity-60`}>
+        <button type="button" onClick={onSave} disabled={saving || loading} className={`${primaryButton} disabled:opacity-60`}>
           <Save aria-hidden="true" className="size-4" strokeWidth={1.75} />
           {record ? 'Save Changes' : 'Save Liturgy'}
         </button>

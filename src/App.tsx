@@ -130,6 +130,8 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
                 missing={missing.length}
                 saving={saving}
                 syncing={saved.syncing}
+                loading={saved.loading}
+                loadError={saved.loadError}
                 onSave={handleSaveClick}
                 onRetrySync={handleRetrySync}
               />

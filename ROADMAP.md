@@ -45,23 +45,20 @@
 - Exhortation list in `src/config/assignments.ts`; CPP songs use the live SongList dropdowns
 - CPP fields are part of the preview, copy, validation, completion count, draft, Clear All, saved record and Last Sung sync
 
-## Phase 4 — Production integration (not started)
+## Phase 4 — Production integration ✅
 
-Starts after the prototype has been reviewed and approved.
+- [x] Vercel hosting at https://eccm-liturgy.vercel.app (Hobby plan, Singapore functions), deploying automatically from `main`
+- [x] Supabase project in Singapore (free plan): `liturgies` table migration, one liturgy per date, version-based conflict detection, row-level security for the planning account only
+- [x] One shared account (`eccmplanning`) signing in with a username; public sign-up off; no reset or registration screens; logout; persistent sessions on several devices at once
+- [x] Provisioning and password-rotation script that signs out every device on change
+- [x] Keyless Google Sheets access: Vercel OIDC → Workload Identity Federation → a service account with no key and no project roles, shared as Editor on the SongList sheet only
+- [x] Protected `/api/songs` (direct Lyrics/Chords links) and `/api/last-sung` with session checks, an account allowlist, input validation and rate limiting
+- [x] Preview deployments write only to a private test copy of the sheet
 
-- [ ] Move hosting to Vercel (build with `VITE_BASE=/`); deploys `api/songs.ts` and `api/last-sung.ts`
-- [ ] Create the Google Cloud service account, enable the Sheets API, share the SongList sheet with it as Editor, and set its environment variables in Vercel
-- [ ] Turn on live Last Sung writes: set `VITE_SYNC_API_URL` and `VITE_SONGS_API_URL`, and connect `getAccessToken()` to Supabase Auth
-- [ ] Do one end-to-end write test against a **copy** of the spreadsheet before pointing at the real one
-- [ ] Add Supabase authentication, so only authorized members can open the app
-- [ ] Store finalized liturgies and their sync status in Supabase PostgreSQL, through a Supabase `LiturgyRepository` (`src/services/liturgyRepository.ts`); retry pending syncs from the server
-- [ ] Google Sheets stays the song library; Supabase keeps only liturgies and the songs chosen for them
-- [ ] Keep a history of past liturgies (browse a previous Sunday, copy it, start from it)
-- [ ] Consider shared planning: several people editing one Sunday's liturgy
+## Later (not started)
+
+- [ ] History view: browse past Sundays, copy one, or start a new liturgy from it
+- [ ] Retry pending Last Sung syncs automatically from the server (now they're retried from the app)
 - [ ] Move the assignment lists from `src/config/assignments.ts` into the database, so they can be edited without a deploy
-- [ ] Production deployment checklist: environment variables, Supabase row-level security, custom domain
-
-### Notes for Phase 4
-
-- The UI reads and writes only through `useLiturgyDraft`. The hook uses the `DraftStore` interface (`load` / `save`), so moving to Supabase means writing a new store, not changing components.
-- The templates are plain data (`TemplateBlock[]`), so they can be stored as rows or JSON later if needed.
+- [ ] Optional custom domain
+- [ ] Retire the GitHub Pages prototype once the team uses production

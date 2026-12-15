@@ -13,8 +13,18 @@ import {
  * another device in the meantime surfaces as a conflict instead of being overwritten.
  */
 export function useSavedLiturgy(date: string, repository: LiturgyRepository = liturgyRepository) {
-  const [record, setRecord] = useState<SavedLiturgy | null>(null)
+  // The record is only trusted for the date it was loaded for; while another date loads,
+  // nothing is shown and saving waits, so a save never compares against the wrong date.
+  const [loaded, setLoaded] = useState<{ date: string; record: SavedLiturgy | null } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const record = loaded?.date === date ? loaded.record : null
+  const loading = loaded?.date !== date
+  const setRecord = useCallback(
+    (next: SavedLiturgy | null | ((r: SavedLiturgy | null) => SavedLiturgy | null)) =>
+      // Ignore late results for a date that is no longer shown.
+      setLoaded((l) => (l?.date !== date ? l : { date, record: typeof next === 'function' ? next(l.record) : next })),
+    [date],
+  )
   const [syncing, setSyncing] = useState(false)
 
   const load = useCallback(async () => {
@@ -27,13 +37,13 @@ export function useSavedLiturgy(date: string, repository: LiturgyRepository = li
       setLoadError((e as Error).message)
       return null
     }
-  }, [date, repository])
+  }, [date, repository, setRecord])
 
   useEffect(() => {
     let current = true
     repository
       .get(date)
-      .then((r) => current && (setRecord(r), setLoadError(null)))
+      .then((r) => current && (setLoaded({ date, record: r }), setLoadError(null)))
       .catch((e: Error) => current && setLoadError(e.message))
     return () => {
       current = false
@@ -72,7 +82,7 @@ export function useSavedLiturgy(date: string, repository: LiturgyRepository = li
       setSyncing(false)
       return next
     },
-    [repository],
+    [repository, setRecord],
   )
 
   /**
@@ -90,10 +100,10 @@ export function useSavedLiturgy(date: string, repository: LiturgyRepository = li
         throw e
       }
     },
-    [repository, sync],
+    [repository, sync, setRecord],
   )
 
   const retrySync = useCallback(() => (record ? sync(record) : Promise.resolve(null)), [record, sync])
 
-  return { record, loadError, syncing, save, retrySync, reload: load }
+  return { record, loading, loadError, syncing, save, retrySync, reload: load }
 }
