@@ -1,5 +1,6 @@
 import { displaySongTitle } from '../../shared/songs'
 import { FIELDS, templateFields } from '../config/templates'
+import { resolvedValue } from './fieldValues'
 import type { FieldValues, LiturgyTemplate, TemplateLine } from '../types/liturgy'
 import { formatServiceDate } from './dateUtils'
 
@@ -18,7 +19,7 @@ function renderLine(line: TemplateLine, date: string, values: FieldValues): Rend
     case 'fixed':
       return { text: line.text, empty: false }
     case 'field': {
-      const raw = (values[line.field] ?? '').trim()
+      const raw = resolvedValue(line.field, values)
       const value = raw && FIELDS[line.field].kind === 'song' ? displaySongTitle(raw) : raw
       return { text: value ? `${line.label}: ${value}` : `${line.label}:`, empty: !value }
     }
@@ -30,9 +31,7 @@ function renderLine(line: TemplateLine, date: string, values: FieldValues): Rend
  * The preview renders this structure; the clipboard joins it into plain text.
  */
 export function renderLiturgy(template: LiturgyTemplate, date: string, values: FieldValues): RenderedLine[][] {
-  return template.blocks.map((block) =>
-    block.lines.filter((line) => !(line.type === 'field' && line.inText === false)).map((line) => renderLine(line, date, values)),
-  )
+  return template.blocks.map((block) => block.lines.map((line) => renderLine(line, date, values)))
 }
 
 /** Plain text, one line per element, one blank line between paragraphs. */
@@ -44,6 +43,6 @@ export function formatLiturgy(template: LiturgyTemplate, date: string, values: F
 
 export function completion(template: LiturgyTemplate, values: FieldValues) {
   const fields = templateFields(template)
-  const filled = fields.filter((id) => (values[id] ?? '').trim() !== '').length
+  const filled = fields.filter((id) => resolvedValue(id, values) !== '').length
   return { filled, total: fields.length }
 }

@@ -9,11 +9,11 @@ interface Props {
 }
 
 export const primaryButton =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-white ' +
+  'inline-flex h-11 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-white sm:h-10 ' +
   'transition-[background-color,transform] hover:bg-black active:scale-[0.98]'
 
 export const secondaryButton =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-md border border-control bg-surface px-4 text-sm ' +
+  'inline-flex h-11 items-center justify-center gap-2 rounded-md border border-control bg-surface px-4 text-sm sm:h-10 ' +
   'font-medium text-ink transition-[background-color,border-color,transform] hover:border-faint hover:bg-raised ' +
   'active:scale-[0.98] disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-surface'
 

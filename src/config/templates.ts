@@ -32,6 +32,7 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
   scriptureReader: { id: 'scriptureReader', formLabel: 'Scripture Reader', kind: 'select', list: 'scriptureReader' },
   musicLead: { id: 'musicLead', formLabel: 'Music Lead', kind: 'select', list: 'musicLead' },
   preacher: { id: 'preacher', formLabel: 'Preacher', kind: 'select', list: 'preacher' },
+  guestPreacher: { id: 'guestPreacher', formLabel: 'Guest preacher', kind: 'text', placeholder: 'Full name and title, e.g. Rev. Juan Dela Cruz' },
   exhortation: { id: 'exhortation', formLabel: 'Exhortation', kind: 'select', list: 'exhortation' },
   cppSong1: { id: 'cppSong1', formLabel: 'Congregational Singing', hint: 'CPP Song 1', kind: 'song' },
   cppSong2: { id: 'cppSong2', formLabel: 'Congregational Singing', hint: 'CPP Song 2', kind: 'song' },
@@ -57,8 +58,7 @@ const pastoralPrayer: TemplateBlock = {
 const sermon: TemplateBlock = {
   lines: [field('Sermon', 'sermon'), field('Response Song', 'song7')],
 }
-/** Preacher appears on the poster and in saved liturgies, not in the copied text. */
-const preacher: TemplateLine = { type: 'field', label: 'Preacher', field: 'preacher', inText: false }
+const preacher = field('Preacher', 'preacher')
 
 const standardAssignments: TemplateBlock = {
   assignments: true,

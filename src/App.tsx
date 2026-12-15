@@ -241,7 +241,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
           <span className="ml-auto hidden text-[13px] text-muted tabular-nums min-[400px]:inline">
             {filled}/{total}
           </span>
-          <button type="button" onClick={handleCopy} className={`${primaryButton} ml-auto min-[400px]:ml-0`}>
+          <button type="button" onClick={handleCopy} className={`${primaryButton} ml-auto sm:h-11 min-[400px]:ml-0`}>
             <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
             Copy
           </button>

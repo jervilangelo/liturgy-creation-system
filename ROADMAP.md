@@ -62,6 +62,11 @@
 - All four templates; automatic wrapping and text fitting; readability warning
 - Preacher assignment added (poster and saved liturgies; not in the copied text)
 
+## Phase 5.1 — Preacher and polish ✅
+
+- Preacher list (with a Guest Preacher option and required name) in every template, the copied text, the poster and the saved record; additive `preacher` column
+- One control height across inputs and buttons (40 px; 44 px touch targets on phones); aligned guest field, poster and save actions
+
 ## Later (not started)
 
 - [ ] History view: browse past Sundays, copy one, or start a new liturgy from it

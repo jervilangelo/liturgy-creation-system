@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Database, Json } from '../types/database'
 import type { FieldValues, TemplateId } from '../types/liturgy'
+import { resolvedValue } from '../utils/fieldValues'
 
 export type SyncStatus = 'pending' | 'synced' | 'attention'
 
@@ -139,6 +140,7 @@ const contentColumns = (r: SavedLiturgy) => ({
   sheet_songs: r.sheetSongs,
   passages: r.passages as NonNullable<Json>,
   assignments: r.assignments as NonNullable<Json>,
+  preacher: resolvedValue('preacher', r.assignments) || null,
   exhortation: r.assignments.exhortation ?? null,
   cpp_song_1: r.songs.cppSong1 ?? null,
   cpp_song_2: r.songs.cppSong2 ?? null,

@@ -49,6 +49,7 @@ Congregational Singing: S6
 Sermon: P-sermon
 Response Song: S7
 
+Preacher: Pastor Kim Castardo
 Service Leader: Bro. Eder Gayondato
 Scripture Reader: Bro. Abbey Chavez
 Music Lead: Bro. Jherwin Gadaingan`,
@@ -74,6 +75,7 @@ Response Song: S7
 Communion Proper
 Communion Song: Behold The Lamb
 
+Preacher: Pastor Kim Castardo
 Service Leader: Bro. Eder Gayondato
 Pastoral Prayer: Pastor Mark Casas
 Communion Fencing: Pastor Kim Castardo
@@ -99,6 +101,7 @@ Congregational Singing: S6
 Sermon: P-sermon
 Response Song: S7
 
+Preacher: Pastor Kim Castardo
 Service Leader: Bro. Eder Gayondato
 Scripture Reader: Bro. Abbey Chavez
 Music Lead: Bro. Jherwin Gadaingan
@@ -127,6 +130,7 @@ Congregational Singing: S6
 Sermon: P-sermon
 Response Song: S7
 
+Preacher: Pastor Kim Castardo
 Service Leader: Bro. Eder Gayondato
 Scripture Reader: Bro. Abbey Chavez
 Music Lead: Bro. Jherwin Gadaingan`,
@@ -189,6 +193,21 @@ describe('formatLiturgy', () => {
   })
 })
 
+describe('guest preacher', () => {
+  const guest = { ...values, preacher: 'Guest Preacher (Custom)', guestPreacher: '  Rev. Juan Dela Cruz ' }
+  it('prints the guest name, never the placeholder option', () => {
+    const text = formatLiturgy(TEMPLATES.regular, '2026-12-20', guest)
+    expect(text).toContain('\nPreacher: Rev. Juan Dela Cruz\nService Leader:')
+    expect(text).not.toContain('Guest Preacher (Custom)')
+  })
+  it('counts as empty until the guest is named', () => {
+    const named = completion(TEMPLATES.regular, guest)
+    const unnamed = completion(TEMPLATES.regular, { ...guest, guestPreacher: ' ' })
+    expect(unnamed.filled).toBe(named.filled - 1)
+    expect(formatLiturgy(TEMPLATES.regular, '2026-12-20', { ...guest, guestPreacher: '' })).toContain('\nPreacher:\n')
+  })
+})
+
 describe('completion', () => {
   it('counts only applicable editable fields', () => {
     // Preacher counts as a required field (poster), though it is not in the copied text.
@@ -226,6 +245,7 @@ describe('lists of values', () => {
     expect(LISTS.pastoralPrayer).toEqual(pastors)
     expect(LISTS.communionFencing).toEqual(pastors)
     expect(LISTS.creed).toEqual(['Nicene Creed', 'Apostles Creed'])
+    expect(LISTS.preacher).toEqual(['Pastor Kim Castardo', 'Pastor Mark Casas', 'Pastor Roseman Natunay', 'Guest Preacher (Custom)'])
     expect(LISTS.exhortation).toEqual([
       'Bro. Jherwin Gadaingan',
       'Bro. Joshua Valientes',

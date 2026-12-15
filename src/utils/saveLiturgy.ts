@@ -2,6 +2,7 @@ import { dedupeTitles, findCommunionSong, normalizeTitle } from '../../shared/so
 import { FIELDS, templateFields } from '../config/templates'
 import type { SavedLiturgy } from '../services/liturgyRepository'
 import type { FieldId, FieldValues, LiturgyDraft, LiturgyTemplate } from '../types/liturgy'
+import { resolvedValue, isGuestPreacher } from './fieldValues'
 import { formatLiturgy } from './formatLiturgy'
 
 /** Applicable fields that block saving: empty, or a song no longer in the SongList. */
@@ -10,10 +11,11 @@ export function missingFields(
   values: FieldValues,
   isKnownSong: ((title: string) => boolean) | null,
 ): FieldId[] {
-  return templateFields(template).filter((id) => {
-    const value = (values[id] ?? '').trim()
-    if (!value) return true
-    return FIELDS[id].kind === 'song' && isKnownSong !== null && !isKnownSong(value)
+  return templateFields(template).flatMap((id): FieldId[] => {
+    const value = resolvedValue(id, values)
+    // A guest preacher is chosen but not named yet: point at the name input.
+    if (!value) return id === 'preacher' && isGuestPreacher(values) ? ['guestPreacher'] : [id]
+    return FIELDS[id].kind === 'song' && isKnownSong !== null && !isKnownSong(value) ? [id] : []
   })
 }
 
@@ -32,6 +34,7 @@ export function buildSavedLiturgy(
   const songIds = ids.filter((id) => FIELDS[id].kind === 'song')
   const passageIds = ids.filter((id) => FIELDS[id].kind === 'text')
   const assignmentIds = ids.filter((id) => FIELDS[id].kind === 'select')
+  if (isGuestPreacher(draft.values)) assignmentIds.push('guestPreacher')
 
   const songs = songIds.map((id) => draft.values[id]!.trim())
   if (template.id === 'communion') {

@@ -25,6 +25,7 @@ export type Database = {
           last_synced_at: string | null
           liturgy_text: string
           passages: NonNullable<Json>
+          preacher: string | null
           reconciliation: string[]
           service_date: string
           sheet_songs: string[]
@@ -50,6 +51,7 @@ export type Database = {
           last_synced_at?: string | null
           liturgy_text: string
           passages?: NonNullable<Json>
+          preacher?: string | null
           reconciliation?: string[]
           service_date: string
           sheet_songs?: string[]
@@ -74,6 +76,7 @@ export type Database = {
           last_synced_at?: string | null
           liturgy_text?: string
           passages?: NonNullable<Json>
+          preacher?: string | null
           reconciliation?: string[]
           service_date?: string
           sheet_songs?: string[]

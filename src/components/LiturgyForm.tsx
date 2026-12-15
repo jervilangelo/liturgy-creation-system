@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { FIELDS } from '../config/templates'
 import type { SongLibrary } from '../hooks/useSongLibrary'
 import type { FieldId, FieldValues, LiturgyTemplate, TemplateBlock } from '../types/liturgy'
+import { isGuestPreacher } from '../utils/fieldValues'
 import { FieldInput } from './FieldInput'
 import { SongListStatus } from './SongListStatus'
 import { SongSelect } from './SongSelect'
@@ -59,7 +60,29 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
             {...common}
           />
         ) : (
-          <FieldInput key={line.field} field={field} label={line.label} {...common} />
+          <div key={line.field}>
+            <FieldInput
+              field={field}
+              label={line.label}
+              {...common}
+              onClear={() => {
+                onClear(line.field)
+                if (line.field === 'preacher') onClear('guestPreacher')
+              }}
+            />
+            {line.field === 'preacher' && isGuestPreacher(values) && (
+              <div className="mt-4">
+                <FieldInput
+                  field={FIELDS.guestPreacher}
+                  label="Guest preacher's name and title"
+                  value={values.guestPreacher ?? ''}
+                  invalid={invalid.has('guestPreacher')}
+                  onChange={(v) => onChange('guestPreacher', v)}
+                  onClear={() => onClear('guestPreacher')}
+                />
+              </div>
+            )}
+          </div>
         )
       })}
     </div>

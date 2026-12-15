@@ -38,7 +38,9 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   - Second Sunday adds *Congregational Prayer and Praise* with both songs, plus Exhortation.
   - Creed Reading shows *Congregational Reading of Creed*.
   - The copied text liturgy is unchanged.
-- **Preacher** is a required assignment (from `src/config/assignments.ts`). It appears on the poster and in saved liturgies, but not in the copied text.
+- **Preacher** is a required assignment, listed first under Service assignments: Pastor Kim Castardo, Pastor Mark Casas, Pastor Roseman Natunay, or **Guest Preacher (Custom)**.
+  - Choosing the guest option shows a required field for the guest's full name and title.
+  - That name, never the option label, appears in the text preview, the copied liturgy, the poster and the saved record.
 - **Fitting text:**
   - Long entries wrap and are never cut.
   - When a liturgy is long, the body text shrinks step by step so it stays inside the margins and clear of the logo.
@@ -87,7 +89,7 @@ src/                             the React app: Root.tsx (sign-in gate), service
 - the songs, as field → original sheet title;
 - the sheet titles used for Last Sung;
 - the passages and assignments;
-- the CPP columns `exhortation`, `cpp_song_1` and `cpp_song_2`;
+- the CPP columns `exhortation`, `cpp_song_1` and `cpp_song_2`, and `preacher` (the name as printed, including a guest's typed name; added by the second migration);
 - the formatted liturgy text;
 - `version`, for conflict detection;
 - the sync status, last sync time, sync error, and the songs that were confirmed, not found or ambiguous;
@@ -98,7 +100,7 @@ Row-level security lets only the shared planning account read, add and update ro
 
 ```bash
 npx supabase link --project-ref hbngctdiofzqcrniumdr
-npm run db:push      # apply new migrations (asks for the database password; see the Supabase dashboard)
+npm run db:push      # apply new migrations (the signed-in CLI uses a temporary login role)
 npm run db:types     # regenerate src/types/database.ts
 ```
 

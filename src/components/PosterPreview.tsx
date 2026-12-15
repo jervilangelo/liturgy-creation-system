@@ -102,12 +102,12 @@ export default function PosterPreview({ template, date, values }: Props) {
         type="button"
         onClick={download}
         disabled={!layout || downloading}
-        className={`${secondaryButton} mt-3 w-full`}
+        title="PNG, 3000 × 3000 px"
+        className={`${secondaryButton} mt-4 w-full`}
       >
         <Download aria-hidden="true" className="size-4" strokeWidth={1.75} />
         {downloading ? 'Preparing PNG…' : 'Download Poster'}
       </button>
-      <p className="mt-2 text-center text-[13px] text-muted">PNG, 3000 × 3000 px</p>
     </div>
   )
 }

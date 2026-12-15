@@ -6,7 +6,7 @@ import { primaryButton } from './ActionButtons'
 const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
 
 const inputClass =
-  'h-11 w-full rounded-md border border-control bg-surface px-3 text-[15px] text-ink transition-colors ' +
+  'h-11 w-full rounded-md border border-control bg-surface px-3 text-[15px] text-ink transition-colors sm:h-10 sm:text-sm ' +
   'hover:border-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
 
 export function LoginPage() {

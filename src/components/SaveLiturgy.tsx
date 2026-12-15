@@ -65,8 +65,8 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, 
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onSave} disabled={saving || loading} className={`${primaryButton} disabled:opacity-60`}>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <button type="button" onClick={onSave} disabled={saving || loading} className={`${primaryButton} w-full disabled:opacity-60 sm:w-auto`}>
           <Save aria-hidden="true" className="size-4" strokeWidth={1.75} />
           {record ? 'Save Changes' : 'Save Liturgy'}
         </button>
@@ -117,7 +117,7 @@ function SyncResult({ record, syncing, onRetry }: { record: SavedLiturgy; syncin
           )}
         </div>
       </div>
-      <button type="button" onClick={onRetry} disabled={syncing} className={`${secondaryButton} mt-3 h-9 text-[13px]`}>
+      <button type="button" onClick={onRetry} disabled={syncing} className={`${secondaryButton} mt-3`}>
         <RefreshCw aria-hidden="true" className={`size-3.5 ${syncing ? 'animate-spin' : ''}`} strokeWidth={2} />
         {syncing ? 'Syncing…' : 'Retry Sync'}
       </button>

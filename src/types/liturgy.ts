@@ -20,6 +20,8 @@ export type FieldId =
   | 'musicLead'
   | 'exhortation'
   | 'preacher'
+  /** The guest's name and title when Preacher is "Guest Preacher (Custom)". Not a template line. */
+  | 'guestPreacher'
   | 'cppSong1'
   | 'cppSong2'
 
@@ -48,8 +50,7 @@ export interface FieldDefinition {
 /** One line of a liturgy template. */
 export type TemplateLine =
   | { type: 'date' }
-  /** `inText: false` keeps a field out of the plain-text liturgy (e.g. Preacher, used on the poster). */
-  | { type: 'field'; label: string; field: FieldId; inText?: false }
+  | { type: 'field'; label: string; field: FieldId }
   | { type: 'fixed'; text: string }
 
 /** A paragraph of lines; paragraphs are separated by one blank line. */

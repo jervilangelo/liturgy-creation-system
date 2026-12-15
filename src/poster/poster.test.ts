@@ -101,6 +101,11 @@ describe('poster content', () => {
     expect(t.join('\n')).not.toMatch(/Communion|Exhortation|Congregational Prayer and Praise/)
   })
 
+  it('shows the guest preacher by name', () => {
+    const t = buildPosterContent(TEMPLATES.creed, '2026-12-20', { ...values, preacher: 'Guest Preacher (Custom)', guestPreacher: 'Rev. Juan Dela Cruz' })
+    expect(t.items).toContainEqual({ kind: 'line', text: 'Preacher: Rev. Juan Dela Cruz' })
+  })
+
   it('leaves empty songs out and keeps labels for empty values', () => {
     const t = buildPosterContent(TEMPLATES.regular, '2026-12-20', {}).items
     expect(t.some((i) => i.kind === 'bullet')).toBe(false)

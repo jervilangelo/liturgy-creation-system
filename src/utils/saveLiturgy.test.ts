@@ -63,6 +63,18 @@ describe('buildSavedLiturgy', () => {
     expect(r.sheetSongs[0]).toBe('BEFORE THE THRONE OF GOD ABOVE')
   })
 
+  it('requires and stores a guest preacher name', () => {
+    const v = { preacher: 'Guest Preacher (Custom)' }
+    expect(missingFields(TEMPLATES.regular, { ...songs, ...rest, ...v }, known)).toEqual(['guestPreacher'])
+    expect(missingFields(TEMPLATES.regular, { ...songs, ...rest, ...v, guestPreacher: 'Rev. Juan Dela Cruz' }, known)).toEqual([])
+    const r = buildSavedLiturgy(draft('2026-12-20', 'regular', { ...v, guestPreacher: 'Rev. Juan Dela Cruz' }), TEMPLATES.regular, library, null, now)
+    expect(r.assignments).toMatchObject({ preacher: 'Guest Preacher (Custom)', guestPreacher: 'Rev. Juan Dela Cruz' })
+    expect(r.text).toContain('Preacher: Rev. Juan Dela Cruz')
+    // A named pastor does not keep a stale guest name in the record.
+    const p = buildSavedLiturgy(draft('2026-12-20', 'regular', { guestPreacher: 'Old Guest' }), TEMPLATES.regular, library, null, now)
+    expect(p.assignments).not.toHaveProperty('guestPreacher')
+  })
+
   it('adds the Communion song on first Sundays', () => {
     const r = buildSavedLiturgy(draft('2027-01-03', 'communion'), TEMPLATES.communion, library, null, now)
     expect(r.sheetSongs.at(-1)).toBe('BEHOLD THE LAMB (COMMUNION HYMN)')
