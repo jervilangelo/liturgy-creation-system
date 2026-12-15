@@ -4,6 +4,7 @@ import type { SongLibrary } from '../hooks/useSongLibrary'
 import type { FieldId, FieldValues, LiturgyTemplate, TemplateBlock } from '../types/liturgy'
 import { isGuestPreacher } from '../utils/fieldValues'
 import { FieldInput } from './FieldInput'
+import { ScriptureViewer } from './scripture/ScriptureViewer'
 import { SongListStatus } from './SongListStatus'
 import { SongSelect } from './SongSelect'
 
@@ -65,6 +66,7 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
               field={field}
               label={line.label}
               {...common}
+              action={field.scripture ? <ScriptureViewer reference={common.value} context={line.label} /> : undefined}
               onClear={() => {
                 onClear(line.field)
                 if (line.field === 'preacher') onClear('guestPreacher')

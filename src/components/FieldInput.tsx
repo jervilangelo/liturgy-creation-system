@@ -1,4 +1,5 @@
 import { ChevronDown, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { LISTS } from '../config/assignments'
 import type { FieldDefinition } from '../types/liturgy'
 
@@ -8,6 +9,8 @@ interface Props {
   label?: string
   value: string
   invalid?: boolean
+  /** A small control shown at the right of the label row (e.g. View passage). */
+  action?: ReactNode
   onChange: (value: string) => void
   onClear: () => void
 }
@@ -16,7 +19,7 @@ const controlBase =
   'h-11 w-full rounded-md border bg-surface text-[15px] text-ink transition-colors ' +
   'focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm '
 
-export function FieldInput({ field, label, value, invalid = false, onChange, onClear }: Props) {
+export function FieldInput({ field, label, value, invalid = false, action, onChange, onClear }: Props) {
   const id = `field-${field.id}`
   const errorId = `${id}-error`
   const state = invalid ? 'border-danger ' : 'border-control hover:border-faint focus:border-accent '
@@ -42,10 +45,13 @@ export function FieldInput({ field, label, value, invalid = false, onChange, onC
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-2 text-sm font-medium">
-        {name}
-        {field.hint && <span className="text-xs font-normal text-faint">{field.hint}</span>}
-      </label>
+      <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2">
+        <label htmlFor={id} className="flex items-baseline gap-2 text-sm font-medium">
+          {name}
+          {field.hint && <span className="text-xs font-normal text-faint">{field.hint}</span>}
+        </label>
+        {action}
+      </div>
       <div className="relative">
         {field.kind === 'text' ? (
           <input

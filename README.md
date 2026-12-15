@@ -19,6 +19,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   - Each song shows its Last Sung date. Once chosen, it shows its Lyrics and Chords links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
 - **Makes the Order of Worship poster.** The preview panel has two tabs, **Text Preview** and **Poster Preview**. The poster follows the church's Canva design: background, gold Lora heading, divider, right-aligned date, songs as bullets, assignments, and the logo at the bottom right. It updates as you type, and **Download Poster** saves a 3000 × 3000 PNG named `ECCM-Order-of-Worship-YYYY-MM-DD.png`. See [Poster](#poster).
+- **Opens Scripture passages.** A small **View passage** button appears beside Call to Worship, Scripture Reading, Congregational Reading of Scripture and Sermon once a reference is typed. It opens the ESV text in a reading modal (see [Bible passages](#bible-passages-esv)). Passages are only read, never put into the copied liturgy, the poster or the database.
 - **Shows a live preview,** copies plain text for Messenger, clears single fields or everything (Clear All), keeps the unsaved draft on the device, and counts completed fields.
 - **Saves the finalized liturgy** to Supabase, one per service date. Every field must be filled, and saving asks for confirmation. Saving a date that already has a liturgy asks before replacing it. If another device changed it in the meantime, you choose between loading their version and replacing it with yours.
 - **Updates Last Sung** in the sheet after a confirmed save, then shows one of these:
@@ -48,6 +49,33 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Assets:** the assets are `public/img/background.png` (already darkened, so no overlay is drawn) and `public/img/logo.png`. Lora is self-hosted in `src/poster/fonts/` under the SIL Open Font License.
 - **Loading:** the poster code, font and background load only when the Poster tab is opened. The PNG is made only after the font and images have loaded.
 - **Side effects:** downloading never saves a liturgy or touches Google Sheets.
+
+## Bible passages (ESV)
+
+- **Where the code is:** [`src/components/scripture/`](src/components/scripture), a reusable `ScriptureViewer` (button plus lazy-loaded modal) that works with any reference, ready for the future Service Review.
+- **How it fetches:** the browser asks the protected `/api/scripture` endpoint ([`api/scripture.ts`](api/scripture.ts)). The endpoint calls the official ESV API (`v3/passage/text`) with `ESV_API_KEY`, which stays on the server.
+- **Protection:** the endpoint needs the signed-in planning account. It validates the reference and rate-limits requests (30 a minute per device, within Crossway's 60 a minute).
+- **What the modal shows:**
+  - the ESV's own canonical reference, with the typed reference left unchanged;
+  - the "English Standard Version (ESV)" label;
+  - verse numbers and headings, with paragraphs and poetry laid out as the ESV prints them;
+  - the "(ESV)" mark sent with the text, Crossway's full copyright notice, and a link to www.esv.org;
+  - Copy Passage and Close buttons.
+- **Crossway's limits:**
+  - Requests return at most 500 verses or half a book; when the ESV shortens a request, the modal says so.
+  - Both caches (server and browser) hold at most 500 verses and are never saved to disk or the database.
+  - Requests are made only when **View passage** is pressed, never while typing.
+- **Errors:** an unknown book or reference, a missing or refused key, rate limits and network failures each show a plain message with a **Try again** button.
+
+### Getting the ESV API key
+
+1. Sign in or create an account at https://api.esv.org/ (Crossway).
+2. Choose **Create an API Application**. Name it "ECCM Liturgy Planning", describe it as a non-commercial church planning tool, and use the website https://eccm-liturgy.vercel.app.
+3. Copy the API key that's issued.
+4. In this repository run `vercel env add ESV_API_KEY production` and paste the key at the prompt. Repeat for `preview` if you want previews to work.
+5. Redeploy: push to `main` or run `vercel deploy --prod`.
+
+Until the key is set, the modal shows "The Bible passage viewer is not set up yet (the ESV API key is missing)." The GitHub Pages prototype has no server, so it doesn't show the button.
 
 ## Production architecture
 
@@ -141,7 +169,7 @@ npm run account:provision
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
-- **Server:** `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`.
+- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`.
 
 No secret is needed at runtime: the publishable key is public by design, and Google access is keyless.
 

@@ -67,7 +67,15 @@
 - Preacher list (with a Guest Preacher option and required name) in every template, the copied text, the poster and the saved record; additive `preacher` column
 - One control height across inputs and buttons (40 px; 44 px touch targets on phones); aligned guest field, poster and save actions
 
+## Phase 6 — ESV passage viewer ✅
+
+- Reusable `ScriptureViewer` (View passage button and reading modal) on the four Scripture fields
+- Protected `/api/scripture` proxy to the official ESV API, with validation, rate limiting, caches of at most 500 verses, Crossway attribution and a link to esv.org
+- Needs `ESV_API_KEY` from api.esv.org (see README)
+
 ## Later (not started)
+
+- [ ] Service Review module (can reuse `ScriptureViewer`)
 
 - [ ] History view: browse past Sundays, copy one, or start a new liturgy from it
 - [ ] Retry pending Last Sung syncs automatically from the server (now they're retried from the app)

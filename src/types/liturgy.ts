@@ -45,6 +45,8 @@ export interface FieldDefinition {
   /** For selects: which list of values to offer. */
   list?: ListId
   placeholder?: string
+  /** A Scripture reference that can be opened in the passage viewer. */
+  scripture?: boolean
 }
 
 /** One line of a liturgy template. */
