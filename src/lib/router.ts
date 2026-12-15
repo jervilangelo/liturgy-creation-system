@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react'
+
+/**
+ * Minimal path routing for the two modules (no router dependency). Vercel rewrites
+ * /service-review to the app, so direct visits and refreshes work.
+ */
+export const ROUTES = { planning: '/', review: '/service-review' } as const
+export type Module = keyof typeof ROUTES
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+
+export function currentModule(pathname = window.location.pathname): Module {
+  const path = pathname.slice(base.length).replace(/\/+$/, '')
+  return path === ROUTES.review ? 'review' : 'planning'
+}
+
+/** A page with unsaved work can ask before the module changes. */
+let guard: (() => boolean) | null = null
+export function setNavigationGuard(fn: (() => boolean) | null) {
+  guard = fn
+}
+
+export function navigate(module: Module, search = '') {
+  if (currentModule() === module && !search) return
+  if (guard && !guard()) return
+  window.history.pushState(null, '', `${base}${ROUTES[module]}${search}`)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+export function useModule(): Module {
+  const [module, setModule] = useState(() => currentModule())
+  useEffect(() => {
+    const onPop = () => setModule(currentModule())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  return module
+}

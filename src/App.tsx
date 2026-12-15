@@ -1,6 +1,7 @@
 import { Copy, Eye, PencilLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useDraft } from './collab/useDraft'
+import type { Module } from './lib/router'
 import { useEditorName } from './collab/identity'
 import { ActionButtons, primaryButton } from './components/ActionButtons'
 import { PresenceIndicator, SaveStatus } from './components/collab/CollabStatus'
@@ -30,7 +31,7 @@ type PreviewTab = 'text' | 'poster'
 // The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
 
-export default function App({ onSignOut }: { onSignOut?: () => void }) {
+export default function App({ onSignOut, module, active = true }: { onSignOut?: () => void; module?: Module; active?: boolean }) {
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [nameDialog, setNameDialog] = useState(false)
   const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved, collab } = useDraft(editorName)
@@ -181,7 +182,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
 
   return (
     <div className="min-h-dvh pb-24 lg:pb-0">
-      <Header onSignOut={onSignOut} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} />
+      <Header onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} />
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
@@ -403,7 +404,7 @@ export default function App({ onSignOut }: { onSignOut?: () => void }) {
       {collab && (
         <EditorNameDialog
           key={editorName ?? 'new'}
-          open={!editorName || nameDialog}
+          open={active && (!editorName || nameDialog)}
           current={editorName}
           onSave={(n) => {
             setEditorName(n)

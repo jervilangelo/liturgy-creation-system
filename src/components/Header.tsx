@@ -1,11 +1,74 @@
-import { LogOut } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Check, ChevronDown, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { navigate, type Module } from '../lib/router'
 
 const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
 
-export function Header({ onSignOut, status }: { onSignOut?: () => void; status?: ReactNode }) {
+const MODULES: { id: Module; label: string }[] = [
+  { id: 'planning', label: 'Liturgy Planning' },
+  { id: 'review', label: 'Service Review' },
+]
+
+/** Module title; a switcher when the Service Review module is available (signed-in production). */
+function ModuleSwitcher({ module }: { module: Module }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const current = MODULES.find((m) => m.id === module)!
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
   return (
-    <header className="border-b border-line bg-ground">
+    <div ref={ref} className="relative shrink-0">
+      <h1 className="text-[17px] font-semibold tracking-tight">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="-ml-2 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2 transition-colors hover:bg-raised"
+        >
+          <span>{current.label}</span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted" strokeWidth={2} />
+        </button>
+      </h1>
+      {open && (
+        <div role="menu" className="absolute left-0 top-full z-30 mt-1 w-56 rounded-md border border-line bg-surface p-1 shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+          {MODULES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={m.id === module}
+              onClick={() => {
+                setOpen(false)
+                navigate(m.id)
+              }}
+              className="flex h-10 w-full items-center justify-between gap-2 rounded px-3 text-left text-sm hover:bg-raised"
+            >
+              <span className={m.id === module ? 'font-medium' : ''}>{m.label}</span>
+              {m.id === module && <Check aria-hidden="true" className="size-4 text-accent" strokeWidth={2} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Header({ onSignOut, status, module }: { onSignOut?: () => void; status?: ReactNode; module?: Module }) {
+  return (
+    <header className="border-b border-line bg-ground print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <img
           src={logoSrc}
@@ -14,7 +77,11 @@ export function Header({ onSignOut, status }: { onSignOut?: () => void; status?:
           height={830}
           className="h-10 w-auto shrink-0"
         />
-        <h1 className="text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
+        {module ? (
+          <ModuleSwitcher module={module} />
+        ) : (
+          <h1 className="text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
+        )}
         <div className="ml-auto flex items-center gap-1">{status}</div>
         {onSignOut && (
           <button

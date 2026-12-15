@@ -56,3 +56,15 @@
     transform: translateY(0);
   }
 }
+
+/* Print / Save as PDF (Service Review minutes): A4, no app chrome. */
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+}

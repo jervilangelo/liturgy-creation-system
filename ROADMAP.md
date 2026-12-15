@@ -80,9 +80,17 @@
 - Presence: self-chosen editor names, "Live · N editors online", per-field "is editing" notes
 - Save Liturgy finalizes the shared draft once (locks it for everyone; Reopen to Revise); only finalizing updates Last Sung
 
+## Phase 8 — Service Review ✅
+
+- `/service-review` module with a header switcher, sharing sign-in, branding and the existing liturgy rendering
+- Reviewed Sunday's finalized liturgy (read-only) next to structured minutes: meeting info, attendees, editable, reorderable sections and points
+- Drafts, finalize, edit-after-finalize with confirmation; version conflicts; local backup of unsaved edits; leave warnings
+- History with keyword, attendee and month search; previous-review reference; Copy MOM; A4 print
+- `service_reviews` table (additive migration, planning-account security rules)
+
 ## Later (not started)
 
-- [ ] Service Review module (can reuse `ScriptureViewer`)
+- [ ] Live co-editing of service reviews (the drafts architecture can be reused)
 
 - [ ] History view: browse past Sundays, copy one, or start a new liturgy from it
 - [ ] Retry pending Last Sung syncs automatically from the server (now they're retried from the app)

@@ -146,6 +146,58 @@ export type Database = {
         }
         Relationships: []
       }
+      service_reviews: {
+        Row: {
+          attendees: NonNullable<Json>
+          attendees_text: string | null
+          created_at: string
+          finalized_at: string | null
+          id: string
+          meeting_date: string | null
+          meeting_time: string | null
+          search_text: string | null
+          sections: NonNullable<Json>
+          service_date: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          attendees?: NonNullable<Json>
+          attendees_text?: never
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          meeting_date?: string | null
+          meeting_time?: string | null
+          search_text?: never
+          sections?: NonNullable<Json>
+          service_date: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          attendees?: NonNullable<Json>
+          attendees_text?: never
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          meeting_date?: string | null
+          meeting_time?: string | null
+          search_text?: never
+          sections?: NonNullable<Json>
+          service_date?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

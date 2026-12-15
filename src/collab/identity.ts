@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /**
  * Self-reported editor names. Everyone signs in with the shared account, so a name only
@@ -30,19 +30,29 @@ export function readEditorName(): string | null {
   }
 }
 
+// One shared value for the whole page, so every module sees a name change at once.
+let currentName: string | null = readEditorName()
+const listeners = new Set<() => void>()
+const subscribe = (fn: () => void) => {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
+function setEditorName(n: string) {
+  const clean = n.trim().slice(0, 40)
+  if (!clean) return
+  try {
+    localStorage.setItem(NAME_KEY, clean)
+  } catch {
+    /* the name still applies for this visit */
+  }
+  currentName = clean
+  for (const fn of listeners) fn()
+}
+
 export function useEditorName() {
-  const [name, setNameState] = useState<string | null>(readEditorName)
-  const setName = useCallback((n: string) => {
-    const clean = n.trim().slice(0, 40)
-    if (!clean) return
-    try {
-      localStorage.setItem(NAME_KEY, clean)
-    } catch {
-      /* the name still applies for this visit */
-    }
-    setNameState(clean)
-  }, [])
-  return { name, setName }
+  const name = useSyncExternalStore(subscribe, () => currentName)
+  return { name, setName: setEditorName }
 }
 
 /** One id per browser tab, so two tabs of the same person count as two sessions. */
