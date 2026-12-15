@@ -1,22 +1,20 @@
-import { createHmac, generateKeyPairSync } from 'node:crypto'
+import { generateKeyPairSync } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isoToSerial } from '../shared/songs'
-import { POST } from './last-sung'
+import { isoToSerial } from '../shared/songs.js'
+import { POST } from './last-sung.js'
 
 /**
  * Exercises the endpoint against an in-memory fake of the Google APIs.
  * No real spreadsheet is read or written.
  */
 
-const SECRET = 'test-secret'
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-
-function token(claims: object, secret = SECRET) {
-  const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
-  const unsigned = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc(claims)}`
-  return `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`
-}
-const validToken = () => token({ email: 'leader@example.org', exp: Math.floor(Date.now() / 1000) + 600 })
+const PLANNING = 'eccmplanning@eccm-liturgy.invalid'
+// Fake Supabase sessions: token -> account email
+const sessions: Record<string, string> = { 'planning-session': PLANNING, 'other-session': 'someone@else.org' }
+const validToken = () => 'planning-session'
+let googleCalls: string[] = []
+let ip = 0
 
 // Sheet layout mirrors the real one: notes above the header, extra columns, dates as serials.
 let sheet: unknown[][]
@@ -24,8 +22,23 @@ let writes: { range: string; values: unknown[][] }[]
 
 function fakeGoogle(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = String(input)
+  googleCalls.push(url.split('?')[0])
+  if (url.startsWith('https://sb.test/auth/v1/user')) {
+    const token = new Headers(init?.headers).get('authorization')?.replace('Bearer ', '') ?? ''
+    return Promise.resolve(sessions[token] ? Response.json({ email: sessions[token] }) : new Response('{}', { status: 401 }))
+  }
+  if (url.startsWith('https://sts.googleapis.com/v1/token')) {
+    expect(JSON.parse(String(init?.body)).subjectToken).toBe('vercel-oidc')
+    return Promise.resolve(Response.json({ access_token: 'federated' }))
+  }
+  if (url.includes(':generateAccessToken')) {
+    return Promise.resolve(Response.json({ accessToken: 'ya29.impersonated', expireTime: new Date(Date.now() + 3.6e6).toISOString() }))
+  }
   if (url.startsWith('https://oauth2.googleapis.com/token')) {
     return Promise.resolve(Response.json({ access_token: 'ya29.fake', expires_in: 3600 }))
+  }
+  if (url.includes('fields=sheets(properties(title)')) {
+    return Promise.resolve(Response.json({ sheets: [{ properties: { title: 'Notes' } }, { properties: { title: 'Song List' }, tables: [{ name: 'SongList' }] }] }))
   }
   if (url.includes('/values:batchUpdate')) {
     const body = JSON.parse(String(init?.body))
@@ -45,7 +58,7 @@ function fakeGoogle(input: RequestInfo | URL, init?: RequestInit): Promise<Respo
 const request = (body: unknown, auth: string | null = validToken()) =>
   new Request('https://app.example/api/last-sung', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.0.0.${++ip}`, ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
     body: JSON.stringify(body),
   })
 
@@ -62,7 +75,10 @@ beforeEach(() => {
     ['BEHOLD THE LAMB (COMMUNION HYMN)', '', isoToSerial('2026-12-06'), '', '', '', ''],
   ]
   writes = []
-  vi.stubEnv('AUTH_JWT_SECRET', SECRET)
+  googleCalls = []
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://sb.test')
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
+  vi.stubEnv('AUTH_ALLOWED_EMAILS', PLANNING)
   vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', 'sync@test.iam.gserviceaccount.com')
   vi.stubEnv('GOOGLE_PRIVATE_KEY', privateKey.export({ type: 'pkcs8', format: 'pem' }).toString())
   vi.stubEnv('SONGLIST_SPREADSHEET_ID', 'test-sheet')
@@ -75,20 +91,45 @@ afterEach(() => {
 
 describe('POST /api/last-sung', () => {
   it('refuses everything when sign-in is not configured', async () => {
-    vi.stubEnv('AUTH_JWT_SECRET', '')
+    vi.stubEnv('AUTH_ALLOWED_EMAILS', '')
     const res = await POST(request({ serviceDate: '2026-12-20', songs: ['AMAZING GRACE'] }))
     expect(res.status).toBe(503)
     expect(writes).toHaveLength(0)
   })
 
-  it('rejects missing, forged, expired and non-allowlisted tokens', async () => {
+  it('rejects missing, invalid or expired sessions and other accounts', async () => {
     const body = { serviceDate: '2026-12-20', songs: ['AMAZING GRACE'] }
     expect((await POST(request(body, null))).status).toBe(401)
-    expect((await POST(request(body, token({ exp: 9e9 }, 'wrong-secret')))).status).toBe(401)
-    expect((await POST(request(body, token({ exp: 1 }))))).toMatchObject({ status: 401 })
-    vi.stubEnv('AUTH_ALLOWED_EMAILS', 'someone@else.org')
-    expect((await POST(request(body))).status).toBe(403)
+    expect((await POST(request(body, 'forged-or-expired'))).status).toBe(401)
+    expect((await POST(request(body, 'other-session'))).status).toBe(403)
     expect(writes).toHaveLength(0)
+  })
+
+  it('rate-limits bursts from one client', async () => {
+    const body = { serviceDate: '2026-12-20', songs: ['AMAZING GRACE'] }
+    const same = () => new Request('https://app.example/api/last-sung', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9', authorization: 'Bearer planning-session' },
+      body: JSON.stringify(body),
+    })
+    const statuses = []
+    for (let i = 0; i < 12; i++) statuses.push((await POST(same())).status)
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true)
+    expect(statuses.slice(10)).toEqual([429, 429])
+  })
+
+  it('uses keyless Vercel OIDC federation when configured', async () => {
+    vi.stubEnv('GOOGLE_PRIVATE_KEY', '')
+    vi.stubEnv('GCP_PROJECT_NUMBER', '123')
+    vi.stubEnv('GCP_WORKLOAD_IDENTITY_POOL_ID', 'vercel')
+    vi.stubEnv('GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID', 'vercel')
+    vi.stubEnv('GCP_SERVICE_ACCOUNT_EMAIL', 'liturgy-sheets@p.iam.gserviceaccount.com')
+    const req = request({ serviceDate: '2026-12-21', songs: ['Amazing Grace'] })
+    req.headers.set('x-vercel-oidc-token', 'vercel-oidc')
+    const res = await POST(req)
+    expect(res.status).toBe(200)
+    expect(googleCalls).toContain('https://sts.googleapis.com/v1/token')
+    expect(googleCalls).not.toContain('https://oauth2.googleapis.com/token')
   })
 
   it('validates the request', async () => {
@@ -114,7 +155,7 @@ describe('POST /api/last-sung', () => {
       notFound: ['Gone Song'],
       ambiguous: ['Twin'],
     })
-    expect(writes.map((w) => w.range)).toEqual(["'SongList'!C5", "'SongList'!C9"])
+    expect(writes.map((w) => w.range)).toEqual(["'Song List'!C5", "'Song List'!C9"])
     expect(sheet[4]).toEqual(['AMAZING GRACE', 'Lyrics', isoToSerial('2026-12-20'), 'John Newton', 'Grace', '', 'Chords'])
     expect(sheet[0]).toEqual(['Current Date', 46371, 'Legend'])
   })
@@ -133,7 +174,7 @@ describe('POST /api/last-sung', () => {
     sheet = [header, ...rest.reverse()]
     await POST(request({ serviceDate: '2026-12-20', songs: ['Amazing Grace'] }))
     const row = sheet.findIndex((r) => r[0] === 'AMAZING GRACE')
-    expect(writes.map((w) => w.range)).toEqual([`'SongList'!C${row + 1}`])
+    expect(writes.map((w) => w.range)).toEqual([`'Song List'!C${row + 1}`])
   })
 
   it('reports failure when Google Sheets is unavailable', async () => {

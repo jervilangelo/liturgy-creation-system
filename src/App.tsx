@@ -13,6 +13,7 @@ import { TEMPLATES } from './config/templates'
 import { useLiturgyDraft } from './hooks/useLiturgyDraft'
 import { useSavedLiturgy } from './hooks/useSavedLiturgy'
 import { useSongLibrary } from './hooks/useSongLibrary'
+import { LiturgyConflictError, type SavedLiturgy } from './services/liturgyRepository'
 import { copyText } from './utils/clipboard'
 import { formatServiceDate } from './utils/dateUtils'
 import { completion, formatLiturgy, renderLiturgy } from './utils/formatLiturgy'
@@ -20,8 +21,9 @@ import { buildSavedLiturgy, missingFields } from './utils/saveLiturgy'
 
 type MobileView = 'edit' | 'preview'
 
-export default function App() {
-  const { draft, setDate, setTemplate, setValue, clearValue, clearAll } = useLiturgyDraft()
+export default function App({ onSignOut }: { onSignOut?: () => void }) {
+  const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved } = useLiturgyDraft()
+  const [conflict, setConflict] = useState<{ current: SavedLiturgy | null } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mobileView, setMobileView] = useState<MobileView>('edit')
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
@@ -70,20 +72,22 @@ export default function App() {
     setSaveOpen(true)
   }
 
-  const handleConfirmSave = async () => {
+  const handleConfirmSave = async (base: SavedLiturgy | null = saved.record) => {
     setSaveOpen(false)
+    setConflict(null)
     setSaving(true)
     try {
-      const record = buildSavedLiturgy(draft, template, library.songs.map((s) => s.title), saved.record)
-      const result = await saved.save(record)
+      const record = buildSavedLiturgy(draft, template, library.songs.map((s) => s.title), base)
+      const result = await saved.save(record, base?.version ?? null)
       setShowErrors(false)
       showToast(
         result.sync.status === 'synced' ? 'Liturgy saved successfully.' : 'Liturgy saved. Google Sheets synchronization pending.',
         result.sync.status === 'synced' ? 'success' : 'error',
         3500,
       )
-    } catch {
-      showToast('Could not save the liturgy on this device. Nothing was sent to Google Sheets.', 'error', 4000)
+    } catch (e) {
+      if (e instanceof LiturgyConflictError) setConflict({ current: e.current })
+      else showToast('Could not save the liturgy. Check the connection and try again. Nothing was sent to Google Sheets.', 'error', 4500)
     } finally {
       setSaving(false)
     }
@@ -101,7 +105,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh pb-24 lg:pb-0">
-      <Header />
+      <Header onSignOut={onSignOut} />
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
@@ -207,13 +211,40 @@ export default function App() {
         title="Are you sure you want to save this liturgy?"
         message="Please confirm that all songs, Scripture passages, and service assignments have been finalized."
         confirmLabel="Confirm & Save"
-        onConfirm={handleConfirmSave}
+        onConfirm={() => void handleConfirmSave()}
         onCancel={() => setSaveOpen(false)}
       >
         {saved.record && (
           <p className="mt-3 rounded-md bg-raised px-3 py-2 text-[13px] text-ink">
             A liturgy for {formatServiceDate(draft.date)} is already saved. Confirming will update it.
           </p>
+        )}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={!!conflict}
+        title="This liturgy changed on another device"
+        message={
+          conflict?.current
+            ? `The liturgy for ${formatServiceDate(draft.date)} was saved on another device at ${new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' }).format(new Date(conflict.current.updatedAt))}. Saving now would replace that version.`
+            : 'The saved liturgy for this date changed on another device.'
+        }
+        confirmLabel="Replace with Mine"
+        onConfirm={() => void handleConfirmSave(conflict?.current ?? null)}
+        onCancel={() => setConflict(null)}
+      >
+        {conflict?.current && (
+          <button
+            type="button"
+            className="mt-3 text-sm font-medium text-accent underline underline-offset-2 hover:text-ink"
+            onClick={() => {
+              const c = conflict.current!
+              loadSaved({ date: c.date, templateId: c.templateId, values: { ...c.songs, ...c.passages, ...c.assignments } })
+              setConflict(null)
+              showToast('Loaded the saved version.')
+            }}
+          >
+            Load the saved version instead
+          </button>
         )}
       </ConfirmDialog>
       <ConfirmDialog

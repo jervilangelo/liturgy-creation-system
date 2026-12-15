@@ -1,6 +1,7 @@
-import { authorize, json } from '../server/auth'
-import { readSongRows, sheetsConfig, writeLastSung } from '../server/googleSheets'
-import { normalizeTitle, planLastSungUpdates, type LastSungResponse } from '../shared/songs'
+import { authorize, json } from '../server/auth.js'
+import { readSongRows, sheetsConfig, writeLastSung } from '../server/googleSheets.js'
+import { rateLimit } from '../server/rateLimit.js'
+import { normalizeTitle, planLastSungUpdates, type LastSungResponse } from '../shared/songs.js'
 
 const MAX_SONGS = 20
 const MAX_TITLE = 200
@@ -24,10 +25,13 @@ function validate(body: unknown): { serviceDate: string; songs: string[] } | str
  * request; never moves a date backwards; verifies the write by reading it back.
  */
 export async function POST(request: Request): Promise<Response> {
-  const auth = authorize(request)
+  const limited = rateLimit(request, 'last-sung', 10)
+  if (!limited.ok) return json({ error: 'Too many requests. Try again shortly.' }, 429, { 'retry-after': String(limited.retryAfter) })
+  const auth = await authorize(request)
   if (!auth.ok) return json({ error: auth.error }, auth.status)
-  const config = sheetsConfig()
-  if (!config) return json({ error: 'Google Sheets is not configured on this server yet.' }, 503)
+  const config = sheetsConfig(request)
+  if (!config) return json({ error: 'Google Sheets is not configured on this server.' }, 503)
+  if (Number(request.headers.get('content-length') ?? 0) > 16_384) return json({ error: 'Request too large.' }, 413)
 
   let body: unknown
   try {

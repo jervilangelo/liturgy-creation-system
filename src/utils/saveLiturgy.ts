@@ -62,6 +62,7 @@ export function buildSavedLiturgy(
     text: formatLiturgy(template, draft.date, draft.values),
     createdAt: existing?.createdAt ?? timestamp,
     updatedAt: timestamp,
+    version: existing?.version ?? 1,
     sync: unchangedSongs
       ? existing.sync
       : { status: 'pending', confirmedSongs: existing?.sync.confirmedSongs.filter((t) => included.has(normalizeTitle(t))) ?? [] },

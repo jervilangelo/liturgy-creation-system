@@ -46,5 +46,15 @@ export function useLiturgyDraft(store: DraftStore = localDraftStore) {
     setDraft((d) => ({ ...d, values: {} }))
   }, [])
 
-  return { draft, setDate, setTemplate, setValue, clearValue, clearAll }
+  /** Replaces the form with a saved liturgy (e.g. the version saved on another device). */
+  const loadSaved = useCallback((saved: { date: string; templateId: TemplateId; values: LiturgyDraft['values'] }) => {
+    setDraft({
+      date: saved.date,
+      templateId: saved.templateId,
+      templateOverridden: saved.templateId !== detectTemplate(saved.date),
+      values: saved.values,
+    })
+  }, [])
+
+  return { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved }
 }

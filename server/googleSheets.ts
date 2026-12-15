@@ -1,60 +1,105 @@
 import { createSign } from 'node:crypto'
-import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, serialToIso, type SheetSongRow, type Song } from '../shared/songs'
+import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, serialToIso, type SheetSongRow, type Song } from '../shared/songs.js'
 
 /**
- * Minimal Google Sheets API v4 client using a service account (no SDK dependency).
- * Credentials come only from environment variables and never reach the browser.
+ * Minimal Google Sheets API v4 client (no SDK dependency). Credentials never reach the browser.
+ *
+ * Production authenticates without any stored key: Vercel issues each function an OIDC token,
+ * Google Workload Identity Federation exchanges it, and the service account is impersonated
+ * for a one-hour Sheets token. A JSON key (GOOGLE_PRIVATE_KEY) is supported as a fallback.
  */
 
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
 const API = 'https://sheets.googleapis.com/v4/spreadsheets'
 
+type GoogleAuth =
+  | { kind: 'federated'; audience: string; serviceAccount: string; oidcToken: string }
+  | { kind: 'key'; clientEmail: string; privateKey: string }
+
 export interface SheetsConfig {
-  clientEmail: string
-  privateKey: string
+  auth: GoogleAuth
   spreadsheetId: string
+  /** The Google Sheets table holding the songs ("SongList"), or a tab title. */
   sheetName: string
 }
 
-export function sheetsConfig(env: NodeJS.ProcessEnv = process.env): SheetsConfig | null {
-  const { GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SONGLIST_SPREADSHEET_ID } = env
-  if (!GOOGLE_SERVICE_ACCOUNT_EMAIL || !GOOGLE_PRIVATE_KEY || !SONGLIST_SPREADSHEET_ID) return null
-  return {
-    clientEmail: GOOGLE_SERVICE_ACCOUNT_EMAIL,
-    privateKey: GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-    spreadsheetId: SONGLIST_SPREADSHEET_ID,
-    sheetName: env.SONGLIST_SHEET_NAME || 'SongList',
+export function sheetsConfig(request?: Request, env: NodeJS.ProcessEnv = process.env): SheetsConfig | null {
+  const spreadsheetId = env.SONGLIST_SPREADSHEET_ID
+  if (!spreadsheetId) return null
+  const sheetName = env.SONGLIST_SHEET_NAME || 'SongList'
+  const { GCP_PROJECT_NUMBER, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID, GCP_SERVICE_ACCOUNT_EMAIL } = env
+  const oidcToken = request?.headers.get('x-vercel-oidc-token') || env.VERCEL_OIDC_TOKEN
+  if (GCP_PROJECT_NUMBER && GCP_WORKLOAD_IDENTITY_POOL_ID && GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID && GCP_SERVICE_ACCOUNT_EMAIL && oidcToken) {
+    const audience = `//iam.googleapis.com/projects/${GCP_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${GCP_WORKLOAD_IDENTITY_POOL_ID}/providers/${GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID}`
+    return { auth: { kind: 'federated', audience, serviceAccount: GCP_SERVICE_ACCOUNT_EMAIL, oidcToken }, spreadsheetId, sheetName }
   }
+  if (env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_PRIVATE_KEY) {
+    return {
+      auth: { kind: 'key', clientEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL, privateKey: env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n') },
+      spreadsheetId,
+      sheetName,
+    }
+  }
+  return null
 }
 
-let cachedToken: { token: string; expires: number; email: string } | null = null
+let cachedToken: { token: string; expires: number; who: string } | null = null
 
-async function accessToken(config: SheetsConfig): Promise<string> {
-  if (cachedToken && cachedToken.email === config.clientEmail && cachedToken.expires > Date.now() + 60_000) {
-    return cachedToken.token
-  }
+async function federatedToken(auth: Extract<GoogleAuth, { kind: 'federated' }>): Promise<{ token: string; expires: number }> {
+  const sts = await fetch('https://sts.googleapis.com/v1/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      grantType: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      audience: auth.audience,
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+      requestedTokenType: 'urn:ietf:params:oauth:token-type:access_token',
+      subjectToken: auth.oidcToken,
+      subjectTokenType: 'urn:ietf:params:oauth:token-type:jwt',
+    }),
+  })
+  if (!sts.ok) throw new Error(`Google federation failed (${sts.status})`)
+  const federated = ((await sts.json()) as { access_token: string }).access_token
+  const res = await fetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(auth.serviceAccount)}:generateAccessToken`,
+    {
+      method: 'POST',
+      headers: { authorization: `Bearer ${federated}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ scope: [SCOPE], lifetime: '3600s' }),
+    },
+  )
+  if (!res.ok) throw new Error(`Google service account access failed (${res.status})`)
+  const data = (await res.json()) as { accessToken: string; expireTime: string }
+  return { token: data.accessToken, expires: Date.parse(data.expireTime) }
+}
+
+async function keyToken(auth: Extract<GoogleAuth, { kind: 'key' }>): Promise<{ token: string; expires: number }> {
   const now = Math.floor(Date.now() / 1000)
   const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({
-    iss: config.clientEmail,
+    iss: auth.clientEmail,
     scope: SCOPE,
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600,
   })}`
-  const signature = createSign('RSA-SHA256').update(unsigned).sign(config.privateKey, 'base64url')
+  const signature = createSign('RSA-SHA256').update(unsigned).sign(auth.privateKey, 'base64url')
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsigned}.${signature}`,
-    }),
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${signature}` }),
   })
   if (!res.ok) throw new Error(`Google sign-in failed (${res.status})`)
   const data = (await res.json()) as { access_token: string; expires_in: number }
-  cachedToken = { token: data.access_token, expires: Date.now() + data.expires_in * 1000, email: config.clientEmail }
-  return data.access_token
+  return { token: data.access_token, expires: Date.now() + data.expires_in * 1000 }
+}
+
+async function accessToken(config: SheetsConfig): Promise<string> {
+  const who = config.auth.kind === 'key' ? config.auth.clientEmail : config.auth.serviceAccount
+  if (cachedToken && cachedToken.who === who && cachedToken.expires > Date.now() + 60_000) return cachedToken.token
+  const t = config.auth.kind === 'key' ? await keyToken(config.auth) : await federatedToken(config.auth)
+  cachedToken = { ...t, who }
+  return t.token
 }
 
 async function sheetsFetch<T>(config: SheetsConfig, path: string, init: RequestInit = {}): Promise<T> {
@@ -67,6 +112,28 @@ async function sheetsFetch<T>(config: SheetsConfig, path: string, init: RequestI
 }
 
 const quoteSheet = (name: string) => `'${name.replace(/'/g, "''")}'`
+
+let tabCache: { key: string; title: string; until: number } | null = null
+
+/**
+ * The tab that holds the SongList table (today "Song List"). Found by the table's name
+ * on each new instance, so renaming the tab or moving the table keeps working.
+ */
+async function songTab(config: SheetsConfig): Promise<string> {
+  const key = `${config.spreadsheetId}:${config.sheetName}`
+  if (tabCache?.key === key && tabCache.until > Date.now()) return tabCache.title
+  const meta = await sheetsFetch<{ sheets?: { properties?: { title?: string }; tables?: { name?: string }[] }[] }>(
+    config,
+    `?fields=${encodeURIComponent('sheets(properties(title),tables(name))')}`,
+  )
+  const sheets = meta.sheets ?? []
+  const title =
+    sheets.find((sh) => sh.tables?.some((t) => t.name === config.sheetName))?.properties?.title ??
+    sheets.find((sh) => sh.properties?.title === config.sheetName)?.properties?.title
+  if (!title) throw new Error(`No "${config.sheetName}" table or tab in the spreadsheet.`)
+  tabCache = { key, title, until: Date.now() + 10 * 60_000 }
+  return title
+}
 
 export function columnLetter(index: number): string {
   let s = ''
@@ -98,7 +165,7 @@ export function findLayout(values: unknown[][]): Layout {
 
 /** Every row of the sheet, unformatted (dates as serial numbers). No fixed row range. */
 async function readValues(config: SheetsConfig): Promise<unknown[][]> {
-  const range = encodeURIComponent(quoteSheet(config.sheetName))
+  const range = encodeURIComponent(quoteSheet(await songTab(config)))
   const data = await sheetsFetch<{ values?: unknown[][] }>(
     config,
     `/values/${range}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
@@ -124,7 +191,7 @@ export async function readSongs(config: SheetsConfig): Promise<Song[]> {
   const fields = 'sheets(data(rowData(values(formattedValue,hyperlink,effectiveValue))))'
   const data = await sheetsFetch<{
     sheets?: { data?: { rowData?: { values?: { formattedValue?: string; hyperlink?: string; effectiveValue?: { numberValue?: number } }[] }[] }[] }[]
-  }>(config, `?ranges=${encodeURIComponent(quoteSheet(config.sheetName))}&includeGridData=true&fields=${encodeURIComponent(fields)}`)
+  }>(config, `?ranges=${encodeURIComponent(quoteSheet(await songTab(config)))}&includeGridData=true&fields=${encodeURIComponent(fields)}`)
   const rowData = data.sheets?.[0]?.data?.[0]?.rowData ?? []
   const layout = findLayout(rowData.map((r) => (r.values ?? []).map((c) => c.formattedValue ?? null)))
   const link = (cell?: { formattedValue?: string; hyperlink?: string }) => {
@@ -154,11 +221,12 @@ export async function readSongs(config: SheetsConfig): Promise<Song[]> {
 /** Writes serial dates into the Last Sung column only. RAW keeps the cell's own date format. */
 export async function writeLastSung(config: SheetsConfig, layout: Layout, updates: { row: number; to: number }[]) {
   const col = columnLetter(layout.lastSung)
+  const tab = quoteSheet(await songTab(config))
   await sheetsFetch(config, '/values:batchUpdate', {
     method: 'POST',
     body: JSON.stringify({
       valueInputOption: 'RAW',
-      data: updates.map((u) => ({ range: `${quoteSheet(config.sheetName)}!${col}${u.row}`, values: [[u.to]] })),
+      data: updates.map((u) => ({ range: `${tab}!${col}${u.row}`, values: [[u.to]] })),
     }),
   })
 }

@@ -82,8 +82,7 @@ function SyncResult({ record, syncing, onRetry }: { record: SavedLiturgy; syncin
         <div>
           <p className="font-medium text-ink">Liturgy saved successfully.</p>
           <p className="mt-0.5 text-muted">
-            All selected songs' Last Sung dates have been updated in Google Sheets
-            {sync.syncedAt ? ` (${stamp(sync.syncedAt)})` : ''}.
+            Google Sheets Last Sung dates have been synchronized{sync.syncedAt ? ` (${stamp(sync.syncedAt)})` : ''}.
           </p>
         </div>
       </div>
