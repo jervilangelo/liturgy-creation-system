@@ -47,6 +47,27 @@ afterEach(() => {
 })
 
 describe('GET /api/scripture', () => {
+  it('authorizes REST passages and preserves text while keeping provider credentials server-side',async()=>{
+    vi.stubEnv('REST_API_BIBLE','test-key')
+    const content='  [1] Synthetic sample.'
+    const provider=vi.fn(()=>Response.json({data:{content,copyright:'Test notice',id:'ROM.8.1-ROM.8.39'},meta:{fumsToken:'view'}}))
+    vi.stubGlobal('fetch',async(input:RequestInfo|URL,init?:RequestInit)=>{
+      if(!String(input).startsWith('https://rest.api.bible/'))return fake(input,init)
+      expect(String(input)).toContain('/78a9f6124f344018-01/passages/ROM.8?')
+      expect(new Headers(init?.headers).get('api-key')).toBe('test-key')
+      return provider()
+    })
+    const call=(edition:string,q:string,auth='planning')=>GET(new Request('https://app.example/api/scripture?'+new URLSearchParams({edition,q}),
+      {headers:{authorization:'Bearer '+auth,'x-vercel-ip-country':'GB'}}))
+    expect((await call('NIV','Romans 8','bad')).status).toBe(401)
+    expect((await call('KJV','Romans 8')).status).toBe(403)
+    expect((await call('NIV','Tobit 1')).status).toBe(400)
+    expect((await call('NASB95','Romans 8')).status).toBe(400)
+    const response=await (await call('NIV','Rom 8')).json()
+    expect(response).toMatchObject({canonical:'Romans 8',text:content,edition:'NIV',copyright:'Test notice'})
+    expect(JSON.stringify(response)).not.toContain('test-key')
+    expect(provider).toHaveBeenCalledTimes(1)
+  })
   it('requires the signed-in planning account', async () => {
     expect((await get('John 11:35', null)).status).toBe(401)
     expect((await get('John 11:35', 'someone-else')).status).toBe(401)

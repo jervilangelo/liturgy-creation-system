@@ -49,6 +49,10 @@ export async function GET(request: Request): Promise<Response> {
 
   const edition=new URL(request.url).searchParams.get('edition')??'ESV'
   if(!isEdition(edition))return json({error:'Unknown Bible edition.'},400)
+  // ABS KJVA territorial exclusions from the account's edition notice.
+  const country=request.headers.get('x-vercel-ip-country')?.toUpperCase()
+  if(edition==='KJV' && country && 'GB IM JE GG AI BM IO VG KY FK GI MS PN SH GS TC'.split(' ').includes(country))
+    return json({error:'This American KJV edition is unavailable in your territory. Choose another translation.'},403)
   if(edition!=='ESV')return restPassage(q,edition)
   const key = process.env.ESV_API_KEY
   if (!key) return json({ error: 'The Bible passage viewer is not set up yet (the ESV API key is missing).' }, 503)

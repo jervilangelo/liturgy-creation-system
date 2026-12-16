@@ -60,11 +60,34 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 
 Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
 
-Studies live in IndexedDB on this browser profile. They are visible to anyone using it, even after sign-out. There is no cloud backup. Clearing site data, private browsing or storage eviction can erase studies. If storage fails, copy or print your notes before closing. Only references go through the existing authenticated Scripture endpoint. The app stores line offsets, geometry and a fingerprint for annotations without persisting the fetched passage. Reopening Scripture requires connectivity after a reload.
+Studies live in IndexedDB on this browser profile. They are visible to anyone using it, even after sign-out. There is no cloud backup. Clearing site data, private browsing or storage eviction can erase studies. If storage fails, copy or print your notes before closing. Only Bible references and edition choices go through the authenticated Scripture endpoint. The app stores line offsets, geometry and a fingerprint for annotations without persisting the fetched passage. Reopening Scripture requires connectivity after a reload.
 
 Choose **Annotate passage** for pen (P), highlight (H), underline (U), text (T), eraser (E) or read (R). Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo while annotating. Marked pages scale as a unit. Switch to Reader for reflow on small screens. If the source changes, the app withholds marks to prevent misplaced annotations.
 
-**Export PDF** previews notes alone or with a reference. Print locally to PDF on A4 with browser headers and footers disabled. Combined export reuses the SVG pages for eligible private reflections. The app conservatively applies both the [ESV API conditions](https://api.esv.org/) and [Crossway quotation rules](https://www.crossway.org/permissions/). It requires a complete single range, up to 500 verses, under half a book and under 25% of the document by word and alphanumeric character count. Scripture-only exports are disabled. Users must confirm original notes and permitted use. These checks cannot determine rights to manually entered content.
+**Bible navigation** opens from the current reference. Choose a testament, search by book or abbreviation, then pick a chapter. Enter a direct reference such as Heb 1:1–4 to look up a range. The planning viewer stays on ESV.
+
+**Translations** default to ESV. Study Area remembers the local choice. Add server-only REST_API_BIBLE to Vercel Preview and Production alongside ESV_API_KEY. Never use a VITE_ prefix for these secrets. Run `node scripts/check-editions.mjs` in a trusted environment with the key configured to inspect catalog metadata. The protected Scripture endpoint only accepts registered editions and canonical book IDs for API.Bible.
+
+| Edition | Verified API.Bible ID | Source |
+| --- | --- | --- |
+| NASB20 | a761ca71e0b3ddcf-01 | Lockman, 2020 |
+| NIV | 78a9f6124f344018-01 | Biblica, NIV11 |
+| KJV | a6aee10bb058511c-02 | American Bible Society, Western Protestant Bible |
+
+All three catalogs contained the 66 canonical books. The REST reader uses plain text with headings and verse markers. It accepts one chapter or a continuous verse range within one book. Footnotes are disabled. The app uses the edition's notice, filters excluded KJV territories using Vercel geolocation, and reports a [FUMS view](https://docs.api.bible/guides/fair-use/) with the provider token and pseudonymous device and session IDs. Personal notes and drawings stay on this browser. Existing marks stay in the legacy ESV fields. Other editions use separate local layers in the same study, sharing the personal notes. The text fingerprint guards against changed wording.
+
+**Commentary** starts closed. Link to Scripture follows the current reader. Turn it off to browse independently. The source and font size are remembered. Closing the panel restores linked mode. A source section may cover several verses. Only provider-supplied headings are identified as exact matches.
+
+- [Matthew Henry Bible Commentary](https://bible.helloao.org/api/c/matthew-henry/books.json) uses the [HelloAO catalog](https://bible.helloao.org/api/available_commentaries.json) public-domain entry. It lists 1,167 chapters across 65 books and omits Song of Solomon. The catalog does not certify an unabridged edition. The browser requests book and chapter only when needed.
+- Charles H. Spurgeon, [The Treasury of David, Volume 1](https://www.gutenberg.org/ebooks/79723), public-domain original expositions on Psalms 1–26. Local files in public/commentary/spurgeon contain only the Exposition portion of each psalm, excluding editorial matter and the collected notes of other writers. The source supplies chapter-level text.
+
+**Export PDF** previews an A4 portrait document by default. Choose content, paper and orientation, then Download PDF and Save as PDF in the browser. Disable browser headers and footers. ESV exports use ECC Manila's reported noncommercial ministry permission for complete selections within the existing API limits. Other editions allow notes, references and optional public-domain commentary. The app keeps their text and associated marks out of PDF files pending explicit permission under the [provider terms](https://api.bible/terms-and-conditions) and applicable publisher licenses. Page numbering depends on browser support.
+
+## Shared reminders
+
+Open the bell in Liturgy Planning. Pending reminders carry over between dates. Due and overdue indicators follow Manila time. The active count changes only after a successful write or shared update. Approval is a named acknowledgment under the shared account. Reopening returns the item to Active and clears the current approval fields. This is not a permanent action log.
+
+The additive migration `supabase/migrations/20261216100000_reminders.sql` depends on public.is_planning_account(). Apply it to an isolated project before previewing live reminders. Production requires approval. It adds authenticated row policies, protected timestamps, version checks and a publication entry if supabase_realtime exists. Without this migration the bell reports a refresh error and the rest of planning remains usable. Clients subscribe to Postgres Changes and reload on panel open, reconnection, focus or return to planning. No personal studies or service review content enter the reminder table.
 
 ## Service Review
 
