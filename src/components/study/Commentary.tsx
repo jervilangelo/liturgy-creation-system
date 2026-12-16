@@ -50,7 +50,12 @@ export default function CommentaryPanel({
     const el = area.current
     if (el) {
       const hit = el.querySelector<HTMLElement>(query ? 'mark' : '[data-target]')
-      el.scrollTop = hit ? hit.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 32 : 0
+      const scroller = el.closest<HTMLElement>('.panel-content')
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) {
+        scroller.scrollTop = hit
+          ? hit.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 44
+          : 0
+      } else if (hit && !el.closest('[hidden]')) hit.scrollIntoView({ block: 'nearest' })
     }
   }, [target, data, query])
   const highlight = (text: string) => {
@@ -74,7 +79,7 @@ export default function CommentaryPanel({
       () => setNotice('Select the text to copy it manually.'),
     )
   return (
-    <section className="space-y-2">
+    <section className="companion space-y-2">
       <div className="flex items-center gap-1">
         <select
           className="study-input flex-1"
@@ -125,7 +130,9 @@ export default function CommentaryPanel({
         {s.edition}
       </a>
       {result?.key !== key ? (
-        <p role="status">Opening commentary…</p>
+        <p className="study-loading" role="status">
+          Opening commentary…
+        </p>
       ) : !data ? (
         <p role="alert">
           Unable to load commentary.{' '}
@@ -162,7 +169,7 @@ export default function CommentaryPanel({
             </p>
           )}
           {!matches?.length && <p>No matching sections.</p>}
-          <div ref={area} className="relative max-h-[52dvh] overflow-y-auto pr-2">
+          <div ref={area} className="commentary-text relative">
             {matches?.map((x) => (
               <details key={key + x.title} open data-target={x === target ? '' : undefined}>
                 <summary

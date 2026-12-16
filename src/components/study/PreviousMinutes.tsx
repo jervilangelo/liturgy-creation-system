@@ -42,7 +42,7 @@ export function PreviousMinutes() {
     if (next !== date) setRecord(undefined)
     setSearch('')
   }
-  return <div className="space-y-3">
+  return <div className="review-companion space-y-3">
     <input className="study-input w-full" type="search" placeholder="Search finalized reviews" aria-label="Search finalized reviews"
       value={query} onChange={e=>setQuery(e.target.value)} />
     <select aria-label="Previous service date" className="study-input w-full" value={date} onChange={e=>select(e.target.value)}>
@@ -57,7 +57,7 @@ export function PreviousMinutes() {
       } catch { setError('Could not load more reviews.') }
     }}>More dates</button>}
     {error ? <p role="alert">{error} <button className="study-btn" onClick={()=>{setError('');retry(attempt+1)}}>Retry</button></p>
-      : record === undefined ? <p>Loading minutes…</p> : !record ? <p>No finalized review available through {formatServiceDate(sunday)}.</p> :
+      : record === undefined ? <p role="status" className="study-loading">Loading minutes…</p> : !record ? <p>No finalized review available through {formatServiceDate(sunday)}.</p> :
       <>
         {!date && record.serviceDate !== sunday && <p className="text-muted">No finalized minutes for {formatServiceDate(sunday)}. Showing {formatServiceDate(record.serviceDate)}.</p>}
         <input className="study-input w-full" type="search" placeholder="Find in these minutes" aria-label="Find in these minutes" value={search} onChange={e=>setSearch(e.target.value)} />

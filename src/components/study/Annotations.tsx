@@ -148,16 +148,16 @@ export default function Annotations({edition,id,width,size,text,layout,marks,exi
   }
 
   return <div ref={container}>
-    <div className="sticky top-0 z-10 -mx-1 mb-2 border-y border-rule bg-surface py-1">
-      <div className="flex flex-wrap items-center gap-0.5">
+    <div className="ink-bar">
+      <div className="ink-tools">
         {tools.map(([name,label,Icon,k])=><button type="button" key={name} title={label+' ('+k+')'} aria-label={label}
           className="study-btn" aria-pressed={tool===name} onClick={()=>setTool(name)}><Icon size={17}/></button>)}
         <button className="study-btn" aria-label="Undo" title="Undo" disabled={!past.length} onClick={undo}><Undo2 size={16}/></button>
         <button className="study-btn" aria-label="Redo" title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={16}/></button>
         <button className="study-btn" aria-label="Clear annotations" title="Clear annotations" disabled={!marks.length} onClick={()=>setClear(true)}><Trash2 size={16}/></button>
-        <button className="study-btn" onClick={exit}>Reader</button>
+        <button className="study-btn" aria-label="Return to Reader" onClick={exit}>Reader</button>
       </div>
-      {tool!=='read' && tool!=='eraser' && <div className="flex flex-wrap items-center">
+      {tool!=='read' && tool!=='eraser' && <div className="ink-colors">
         {Object.entries(tool==='highlight'?light:ink).map(([label,c])=>
           <button key={c} className="study-btn" aria-pressed={color===c} title={label} aria-label={label}
             onClick={()=>tool==='highlight'?setHighlight(c):setPen(c)}>

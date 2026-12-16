@@ -32,7 +32,7 @@ export function Navigation({
   const prev = adjacent(reference, -1)
   const next = adjacent(reference, 1)
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="passage-nav">
       <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-1">
         <button
           aria-label="Previous chapter"
@@ -45,6 +45,7 @@ export function Navigation({
         </button>
         <button
           className="study-btn min-w-0 flex-1 text-ink"
+          title="Choose a book and chapter"
           aria-haspopup="dialog"
           onClick={() => {
             select(undefined)
@@ -90,7 +91,7 @@ export function Navigation({
       <dialog
         aria-label="Choose a passage"
         ref={dialog}
-        className="m-auto mb-0 max-h-[92dvh] w-full max-w-xl rounded-t-xl bg-surface text-ink shadow-xl backdrop:bg-black/30 sm:mb-auto sm:rounded-xl"
+        className="book-picker m-auto mb-0 max-h-[92dvh] w-full max-w-xl rounded-t-xl bg-surface text-ink shadow-xl backdrop:bg-black/30 sm:mb-auto sm:rounded-xl"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close()
         }}
@@ -119,7 +120,7 @@ export function Navigation({
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
-              <div className="my-2 grid grid-cols-2">
+              <div className="study-segments my-2 grid grid-cols-2">
                 {['Old Testament', 'New Testament'].map((t, i) => (
                   <button
                     key={t}
@@ -163,10 +164,11 @@ export function Navigation({
               </div>
             </>
           ) : (
-            <div className="grid grid-cols-5 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-9">
+            <div className="chapters grid grid-cols-5 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-9">
               {Array.from({ length: books[book][1] }, (_, i) => (
                 <button
                   key={i}
+                  autoFocus={i === (book === current?.index ? current.chapter - 1 : 0)}
                   className="study-btn"
                   aria-pressed={book === current?.index && current.chapter === i + 1}
                   onClick={() => {

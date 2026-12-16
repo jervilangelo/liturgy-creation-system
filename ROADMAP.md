@@ -105,6 +105,11 @@
 - Persistent shared reminders, Manila due indicators, named approvals, conflict detection and Realtime
 - Reminder storage deployed with retry-safe creation, explicit load states and differentiated error feedback
 
+## Study Area interface refinement (preview)
+
+- Aligned reader and panel controls, responsive book picker, quieter notes editor and compact drawing tools
+- Split export preview, reduced-motion support and existing annotation compatibility
+
 ## Later (not started)
 
 - [ ] Optional portable study backup and restore without Scripture text

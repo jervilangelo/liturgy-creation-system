@@ -75,7 +75,7 @@ export default function StudyExport({ study, passage, edition, selection, close 
     (scripture || reference || include || (notes && study.notes.trim()))
   const width = orientation === 'landscape' ? 115 : paper === 'A4' ? 165 : 158
   return (
-    <main className="mx-auto max-w-3xl p-3 sm:p-6 print:max-w-none print:p-0">
+    <main className="study-export mx-auto p-3 sm:p-6 print:max-w-none print:p-0">
       <style>
         {'@page {size: ' +
           paper +
@@ -88,12 +88,12 @@ export default function StudyExport({ study, passage, edition, selection, close 
           <button className="study-btn" onClick={close}>
             Back to study
           </button>
-          <button className={primaryButton} disabled={!ready} onClick={() => window.print()}>
+          <button className={primaryButton + ' study-primary'} disabled={!ready} onClick={() => window.print()}>
             Download PDF
           </button>
         </div>
         <h1 className="text-lg font-semibold">Export preview · {edition}</h1>
-        <fieldset className="grid grid-cols-2 gap-3 accent-accent sm:grid-cols-3">
+        <fieldset className="grid grid-cols-2 gap-3 accent-accent">
           <label>
             <input
               type="checkbox"
@@ -136,25 +136,31 @@ export default function StudyExport({ study, passage, edition, selection, close 
             Include commentary · {sources[source].author} · {ref}
           </label>
         </fieldset>
-        <div className="flex gap-2">
-          <select
-            aria-label="Paper size"
-            className="study-input"
-            value={paper}
-            onChange={(e) => setPaper(e.target.value)}
-          >
-            <option>A4</option>
-            <option>Letter</option>
-          </select>
-          <select
-            aria-label="Orientation"
-            className="study-input"
-            value={orientation}
-            onChange={(e) => setOrientation(e.target.value)}
-          >
-            <option value="portrait">Portrait</option>
-            <option value="landscape">Landscape</option>
-          </select>
+        <div className="paper-settings">
+          <label>
+            Paper size
+            <select
+              aria-label="Paper size"
+              className="study-input"
+              value={paper}
+              onChange={(e) => setPaper(e.target.value)}
+            >
+              <option>A4</option>
+              <option>Letter</option>
+            </select>
+          </label>
+          <label>
+            Orientation
+            <select
+              aria-label="Orientation"
+              className="study-input"
+              value={orientation}
+              onChange={(e) => setOrientation(e.target.value)}
+            >
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
         </div>
         <p className="text-muted">
           {reason || 'For noncommercial ministry use.'} Choose Save as PDF in the print dialog and disable browser

@@ -64,6 +64,8 @@ Studies live in IndexedDB on this browser profile. They are visible to anyone us
 
 Choose **Annotate passage** for pen (P), highlight (H), underline (U), text (T), eraser (E) or read (R). Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo while annotating. Marked pages scale as a unit. Switch to Reader for reflow on small screens. If the source changes, the app withholds marks to prevent misplaced annotations.
 
+Desktop Study Area keeps the reader and its side panel independently scrollable. On smaller screens, switch panels with the tabs. Select the type icon beside the passage search to adjust reading size, line width and desktop panel width. The export preview keeps the reader mounted so returning preserves in-progress tool history.
+
 **Bible navigation** opens from the current reference. Choose a testament, search by book or abbreviation, then pick a chapter. Enter a direct reference such as Heb 1:1–4 to look up a range. The planning viewer stays on ESV.
 
 **Translations** default to ESV. Study Area remembers the local choice. Add server-only REST_API_BIBLE to Vercel Preview and Production alongside ESV_API_KEY. Never use a VITE_ prefix for these secrets. Run `node scripts/check-editions.mjs` in a trusted environment with the key configured to inspect catalog metadata. The protected Scripture endpoint only accepts registered editions and canonical book IDs for API.Bible.
