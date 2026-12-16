@@ -37,7 +37,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   - `render.ts` draws the poster on a canvas.
 - **Preview and download match:** both draw the same layout with the same function. The preview simply scales it down.
 - **Order of worship:** the poster adds the printed-only elements (Welcome and Announcement, Benediction, Moment of Silence and Reflection, Doxology) and shows each song as a bullet. It follows the template:
-  - Communion adds Communion Proper, *Communion Song: Behold The Lamb*, Pastoral Prayer and Communion Fencing.
+  - Communion adds Communion Proper, *Communion Song: Behold The Lamb* and Pastoral Prayer. Communion Fencing appears only in the written liturgy.
   - Second Sunday adds *Congregational Prayer and Praise* with both songs, plus Exhortation.
   - Creed Reading shows *Congregational Reading of Creed*.
   - The copied text liturgy is unchanged.

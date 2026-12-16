@@ -64,8 +64,9 @@ describe('poster content', () => {
     ])
   })
 
-  it('Communion: no Scripture Reading; Communion Proper and song; pastoral prayer and fencing', () => {
+  it('keeps Communion Proper, the song and pastoral prayer while omitting fencing', () => {
     const t = text('communion')
+    expect(t.join('\n')).not.toContain('Communion Fencing')
     expect(t).not.toContain('Scripture Reading: Hebrews 7')
     expect(t.slice(t.indexOf('Response Song: Come Thou Long Expected Jesus'), t.indexOf('Benediction'))).toEqual([
       'Response Song: Come Thou Long Expected Jesus',
@@ -77,7 +78,6 @@ describe('poster content', () => {
       'Preacher: Pastor Kim Castardo',
       'Service Leader: Deacon John Paul Tolin',
       'Pastoral Prayer: Pastor Mark Casas',
-      'Communion Fencing: Pastor Roseman Natunay',
       'Music Leader: Bro. Eder Gayondato',
       'Scripture Reader: Bro. Elbert Lloveras',
     ])

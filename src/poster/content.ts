@@ -63,7 +63,6 @@ export function buildPosterContent(template: LiturgyTemplate, date: string, valu
   labelled('Preacher', 'preacher')
   labelled('Service Leader', 'serviceLeader')
   if (has.has('pastoralPrayer')) labelled('Pastoral Prayer', 'pastoralPrayer')
-  if (has.has('communionFencing')) labelled('Communion Fencing', 'communionFencing')
   labelled('Music Leader', 'musicLead')
   labelled('Scripture Reader', 'scriptureReader')
   if (has.has('exhortation')) labelled('Exhortation', 'exhortation')
