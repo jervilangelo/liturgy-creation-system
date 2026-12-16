@@ -97,13 +97,13 @@
 - Authenticated Bible reader, browser-local studies, finalized review lookup and SVG annotations
 - Client-side A4 preview and export with ESV quotation checks
 
-## Phase 10 — Bible study and planning reminders (preview)
+## Phase 10 — Bible study and planning reminders
 
 - Searchable OT and NT picker, canonical chapter grids and translation-specific annotation layers
 - ESV, NASB20, NIV 2011 and American KJV, with separate provider and export permissions
 - Optional Matthew Henry and Spurgeon commentary, independent browsing and client-side PDF layers
 - Persistent shared reminders, Manila due indicators, named approvals, conflict detection and Realtime
-- Production release awaits approval of the additive reminders migration
+- Reminder storage deployed with retry-safe creation, explicit load states and differentiated error feedback
 
 ## Later (not started)
 

@@ -20,7 +20,8 @@ const tones = {
   Approved: 'text-green-800 bg-green-50',
 }
 type Action =
-  { kind: 'Add Reminder'; item?: undefined } | { kind: 'Edit' | 'Mark as Approved' | 'Reopen'; item: Reminder }
+  | { kind: 'Add Reminder'; item?: undefined; id: string }
+  | { kind: 'Edit' | 'Mark as Approved' | 'Reopen'; item: Reminder }
 const input = 'mt-1 block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base'
 
 export function ReminderHeader({
@@ -28,7 +29,7 @@ export function ReminderHeader({
   status,
   ...props
 }: ComponentProps<typeof Header> & { name: string | null }) {
-  const { rows, today, error, refresh, save } = useReminders(true)
+  const { rows, today, error, loaded, loading, refresh, save } = useReminders(true)
   const { active, resolved } = sortedReminders(rows)
   const due = active.filter((r) => r.reminder_date <= today)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -61,18 +62,18 @@ export function ReminderHeader({
     setFailure('')
     try {
       const message = await save(
-        !item
-          ? { ...fields, created_by: member }
+        action.kind === 'Add Reminder'
+          ? { ...fields, created_by: member, id: action.id }
           : approve
             ? {
-                version: item.version,
+                version: action.item.version,
                 status: 'approved',
                 approved_by: member,
                 resolution_note: field('note') || null,
               }
             : reopen
-              ? { version: item.version, status: 'pending' }
-              : { version: item.version, ...fields },
+              ? { version: action.item.version, status: 'pending' }
+              : { version: action.item.version, ...fields },
         item?.id,
       )
       if (message) {
@@ -82,7 +83,7 @@ export function ReminderHeader({
       setAction(undefined)
       setHistory(false)
     } catch {
-      setFailure('Could not save. Check the connection and retry.')
+      setFailure('The save was not confirmed. Retry with this form.')
     } finally {
       setBusy(false)
     }
@@ -96,7 +97,14 @@ export function ReminderHeader({
           <>
             {status}
             <button
-              aria-label={'Reminders, ' + active.length + ' pending'}
+              aria-label={
+                'Reminders, ' +
+                (loaded
+                  ? active.length + ' pending' + (error ? ', possibly outdated' : '')
+                  : error
+                    ? 'count unavailable'
+                    : 'loading')
+              }
               title="Reminders"
               className="relative grid size-11 shrink-0 place-items-center rounded-md hover:bg-raised"
               onClick={show}
@@ -156,9 +164,10 @@ export function ReminderHeader({
           </button>
         </div>
         <div className="space-y-3 p-4">
+          {loading && <p role="status">Refreshing reminders…</p>}
           {error && (
             <p role="alert">
-              {error}{' '}
+              {error} {loaded ? 'Counts may be out of date. ' : ''}
               <button className="underline" onClick={() => void refresh()}>
                 Retry
               </button>
@@ -260,12 +269,15 @@ export function ReminderHeader({
             </form>
           ) : (
             <>
-              <button className={primaryButton} onClick={() => setAction({ kind: 'Add Reminder' })}>
+              <button
+                className={primaryButton}
+                onClick={() => setAction({ kind: 'Add Reminder', id: crypto.randomUUID() })}
+              >
                 <Plus size={16} />
                 Add Reminder
               </button>
               <div className="flex gap-2">
-                {['Active (' + active.length + ')', 'Resolved'].map((t, i) => (
+                {[loaded ? 'Active (' + active.length + ')' : 'Active', 'Resolved'].map((t, i) => (
                   <button
                     key={i}
                     aria-pressed={history === !!i}
@@ -279,7 +291,7 @@ export function ReminderHeader({
                   </button>
                 ))}
               </div>
-              {!list.length && !error && (
+              {loaded && !loading && !list.length && !error && (
                 <p className="py-4 text-muted">No {history ? 'resolved' : 'active'} reminders.</p>
               )}
               <ul className="divide-y divide-rule">

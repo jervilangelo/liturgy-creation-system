@@ -16,7 +16,7 @@ export type Database = {
     Tables: {
       reminders: {
         Row: import('./reminder').Reminder
-        Insert: import('./reminder').ReminderFields
+        Insert: import('./reminder').ReminderFields & {id?:string}
         Update: import('./reminder').ReminderPatch
         Relationships: []
       }
