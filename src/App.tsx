@@ -1,5 +1,6 @@
 import { Copy, Eye, PencilLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import type { StartupStatus } from './components/LoadingScreen'
 import { useDraft } from './collab/useDraft'
 import type { Module } from './lib/router'
 import { useEditorName } from './collab/identity'
@@ -31,7 +32,12 @@ type PreviewTab = 'text' | 'poster'
 // The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
 
-export default function App({ onSignOut, module, active = true }: { onSignOut?: () => void; module?: Module; active?: boolean }) {
+export default function App({ onSignOut, module, active = true, onStartup }: {
+  onSignOut?: () => void
+  module?: Module
+  active?: boolean
+  onStartup?: (status: StartupStatus) => void
+}) {
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [nameDialog, setNameDialog] = useState(false)
   const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved, collab } = useDraft(editorName)
@@ -47,6 +53,13 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
   const toastTimer = useRef<number | undefined>(undefined)
   const library = useSongLibrary()
   const saved = useSavedLiturgy(draft.date)
+  const waitingForDraft = collab && !collab.ready
+  const failed = (waitingForDraft && collab.saveError) || saved.loadError || library.status === 'error'
+  const loading = waitingForDraft || saved.loading || library.status === 'loading'
+  useEffect(() => {
+    onStartup?.(failed ? 'failed' : loading ? 'loading' : 'ready')
+  }, [onStartup, failed, loading])
+
   const [saveOpen, setSaveOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showErrors, setShowErrors] = useState(false)

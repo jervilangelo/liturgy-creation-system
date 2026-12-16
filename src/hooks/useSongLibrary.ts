@@ -55,7 +55,8 @@ export function useSongLibrary(source: SongSource = songSource): SongLibrary {
       lastAttempt.current = Date.now()
       setState((s) => ({ ...s, refreshing: true }))
       try {
-        const songs = await source.fetchSongs()
+        // Let the saved SongList take over if the initial network read stalls.
+        const songs = await source.fetchSongs(AbortSignal.timeout(15_000))
         const syncedAt = new Date().toISOString()
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({ songs, syncedAt }))

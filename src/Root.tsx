@@ -1,44 +1,74 @@
-import type { Session } from '@supabase/supabase-js'
+﻿import type { Session } from '@supabase/supabase-js'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
+import { LoadingScreen, type StartupStatus } from './components/LoadingScreen'
 import { LoginPage } from './components/LoginPage'
 import { useModule } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
 
-// Service Review loads only when first opened, so Liturgy Planning stays as light as before.
-const ServiceReviewPage = lazy(() => import('./pages/ServiceReviewPage'))
+const ServiceReviewPage = lazy(() => import('./pages/ServiceReviewPage').catch(() => ({
+  default: function ReviewUnavailable({ onStartup }: { onStartup?: (status: StartupStatus) => void }) {
+    useEffect(() => onStartup?.('failed'), [onStartup])
+    return onStartup ? <></> : <LoadingScreen status="failed" />
+  },
+})))
 
-/** Production: everything sits behind the shared-account sign-in. Prototype (no Supabase): open. */
+/** Production restores the stored session before deciding whether to show sign-in. */
 export default function Root() {
-  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
-  const module = useModule()
+  const [session, setSession] = useState<Session | null | undefined>()
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
-    return () => data.subscription.unsubscribe()
+    let restoring = true
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'INITIAL_SESSION') return // getSession also reports restoration errors
+      restoring = false
+      setSession(next)
+    })
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!restoring) return
+      if (error) setFailed(true)
+      else setSession(data.session)
+    }).catch(() => {
+      if (restoring) setFailed(true)
+    })
+    return () => {
+      restoring = false
+      data.subscription.unsubscribe()
+    }
   }, [])
 
   if (!supabase) return <App />
-  if (session === undefined) return null // reading the stored session; avoids a login flash
+  if (session === undefined) return <LoadingScreen session status={failed ? 'failed' : 'loading'} />
   if (!session) return <LoginPage />
+  return <Workspace key={session.user.id} />
+}
 
-  const reviewing = module === 'review'
+function Workspace() {
+  const reviewing = useModule() === 'review'
+  const [planning, setPlanning] = useState<StartupStatus>('loading')
+  const [review, setReview] = useState<StartupStatus>(reviewing ? 'loading' : 'ready')
+  // Stop reporting after initial entry so later refreshes use inline feedback.
+  const started = planning === 'ready' && (!reviewing || review === 'ready')
+  const failed = planning === 'failed' || (reviewing && review === 'failed')
   const onSignOut = () => void signOut()
+
   return (
     <>
-      {/* Planning stays mounted while Service Review is open, so its draft, live connection and
-          any pending typing are kept exactly as they were. */}
-      <div hidden={reviewing}>
-        <App onSignOut={onSignOut} module="planning" active={!reviewing} />
+      <LoadingScreen status={started ? 'ready' : failed ? 'failed' : 'loading'} />
+      <div inert={!started} aria-hidden={!started}>
+        {/* Keep planning mounted to preserve the draft and live connection across modules. */}
+        <div hidden={reviewing}>
+          <App onSignOut={onSignOut} module="planning" active={started && !reviewing} onStartup={started ? undefined : setPlanning} />
+        </div>
+        {reviewing && (
+          <Suspense fallback={<p role="status" className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">Loading Service Review...</p>}>
+            <ServiceReviewPage onSignOut={onSignOut} onStartup={started ? undefined : setReview} />
+          </Suspense>
+        )}
       </div>
-      {reviewing && (
-        <Suspense fallback={<p role="status" className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">Loading Service Review...</p>}>
-          <ServiceReviewPage onSignOut={onSignOut} />
-        </Suspense>
-      )}
     </>
   )
 }

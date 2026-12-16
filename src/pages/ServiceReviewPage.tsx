@@ -5,6 +5,7 @@ import { useEditorName } from '../collab/identity'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Header } from '../components/Header'
+import type { StartupStatus } from '../components/LoadingScreen'
 import { EditorNameDialog } from '../components/collab/EditorNameDialog'
 import { MeetingMinutes } from '../components/service-review/MeetingMinutes'
 import { MeetingMinutesEditor } from '../components/service-review/MeetingMinutesEditor'
@@ -89,9 +90,13 @@ function PreviousReviewDialog({ review, onClose, onCopy }: { review: ServiceRevi
   )
 }
 
-export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => void }) {
+export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?: () => void; onStartup?: (status: StartupStatus) => void }) {
   const [{ date, view }, setRoute] = useState(initialState)
   const { review, liturgy, previous, loading, error, reload, save, repo } = useServiceReview(date)
+  useEffect(() => {
+    if (view === 'review') onStartup?.(error ? 'failed' : loading ? 'loading' : 'ready')
+  }, [view, onStartup, error, loading])
+
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [editing, setEditing] = useState<ServiceReview | null>(null)
   const [missing, setMissing] = useState<string[]>([])
@@ -373,7 +378,7 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
 
         {view === 'history' ? (
           <div className="mt-5">
-            <ReviewHistory repo={repo} onOpen={(d) => go({ date: d, view: 'review' })} />
+            <ReviewHistory onStartup={onStartup} repo={repo} onOpen={(d) => go({ date: d, view: 'review' })} />
           </div>
         ) : (
           <>
@@ -486,7 +491,7 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
         </button>
       </ConfirmDialog>
       {/* Opened straight on Service Review: ask for a name here too (it labels who saved). */}
-      <EditorNameDialog open={!editorName} current={editorName} onSave={setEditorName} />
+      <EditorNameDialog open={!onStartup && !editorName} current={editorName} onSave={setEditorName} />
       <Toast message={toast?.message ?? null} tone={toast?.tone} />
     </div>
   )

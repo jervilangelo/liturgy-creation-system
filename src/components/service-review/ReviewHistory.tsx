@@ -1,5 +1,6 @@
 import { ChevronRight, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import type { StartupStatus } from '../LoadingScreen'
 import type { HistoryFilter, ServiceReviewRepository } from '../../services/serviceReviewRepository'
 import type { ReviewSummary } from '../../types/serviceReview'
 import { formatServiceDate } from '../../utils/dateUtils'
@@ -31,7 +32,11 @@ function periodOptions() {
 }
 
 /** Every review, newest first, searchable by keyword and attendee, filterable by month. */
-export function ReviewHistory({ repo, onOpen }: { repo: ServiceReviewRepository; onOpen: (date: string) => void }) {
+export function ReviewHistory({ repo, onOpen, onStartup }: {
+  repo: ServiceReviewRepository
+  onOpen: (date: string) => void
+  onStartup?: (status: StartupStatus) => void
+}) {
   const [keyword, setKeyword] = useState('')
   const [attendee, setAttendee] = useState('')
   const [period, setPeriod] = useState('')
@@ -40,6 +45,10 @@ export function ReviewHistory({ repo, onOpen }: { repo: ServiceReviewRepository;
   const [more, setMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
+
+  useEffect(() => {
+    onStartup?.(error ? 'failed' : rows ? 'ready' : 'loading')
+  }, [onStartup, error, rows])
 
   // Search after a short pause in typing.
   useEffect(() => {
