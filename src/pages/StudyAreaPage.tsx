@@ -47,7 +47,7 @@ function Library({items,choose,remove}:{items:Study[];choose:(s:Study)=>void;rem
       </button>
       <div className="flex flex-wrap">
         <button className="study-btn" onClick={()=>{const name=window.prompt('Rename study',s.title);if(name?.trim()) editStudy(s.id,{title:name})}}>Rename</button>
-        <button className="study-btn" onClick={()=>createStudy(s.reference,s)}>Duplicate</button>
+        <button className="study-btn" onClick={()=>choose(createStudy(s.reference,s))}>Duplicate</button>
         <button className="study-btn" onClick={()=>remove(s)}>Delete</button>
       </div>
     </li>)}</ul>

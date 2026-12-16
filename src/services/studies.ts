@@ -82,6 +82,7 @@ export function createStudy(reference: string, source?: Study) {
     reference, id, title: source ? source.title + ' (copy)' : reference, updated: now, created: now,
   }
   change([study, ...library.items], id, id)
+  return study
 }
 export function visitReference(reference:string) {
   const current = library.items.find(s=>s.id===library.current)
