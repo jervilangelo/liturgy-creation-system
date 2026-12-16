@@ -42,7 +42,7 @@ export function buildPosterContent(template: LiturgyTemplate, date: string, valu
   else labelled('Congregational Reading of Scripture', 'congregationalReading')
   line('Prayer of Thanksgiving')
   bullet('song5')
-  line('Pastoral Prayer')
+  if (template.id !== 'communion') line('Pastoral Prayer')
   bullet('song6')
   labelled('Sermon Passage', 'sermon')
   labelled('Response Song', 'song7')
@@ -62,10 +62,8 @@ export function buildPosterContent(template: LiturgyTemplate, date: string, valu
   items.push({ kind: 'gap' })
   labelled('Preacher', 'preacher')
   labelled('Service Leader', 'serviceLeader')
-  if (has.has('pastoralPrayer')) labelled('Pastoral Prayer', 'pastoralPrayer')
   labelled('Music Leader', 'musicLead')
   labelled('Scripture Reader', 'scriptureReader')
-  if (has.has('exhortation')) labelled('Exhortation', 'exhortation')
 
   return { date: formatServiceDate(date).replace(',', ''), items }
 }

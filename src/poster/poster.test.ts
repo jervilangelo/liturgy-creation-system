@@ -64,9 +64,9 @@ describe('poster content', () => {
     ])
   })
 
-  it('keeps Communion Proper, the song and pastoral prayer while omitting fencing', () => {
+  it('keeps Communion Proper and the song while omitting fencing and pastoral prayer', () => {
     const t = text('communion')
-    expect(t.join('\n')).not.toContain('Communion Fencing')
+    expect(t.join('\n')).not.toMatch(/Communion Fencing|Pastoral Prayer/)
     expect(t).not.toContain('Scripture Reading: Hebrews 7')
     expect(t.slice(t.indexOf('Response Song: Come Thou Long Expected Jesus'), t.indexOf('Benediction'))).toEqual([
       'Response Song: Come Thou Long Expected Jesus',
@@ -77,13 +77,12 @@ describe('poster content', () => {
       '',
       'Preacher: Pastor Kim Castardo',
       'Service Leader: Deacon John Paul Tolin',
-      'Pastoral Prayer: Pastor Mark Casas',
       'Music Leader: Bro. Eder Gayondato',
       'Scripture Reader: Bro. Elbert Lloveras',
     ])
   })
 
-  it('CPP: songs after Doxology and the Exhortation assignment', () => {
+  it('keeps both CPP songs after Doxology and omits Exhortation', () => {
     const t = text('cpp')
     expect(t.slice(t.indexOf('Doxology'), t.indexOf(''))).toEqual([
       'Doxology',
@@ -91,7 +90,8 @@ describe('poster content', () => {
       '• O Church Arise',
       '• Speak O Lord',
     ])
-    expect(t.at(-1)).toBe('Exhortation: Deacon JP Tolin')
+    expect(t.join('\n')).not.toContain('Exhortation')
+    expect(t).toContain('Pastoral Prayer')
   })
 
   it('Creed: Congregational Reading of Creed replaces the Scripture reading', () => {
