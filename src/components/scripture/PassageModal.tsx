@@ -50,7 +50,7 @@ function PassageText({ text, canonical }: { text: string; canonical: string }) {
           )
         }
         return (
-          <p key={i} className="whitespace-pre-wrap">
+          <p key={i} className="whitespace-pre-wrap break-words">
             <Verses line={line} labels={labels} />
           </p>
         )
@@ -74,8 +74,15 @@ export default function PassageModal({ reference, onClose }: Props) {
 
   useEffect(() => {
     ref.current?.showModal()
+    // A modal <dialog> does not stop the page behind it from scrolling; lock it while open.
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
     const t = window.setTimeout(load, 0)
-    return () => window.clearTimeout(t)
+    return () => {
+      window.clearTimeout(t)
+      root.style.overflow = prevOverflow
+    }
   }, [load])
 
   const copy = async () => {
@@ -96,26 +103,29 @@ export default function PassageModal({ reference, onClose }: Props) {
         onClose()
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto hidden max-h-[min(85dvh,52rem)] w-[calc(100%-2rem)] max-w-2xl flex-col rounded-lg open:flex bg-surface p-0 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.14)] backdrop:bg-black/30"
+      className="m-auto hidden max-h-[min(88dvh,56rem)] w-[calc(100%-3rem)] max-w-2xl flex-col overflow-hidden rounded-lg bg-surface p-0 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.14)] open:flex backdrop:bg-black/30 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:shadow-none"
     >
-      <header className="flex items-start justify-between gap-4 border-b border-rule px-5 pt-5 pb-4 sm:px-6">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-rule pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(1rem,env(safe-area-inset-left))] sm:items-start sm:px-6 sm:pt-5 sm:pb-4">
         <div className="min-w-0">
-          <h2 id={titleId} className="font-['Lora',Georgia,serif] text-xl font-semibold leading-tight">
+          <h2 id={titleId} className="truncate font-['Lora',Georgia,serif] text-[17px] font-semibold leading-tight sm:whitespace-normal sm:text-xl">
             {title}
           </h2>
-          <p className="mt-1 text-[13px] text-muted">English Standard Version (ESV)</p>
+          <p className="mt-0.5 text-[12px] text-muted sm:mt-1 sm:text-[13px]">
+            <span className="sm:hidden">ESV</span>
+            <span className="hidden sm:inline">English Standard Version (ESV)</span>
+          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-raised hover:text-ink"
+          className="flex size-11 shrink-0 sm:-mr-2 sm:size-9 items-center justify-center rounded-md text-faint transition-colors hover:bg-raised hover:text-ink"
         >
           <X className="size-5" strokeWidth={1.75} />
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6" aria-live="polite" aria-busy={state.status === 'loading'}>
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1.25rem,env(safe-area-inset-right))] pb-6 pl-[max(1.25rem,env(safe-area-inset-left))] sm:px-6 sm:py-5" aria-live="polite" aria-busy={state.status === 'loading'}>
         {state.status === 'loading' && (
           <p className="flex items-center gap-2 text-sm text-muted">
             <RefreshCw aria-hidden="true" className="size-4 animate-spin" strokeWidth={2} />
@@ -144,20 +154,20 @@ export default function PassageModal({ reference, onClose }: Props) {
         )}
       </div>
 
-      <footer className="border-t border-rule px-5 py-4 sm:px-6">
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[12px] text-muted">
+      <footer className="shrink-0 border-t border-rule pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:py-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-[11px] leading-snug text-muted sm:text-[12px]">
             ESV® Bible, © 2001 Crossway. Used by permission.{' '}
             <a href="https://www.esv.org" target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline-offset-2 hover:underline">
               www.esv.org
             </a>
           </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className="flex shrink-0 gap-2">
           <button type="button" onClick={copy} disabled={state.status !== 'ready'} className={secondaryButton}>
             {copied ? <Check aria-hidden="true" className="size-4" strokeWidth={2} /> : <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />}
             {copied ? 'Copied' : 'Copy Passage'}
           </button>
-          <button type="button" onClick={onClose} className={primaryButton} autoFocus>
+          <button type="button" onClick={onClose} className={`${primaryButton} max-sm:hidden`} autoFocus>
             Close
           </button>
           </div>
