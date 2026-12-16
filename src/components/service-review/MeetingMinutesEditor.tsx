@@ -1,4 +1,7 @@
-import { Copy, Upload } from 'lucide-react'
+import { CopyMOM } from './CopyMOM'
+import { MeetingMinutes } from './MeetingMinutes'
+import { dateProblem, type Minutes } from '../../utils/parseMOM'
+import { Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ServiceReview } from '../../types/serviceReview'
 import { formatServiceDate } from '../../utils/dateUtils'
@@ -12,12 +15,13 @@ const input =
 interface Props {
   review: ServiceReview
   onChange: (r: ServiceReview) => void
-  onCopy: () => void
+  mom: Minutes
   busy: boolean
   missing: string[]
 }
 
-export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }: Props) {
+export function MeetingMinutesEditor({ review, onChange, missing, mom, busy }: Props) {
+  const [preview, setPreview] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = area.current
@@ -29,7 +33,7 @@ export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }
     resize()
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
-  }, [review.content])
+  }, [review.content, preview])
 
   const fileInput = useRef<HTMLInputElement>(null)
   const [replacement, setReplacement] = useState<string | null>(null)
@@ -92,10 +96,12 @@ export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }
             />
           </div>
         </div>
+        {!mom.attendees.length ? <>
         <label htmlFor="review-attendees" className="mt-3 mb-1.5 block text-sm font-medium">
           Attendees
         </label>
         <AttendeesInput value={review.attendees} onChange={(attendees) => set({ attendees })} invalid={missing.includes('at least one attendee')} />
+        </> : <p className="mt-3 text-sm text-muted">Attendees from text · {mom.attendees.join(', ')}</p>}
       </fieldset>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
@@ -114,13 +120,17 @@ export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }
           <Upload aria-hidden="true" className="size-4" />
           {reading ? 'Reading…' : 'Upload Text File'}
         </button>
-        <button type="button" className={secondaryButton + ' max-sm:px-2'} onClick={onCopy} disabled={!review.content.trim()}>
-          <Copy aria-hidden="true" className="size-4" />
-          Copy MOM
-        </button>
+        <CopyMOM review={review} />
       </div>
       {fileError && <p role="alert" className="mt-2 text-sm text-danger">{fileError}</p>}
-      <textarea
+      {dateProblem(mom, review.serviceDate) && <p role="alert" className="my-3 text-sm text-danger">
+        Service Date “{mom.dateText}” does not match {formatServiceDate(review.serviceDate)}. Correct the date in Raw Text before saving.
+      </p>}
+      <div className="my-3 flex rounded-md bg-raised p-1">
+        {['Raw Text', 'Formatted Preview'].map((label,i) => <button key={label} type="button" aria-pressed={preview === !!i}
+          className="min-h-11 flex-1 rounded text-sm font-medium aria-pressed:bg-surface" onClick={() => setPreview(!!i)}>{label}</button>)}
+      </div>
+      {preview ? <MeetingMinutes review={review} /> : <textarea
         ref={area}
         aria-label="Meeting minutes"
         aria-invalid={missing.includes('meeting minutes') && !review.content.trim()}
@@ -129,14 +139,14 @@ export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }
         rows={16}
         value={review.content}
         onChange={(e) => set({ content: e.target.value })}
-      />
+      />}
       {missing.includes('meeting minutes') && !review.content.trim() && (
         <p className="mt-2 text-sm text-danger">Add meeting minutes before finalizing.</p>
       )}
       <ConfirmDialog
         open={replacement !== null}
         title="Replace the current minutes?"
-        message="The file will replace the text in the editor. Meeting details and attendees will stay the same."
+        message="The file will replace the text in the editor. Attendees listed in the file will be used."
         confirmLabel="Replace Text"
         onCancel={() => setReplacement(null)}
         onConfirm={() => {

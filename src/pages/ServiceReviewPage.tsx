@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Copy, History, NotebookPen, PencilLine, Printer, X } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, History, NotebookPen, PencilLine, Printer, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import '../poster/fonts.css'
 import { useEditorName } from '../collab/identity'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
@@ -16,7 +16,8 @@ import { useServiceReview } from '../hooks/useServiceReview'
 import { setNavigationGuard } from '../lib/router'
 import { ReviewConflictError } from '../services/serviceReviewRepository'
 import type { ServiceReview } from '../types/serviceReview'
-import { copyText } from '../utils/clipboard'
+import { CopyMOM } from '../components/service-review/CopyMOM'
+import { dateProblem, parseMOM } from '../utils/parseMOM'
 import { addDays, formatServiceDate, isSunday } from '../utils/dateUtils'
 import { finalizeProblems, restoreReview, lastCompletedSunday, newReview, reviewStamp, sameContent } from '../utils/serviceReview'
 
@@ -47,7 +48,7 @@ function initialState() {
 }
 
 /** A read-only look at the previous review, over the current one (nothing is lost). */
-function PreviousReviewDialog({ review, onClose, onCopy, feedback }: { feedback?: string; review: ServiceReview; onClose: () => void; onCopy: () => void }) {
+function PreviousReviewDialog({ review, onClose }: { review: ServiceReview; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => ref.current?.showModal(), [])
@@ -74,14 +75,10 @@ function PreviousReviewDialog({ review, onClose, onCopy, feedback }: { feedback?
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-        <MeetingMinutes review={review} />
+        <MeetingMinutes key={review.serviceDate} review={review} />
       </div>
-      {feedback && <p role="status" className="px-5 pb-2 text-sm text-muted">{feedback}</p>}
       <footer className="flex justify-end gap-2 border-t border-rule px-5 py-4 sm:px-6">
-        <button type="button" onClick={onCopy} disabled={!review.content.trim()} className={secondaryButton}>
-          <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
-          Copy MOM
-        </button>
+        <CopyMOM review={review} />
         <button type="button" onClick={onClose} className={primaryButton} autoFocus>
           Close
         </button>
@@ -115,6 +112,9 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
+  const parsed = useMemo(() => parseMOM(editing?.content ?? ''), [editing?.content])
+  const mismatch = dateProblem(parsed, date)
+  const withNames = (r: ServiceReview) => parsed.attendees.length ? { ...r, attendees: parsed.attendees } : r
   const dirty = !!editing && !sameContent(editing, review ?? newReview(date))
   const leaveMessage = 'You have unsaved changes in this service review. Leave anyway? They are kept on this device and offered again when you edit.'
 
@@ -185,7 +185,8 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   }
 
   const runSave = async (kind: SaveKind, draft = editing) => {
-    if (!draft || busy) return
+    if (!draft || busy || mismatch) return
+    draft = withNames(draft)
     if (kind !== 'draft') {
       const problems = finalizeProblems(draft)
       if (problems.length) {
@@ -211,15 +212,6 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
     }
   }
 
-  const copyMinutes = async (r: ServiceReview) => {
-    try {
-      await copyText(r.content)
-      showToast('Meeting minutes copied to clipboard.')
-    } catch {
-      showToast('Could not copy. Select the text and copy it manually.', 'error')
-    }
-  }
-
   const printable = editing ?? review
   const sunday = isSunday(date)
 
@@ -241,10 +233,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
               <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Edit Minutes
             </button>
-            <button type="button" disabled={!review.content.trim()} onClick={() => void copyMinutes(review)} className={`${secondaryButton} flex-1 whitespace-nowrap max-sm:px-2 sm:flex-none`}>
-              <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Copy MOM
-            </button>
+            <CopyMOM review={review} />
             <button type="button" onClick={() => window.print()} className={`${secondaryButton} shrink-0 px-3 sm:px-4`} title="Print or save as PDF" aria-label="Print or save as PDF">
               <Printer aria-hidden="true" className="size-4" strokeWidth={1.75} />
               <span className="sr-only sm:not-sr-only">Print / PDF</span>
@@ -272,10 +261,10 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
             </button>
           </div>
         )}
-        {!loading && !error && editing && <MeetingMinutesEditor busy={busy} onCopy={() => void copyMinutes(editing)} review={editing} onChange={setEditing} missing={missing} />}
+        {!loading && !error && editing && <MeetingMinutesEditor busy={busy} mom={parsed} review={editing} onChange={setEditing} missing={missing} />}
         {!loading && !error && !editing && review && (
           <>
-            <MeetingMinutes review={review} />
+            <MeetingMinutes key={review.serviceDate} review={review} />
             <p className="mt-6 text-[12px] text-muted">
               {review.updatedAt && `Last updated ${reviewStamp(review.updatedAt)}`}
               {review.updatedBy && ` by ${review.updatedBy}`}
@@ -304,24 +293,24 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
             Cancel Editing
           </button>
           {review?.status === 'finalized' ? (
-            <button type="button" onClick={() => void runSave('changes')} disabled={busy} className={`${primaryButton} disabled:opacity-60`}>
+            <button type="button" onClick={() => void runSave('changes')} disabled={busy || mismatch} className={`${primaryButton} disabled:opacity-60`}>
               {busy ? 'Saving…' : 'Save Minutes'}
             </button>
           ) : (
             <>
-              <button type="button" onClick={() => void runSave('draft')} disabled={busy} className={secondaryButton}>
+              <button type="button" onClick={() => void runSave('draft')} disabled={busy || mismatch} className={secondaryButton}>
                 {busy ? 'Saving…' : 'Save Minutes'}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const problems = finalizeProblems(editing)
+                  const problems = finalizeProblems(withNames(editing))
                   if (problems.length) {
                     setMissing(problems)
                     showToast(`Before finalizing, add: ${problems.join(', ')}.`, 'error', 4500)
                   } else setConfirm('finalize')
                 }}
-                disabled={busy}
+                disabled={busy || mismatch}
                 className={`${primaryButton} disabled:opacity-60`}
               >
                 Finalize Review
@@ -423,7 +412,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
         </div>
       )}
 
-      {showPrevious && previous && <PreviousReviewDialog feedback={toast?.message} review={previous} onClose={() => { setToast(null); setShowPrevious(false) }} onCopy={() => void copyMinutes(previous)} />}
+      {showPrevious && previous && <PreviousReviewDialog review={previous} onClose={() => setShowPrevious(false)} />}
 
       <ConfirmDialog
         open={confirm === 'finalize'}
