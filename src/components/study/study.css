@@ -1,0 +1,21 @@
+@reference "../../index.css";
+
+@layer components {
+.study-btn {
+  @apply inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium text-muted hover:bg-raised hover:text-ink disabled:opacity-40 sm:min-h-10 sm:min-w-10;
+}
+.study-btn[aria-pressed="true"] {
+  @apply bg-accent-soft text-accent;
+}
+.study-input {
+  @apply h-11 rounded-md border border-control bg-surface px-2 text-base sm:h-10 sm:text-sm;
+}
+.study-card {
+  @apply min-w-0 rounded-lg border border-line bg-surface p-3 sm:p-5;
+}
+.study-shell {
+  padding-bottom: max(2rem,env(safe-area-inset-bottom));
+}
+.study-shell input, .study-shell textarea { min-width: 0; }
+}
+

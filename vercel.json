@@ -41,6 +41,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/study-area", "destination": "/index.html" },
+    { "source": "/study-area/(.*)", "destination": "/index.html" },
     {
       "source": "/service-review",
       "destination": "/index.html"

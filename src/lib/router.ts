@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Minimal path routing for the two modules (no router dependency). Vercel rewrites
+ * Minimal path routing for the three modules (no router dependency). Vercel rewrites
  * /service-review to the app, so direct visits and refreshes work.
  */
-export const ROUTES = { planning: '/', review: '/service-review' } as const
+export const ROUTES = { planning: '/', review: '/service-review', study: '/study-area' } as const
 export type Module = keyof typeof ROUTES
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 export function currentModule(pathname = window.location.pathname): Module {
   const path = pathname.slice(base.length).replace(/\/+$/, '')
-  return path === ROUTES.review ? 'review' : 'planning'
+  return path === ROUTES.study ? 'study' : path === ROUTES.review ? 'review' : 'planning'
 }
 
 /** A page with unsaved work can ask before the module changes. */

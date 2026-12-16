@@ -1,3 +1,4 @@
+import { navigate } from '../../lib/router'
 import { BookOpen } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { cleanReference } from '../../../shared/scripture'
@@ -33,6 +34,9 @@ export function ScriptureViewer({ reference, context }: Props) {
         <BookOpen aria-hidden="true" className="size-3.5" strokeWidth={2} />
         View passage
       </button>
+      <button type="button" title="Open in Study Area" aria-label={'Open in Study Area: ' + reference}
+        className="min-h-9 rounded px-1 text-[13px] font-medium text-accent hover:bg-raised"
+        onClick={() => navigate('study', '?passage=' + encodeURIComponent(reference))}>Study</button>
       {open !== null && (
         <Suspense fallback={null}>
           <PassageModal reference={open} onClose={() => setOpen(null)} />

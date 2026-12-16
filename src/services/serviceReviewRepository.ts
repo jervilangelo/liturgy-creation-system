@@ -45,6 +45,7 @@ const SUMMARY = 'service_date, meeting_date, attendees, status, updated_at'
 export const HISTORY_PAGE = 20
 
 export interface HistoryFilter {
+  finalizedThrough?: string
   keyword?: string
   attendee?: string
   /** YYYY-MM, or YYYY for a whole year. */
@@ -64,6 +65,13 @@ export function serviceReviewRepository(client = supabase!) {
   return {
     get,
 
+    async latestFinalized(date: string): Promise<ServiceReview | null> {
+      const { data, error } = await client.from('service_reviews').select('*').eq('status','finalized')
+        .lte('service_date', date).order('service_date', { ascending: false }).limit(1).maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? fromRow(data) : null
+    },
+
     /** The latest review before `date` (for reference while reviewing). */
     async previous(date: string): Promise<ServiceReview | null> {
       const { data, error } = await client
@@ -80,6 +88,7 @@ export function serviceReviewRepository(client = supabase!) {
     /** Newest first, a page at a time, with keyword / attendee / month search. Adds each Sunday's preacher. */
     async history(filter: HistoryFilter, offset = 0): Promise<{ rows: ReviewSummary[]; more: boolean }> {
       let q = client.from('service_reviews').select(SUMMARY).order('service_date', { ascending: false })
+      if (filter.finalizedThrough) q = q.eq('status','finalized').lte('service_date',filter.finalizedThrough)
       if (filter.keyword?.trim()) q = q.ilike('content', like(filter.keyword))
       if (filter.attendee?.trim()) q = q.ilike('attendees_text', like(filter.attendee))
       if (filter.period && /^\d{4}(-\d{2})?$/.test(filter.period)) {

@@ -7,6 +7,7 @@ const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
 const MODULES: { id: Module; label: string }[] = [
   { id: 'planning', label: 'Liturgy Planning' },
   { id: 'review', label: 'Service Review' },
+  { id: 'study', label: 'Study Area' },
 ]
 
 /** Module title; a switcher when the Service Review module is available (signed-in production). */

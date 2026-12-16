@@ -1,4 +1,5 @@
 import '../../poster/fonts.css'
+import { navigate } from '../../lib/router'
 import { Check, Copy, RefreshCw, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ESV_COPYRIGHT, verseLabels, type Passage } from '../../../shared/scripture'
@@ -21,7 +22,7 @@ function Verses({ line, labels }: { line: string; labels: string[] }) {
         const n = /^\[(\d+)\]$/.exec(part)?.[1]
         return n ? (
           <sup key={i} className="mr-0.5 align-[0.45em] font-sans text-[0.62em] font-semibold text-faint">
-            {labels.shift() ?? n}
+            {labels[(i - 1) / 2] ?? n}
           </sup>
         ) : (
           <Fragment key={i}>{part}</Fragment>
@@ -35,10 +36,10 @@ function Verses({ line, labels }: { line: string; labels: string[] }) {
  * Renders ESV plain text with its own layout: headings (unindented lines without verses),
  * indented paragraphs and poetry lines, blank lines between paragraphs.
  */
-function PassageText({ text, canonical }: { text: string; canonical: string }) {
+export function PassageText({ text, canonical }: { text: string; canonical: string }) {
   const labels = verseLabels(text, canonical)
   return (
-    <div className="font-['Lora',Georgia,serif] text-[17px] leading-[1.75] text-ink">
+    <div className="font-['Lora',Georgia,serif] text-[length:var(--passage-size,17px)] leading-[1.75] text-ink">
       {text.split('\n').map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-3" aria-hidden="true" />
         const isHeading = /^\S/.test(line) && !/\[\d+\]/.test(line) && !/\(ESV\)\s*$/.test(line)
@@ -51,7 +52,7 @@ function PassageText({ text, canonical }: { text: string; canonical: string }) {
         }
         return (
           <p key={i} className="whitespace-pre-wrap break-words">
-            <Verses line={line} labels={labels} />
+            <Verses line={line} labels={labels.splice(0, line.match(/\[\d+\]/g)?.length ?? 0)} />
           </p>
         )
       })}
@@ -148,6 +149,10 @@ export default function PassageModal({ reference, onClose }: Props) {
                 open a smaller range to read the rest.
               </p>
             )}
+            <button type="button" className="mb-4 min-h-10 text-sm font-medium text-accent hover:underline"
+              onClick={() => { onClose(); navigate('study', '?passage=' + encodeURIComponent(state.passage.canonical)) }}>
+              Open in Study Area
+            </button>
             <PassageText text={state.passage.text} canonical={state.passage.canonical} />
             <p className="mt-6 border-t border-rule pt-4 text-[12px] leading-relaxed text-muted">{ESV_COPYRIGHT}</p>
           </>
