@@ -1,4 +1,4 @@
-import { useEffect, useState, memo, useRef, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
 import { BookOpen, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
@@ -12,15 +12,22 @@ import { Navigation } from '../components/study/Navigation'
 import { PreviousMinutes } from '../components/study/PreviousMinutes'
 import '../components/study/study.css'
 
+const Annotations = lazy(()=>import('../components/study/Annotations'))
 const tabs = ['Reader','Personal Notes','Previous MOM','My Studies'] as const
 type Tab = typeof tabs[number]
 const stamp = (ms:number) => new Date(ms).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})
 
-const Reading = memo(function Reading({passage,size,width}:{passage:Passage;size:number;width:number}) {
+const Reading = memo(function Reading({passage,id,size,width,layout,marks}:{passage:Passage} & Pick<Study,'id'|'size'|'width'|'layout'|'marks'>) {
+  const [drawing,setDrawing] = useState(!!marks.length)
   return <article className="mx-auto mt-5" style={{ maxWidth:width,'--passage-size':size+'px' } as CSSProperties}>
     <h1 className="mb-4 text-xl font-semibold tracking-tight">{passage.canonical} <span className="text-sm text-muted">ESV</span></h1>
     {passage.limited && <p role="alert" className="mb-4 text-sm text-notice-ink">The ESV service may have shortened this selection. Try a smaller range.</p>}
-    <PassageText text={passage.text} canonical={passage.canonical}/>
+    {drawing ? <Suspense fallback={<p>Loading annotation tools…</p>}>
+      <Annotations text={passage.text} id={id} width={width} size={size} layout={layout} marks={marks} exit={()=>setDrawing(false)}/>
+    </Suspense> : <>
+      <button className="study-btn mb-3" onClick={()=>setDrawing(true)}>{marks.length?'Show annotations':'Annotate passage'}</button>
+      <PassageText text={passage.text} canonical={passage.canonical}/>
+    </>}
     <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-muted">{ESV_COPYRIGHT} <a className="underline" target="_blank" rel="noopener noreferrer" href="https://www.esv.org/">ESV.org</a></p>
   </article>
 })
@@ -34,7 +41,7 @@ function Library({items,choose,remove}:{items:Study[];choose:(s:Study)=>void;rem
     <ul className="divide-y divide-rule">{matches.map(s=><li key={s.id} className="py-3">
       <button className="w-full text-left leading-6 wrap-anywhere hover:text-accent" onClick={()=>choose(s)}>
         <strong className="block font-semibold">{s.title || 'Untitled study'}</strong>
-        {s.reference} · {s.notes ? 'Notes' : 'No notes'}
+        {s.reference} · {s.notes ? 'Notes' : 'No notes'} · {s.marks.length ? 'Annotated' : 'No marks'}
         <span className="block text-xs leading-5 text-muted">Created {stamp(s.created)} · Updated {stamp(s.updated)}</span>
       </button>
       <div className="flex flex-wrap">
@@ -117,12 +124,13 @@ function Workspace() {
             <details className="my-3 text-sm">
               <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-muted">Reading settings <ChevronDown size={14}/></summary>
               <div className="flex flex-wrap gap-4">
+                {study.layout && <p className="basis-full text-muted">Annotated pages keep their original line breaks. Switch to Reader for adjustable text.</p>}
                 <label>Text size {study.size}px <input type="range" min="16" max="28" value={study.size} onChange={e=>editStudy(study.id,{size:+e.target.value})}/></label>
                 <label>Reading width <input type="range" min="440" max="900" value={study.width} onChange={e=>editStudy(study.id,{width:+e.target.value})}/></label>
                 {sidebar && <label className="max-lg:hidden">Panel width <input type="range" min="330" max="460" value={side} onChange={e=>setSide(+e.target.value)}/></label>}
               </div>
             </details>
-            <Reading passage={passage} size={study.size} width={study.width}/>
+            <Reading key={study.id} passage={passage} id={study.id} size={study.size} width={study.width} layout={study.layout} marks={study.marks}/>
           </>}
       </div>
       {sidebar && <aside className="study-card text-sm lg:sticky lg:top-3 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">

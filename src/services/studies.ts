@@ -1,3 +1,4 @@
+import type { Layout, Mark } from '../utils/studyLayout'
 import { useSyncExternalStore } from 'react'
 
 export interface Study {
@@ -5,6 +6,8 @@ export interface Study {
   title: string
   reference: string
   notes: string
+  marks: Mark[]
+  layout?: Layout
   created: number
   updated: number
   size: number
@@ -66,7 +69,7 @@ function change(items: Study[], current: string, id?: string) {
   if (db) timer = window.setTimeout(flush, 300)
 }
 
-export function editStudy(id: string, patch: Partial<Pick<Study,'notes'|'title'|'size'|'width'>>) {
+export function editStudy(id: string, patch: Partial<Pick<Study,'notes'|'title'|'size'|'width'|'marks'|'layout'>>) {
   const item = library.items.find((s) => s.id === id)
   if (item) change([{ ...item, ...patch, updated: Date.now() }, ...library.items.filter((s) => s !== item)], library.current, id)
 }
@@ -75,7 +78,7 @@ export function createStudy(reference: string, source?: Study) {
   const id = crypto.randomUUID()
   const current = library.items.find((s) => s.id === library.current)
   const study = {
-    notes: '', size: current?.size ?? 19, width: current?.width ?? 700, ...source,
+    notes: '', marks: [], size: current?.size ?? 19, width: current?.width ?? 700, ...source,
     reference, id, title: source ? source.title + ' (copy)' : reference, updated: now, created: now,
   }
   change([study, ...library.items], id, id)
@@ -116,7 +119,7 @@ export function loadStudies() {
         db = req.result
         opening = false
         db.onversionchange = () => { db?.close(); db = undefined; failed() }
-        const stored: Study[] = items.result.filter((s: Study) => !dirty.has(s.id))
+        const stored: Study[] = items.result.map((s:Study)=>({...s,marks:s.marks??[]})).filter((s: Study) => !dirty.has(s.id))
         const all = [...library.items.filter((s) => dirty.has(s.id)), ...stored].sort((a,b) => b.updated - a.updated)
         publish({ items: all, current: library.current || last.result || all[0]?.id || '', status: 'Saved' })
         if (dirty.size) flush()
