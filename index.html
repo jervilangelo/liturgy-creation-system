@@ -2,10 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Resolve appearance before loading styles, fonts or the application. -->
+    <script>
+      (() => {
+        const root = document.documentElement
+        let mode = 'system'
+        try {
+          const saved = localStorage.getItem('eccm.appearance')
+          if (saved === 'light' || saved === 'dark') mode = saved
+          if (localStorage.getItem('eccm.paper') === 'true') root.dataset.paper = 'true'
+        } catch { /* Private browsing may disable storage. */ }
+        root.dataset.appearance = mode
+        root.dataset.theme = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode
+      })()
+    </script>
+    <style>
+      @media screen {
+        html { background: #f4f4f2; color-scheme: light }
+        html[data-theme="dark"] { background: #111315; color-scheme: dark }
+      }
+    </style>
     <link rel="icon" type="image/png" href="./img/logo.png" />
     <link rel="apple-touch-icon" href="./img/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f4f2" />
+
     <meta name="description" content="Prepare the Sunday worship liturgy and copy it to the group chat." />
     <title>Liturgy · Sunday Worship Planning</title>
   </head>

@@ -1,3 +1,4 @@
+import { Appearance } from './Appearance'
 import { Check, ChevronDown, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
@@ -69,7 +70,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
 
 export function Header({ onSignOut, status, module }: { onSignOut?: () => void; status?: ReactNode; module?: Module }) {
   return (
-    <header className="border-b border-line bg-ground print:hidden">
+    <header className="app-header border-b border-line bg-ground print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
         <img
           src={logoSrc}
@@ -83,7 +84,7 @@ export function Header({ onSignOut, status, module }: { onSignOut?: () => void; 
         ) : (
           <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
         )}
-        <div className="ml-auto flex items-center gap-1">{status}</div>
+        <div className="ml-auto flex items-center gap-1">{status}<Appearance /></div>
         {onSignOut && (
           <button
             type="button"

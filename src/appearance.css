@@ -1,0 +1,145 @@
+/* Semantic additions to the shared Tailwind palette. Documents always use light tokens. */
+@theme static {
+  --color-elevated: #fff;
+  --color-input: #fff;
+  --color-primary: #1d1d1b;
+  --color-primary-hover: #080a09;
+  --color-on-primary: #fff;
+  --color-on-accent: #fff;
+  --color-placeholder: #71716b;
+  --color-focus: #3c6455;
+  --color-scroll: #b9beb9;
+  --color-overlay: #10151452;
+  --color-skeleton: #e7e8e4;
+  --color-info: #2e5e84;
+  --color-success-soft: #eaf6ee;
+  --color-danger-soft: #fff0ef;
+  --color-danger-badge: #ffdeda;
+  --color-reading: #fffefa;
+  --color-companion: #fafaf7;
+  --color-study-ground: #f4f4ef;
+  --color-study-wash: #efefea;
+  --color-study-rule: #e4e5de;
+  --color-study-ink: #23342d;
+  --color-study-secondary: #636961;
+  --color-glass: #fafaf7ed;
+  --color-song-recent: #b91c1c;
+  --color-song-previous: #ee6565;
+  --color-song-middle: #c68c0b;
+  --color-song-older: #15803d;
+  --color-song-none: #8b8d89;
+  --shadow-float: 0 10px 28px #0000001f;
+}
+
+@media screen {
+  :root[data-theme=dark] {
+    --color-ground: #111315;
+    --color-surface: #1b1e21;
+    --color-raised: #282c30;
+    --color-elevated: #24282c;
+    --color-input: #171a1d;
+    --color-line: #383d41;
+    --color-rule: #303538;
+    --color-control: #545c62;
+    --color-ink: #e7e9eb;
+    --color-muted: #b8bec4;
+    --color-faint: #a3aab2;
+    --color-accent: #91ceb4;
+    --color-accent-soft: #233e35;
+    --color-notice-bg: #392f20;
+    --color-notice-line: #68512b;
+    --color-notice-ink: #efc47a;
+    --color-danger: #ffa69e;
+    --color-success: #91d5a7;
+    --color-success-soft: #1e392d;
+    --color-danger-soft: #402728;
+    --color-danger-badge: #522d2e;
+    --color-primary: #dee5e2;
+    --color-primary-hover: #f1f4f2;
+    --color-on-primary: #14211c;
+    --color-on-accent: #10271f;
+    --color-placeholder: #9ea6ae;
+    --color-focus: #9fdcbf;
+    --color-scroll: #626a71;
+    --color-overlay: #05090cb0;
+    --color-skeleton: #303539;
+    --color-info: #99c7ee;
+    --color-reading: #191c1e;
+    --color-companion: #202427;
+    --color-study-ground: #111315;
+    --color-study-wash: #2a2f33;
+    --color-study-rule: #373d40;
+    --color-study-ink: #e5e5df;
+    --color-study-secondary: #b0b8b7;
+    --color-glass: #202427f2;
+    --color-song-recent: #ee6862;
+    --color-song-previous: #ffaaa0;
+    --color-song-middle: #e4bc61;
+    --color-song-older: #79ca99;
+    --color-song-none: #9ca4ab;
+    --shadow-float: 0 10px 30px #0004;
+  }
+}
+
+@layer components {
+  .appearance-trigger {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 44px;
+    border-radius: 10px;
+    color: var(--color-muted);
+  }
+  .appearance-trigger:hover, .appearance:has(:popover-open) .appearance-trigger {
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+  .login-appearance {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+  }
+  .appearance-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    padding: 5px;
+    background: var(--color-elevated);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-float);
+    width: min(218px, 92vw);
+    transform-origin: top right;
+  }
+  .appearance-menu button {
+    display:flex;
+    align-items:center;
+    width:100%;
+    padding:0 12px;
+    gap:10px;
+    min-height:44px;
+    border-radius:9px;
+    font-size:14px;
+    font-weight:500;
+  }
+  .appearance-menu button:hover {background:var(--color-raised)}
+  .appearance-menu button[aria-checked=true] {background:var(--color-accent-soft);color:var(--color-accent)}
+  .appearance-menu button svg:nth-child(2){margin-left:auto}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .appearance-menu {
+    opacity:0;
+    transform:scale(.97) translateY(-3px);
+    transition:opacity 160ms, transform 170ms ease-out, display 170ms allow-discrete, overlay 170ms allow-discrete;
+  }
+  .appearance-menu:popover-open {
+    opacity:1;
+    transform:none;
+    animation:none;
+    @starting-style {opacity:0;transform:scale(.97) translateY(-3px)}
+  }
+  .changing-theme :is(body,header,main,aside,.bg-surface,.bg-ground,.bg-raised,.study-board,.study-panel,.study-page,.ink-bar,dialog):not(.workspace-loading) {
+    transition:background-color 180ms ease-out,border-color 180ms ease-out,color 160ms ease-out;
+  }
+}
