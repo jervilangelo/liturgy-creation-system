@@ -11,7 +11,7 @@ export default function StudyExport({study,passage,close}:{study:Study;passage?:
   const [confirmed,setConfirmed]=useState(false)
   const [layout,setLayout]=useState<Layout | undefined>(()=>passage && study.layout?.signature===fingerprint(passage.text)?study.layout:undefined)
   const [failed,setFailed]=useState(false)
-  const reason=!passage?'Scripture is unavailable.':study.marks.length && study.layout?.signature!==fingerprint(passage.text)
+  const reason=passage?.edition && passage.edition!=='ESV'?'Export permission unavailable for this edition.':!passage?'Scripture is unavailable.':study.marks.length && study.layout?.signature!==fingerprint(passage.text)
     ? 'The passage has changed. Marks cannot be safely aligned.' : quotationLimit(passage,study.notes)
   const combined=mode==='combined' && !reason && confirmed
   useEffect(()=>{

@@ -15,6 +15,9 @@ export const ESV_COPYRIGHT =
   'than one half of any book of the ESV Bible.'
 
 export interface Passage {
+  edition?: import('./editions.js').Edition
+  copyright?: string
+  fumsToken?: string
   /** The ESV's own normalized reference, e.g. "Hebrews 7". */
   canonical: string
   /** Text exactly as returned by the ESV API, with [n] verse markers and the "(ESV)" mark. */

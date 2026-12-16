@@ -1,7 +1,11 @@
 import type { Layout, Mark } from '../utils/studyLayout'
 import { useSyncExternalStore } from 'react'
 
+import { referenceKey, type Edition } from '../../shared/editions'
+
+type Layer={marks:Mark[];layout?:Layout}
 export interface Study {
+  layers?:Partial<Record<Edition,Layer>>
   id: string
   title: string
   reference: string
@@ -69,9 +73,17 @@ function change(items: Study[], current: string, id?: string) {
   if (db) timer = window.setTimeout(flush, 300)
 }
 
-export function editStudy(id: string, patch: Partial<Pick<Study,'notes'|'title'|'size'|'width'|'marks'|'layout'>>) {
+export function editStudy(id: string, patch: Partial<Pick<Study,'notes'|'title'|'size'|'width'|'marks'|'layout'|'layers'>>) {
   const item = library.items.find((s) => s.id === id)
   if (item) change([{ ...item, ...patch, updated: Date.now() }, ...library.items.filter((s) => s !== item)], library.current, id)
+}
+export function layerFor(study:Study,edition:Edition):Layer {
+  return edition==='ESV'?study:study.layers?.[edition]??{marks:[]}
+}
+export function saveLayer(id:string,edition:Edition,layer:Layer){
+  if(edition==='ESV')return editStudy(id,layer)
+  const item=library.items.find(s=>s.id===id)
+  if(item)editStudy(id,{layers:{...item.layers,[edition]:layer}})
 }
 export function createStudy(reference: string, source?: Study) {
   const now = Date.now()
@@ -86,8 +98,8 @@ export function createStudy(reference: string, source?: Study) {
 }
 export function visitReference(reference:string) {
   const current = library.items.find(s=>s.id===library.current)
-  if (current?.reference === reference) return
-  const existing = library.items.find(s=>s.reference===reference)
+  if (current && referenceKey(current.reference) === referenceKey(reference)) return
+  const existing = library.items.find(s=>referenceKey(s.reference)===referenceKey(reference))
   if (existing) openStudy(existing.id)
   else createStudy(reference)
 }

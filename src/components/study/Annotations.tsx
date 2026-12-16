@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Eraser, Highlighter, MousePointer2, Pen, Redo2, Trash2, Type, Underline, Undo2 } from 'lucide-react'
-import { editStudy } from '../../services/studies'
+import type { Edition } from '../../../shared/editions'
+import { saveLayer } from '../../services/studies'
 import { fingerprint, makeLayout, type Layout, type Mark } from '../../utils/studyLayout'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { StudySheet } from './StudySheet'
@@ -14,6 +15,7 @@ const ink = { Black:'#181818', Red:'#b42318', Blue:'#154eb3', Green:'#137448', P
 const light = { Yellow:'#ffd000', Pink:'#fb679a', Green:'#44d981', Blue:'#48baff' }
 
 interface Props {
+  edition:Edition
   id:string
   width:number
   size:number
@@ -23,7 +25,7 @@ interface Props {
   exit:()=>void
 }
 
-export default function Annotations({id,width,size,text,layout,marks,exit}:Props) {
+export default function Annotations({edition,id,width,size,text,layout,marks,exit}:Props) {
   const container=useRef<HTMLDivElement>(null)
   const [sheet,setSheet]=useState(layout)
   const [failed,setFailed]=useState(false)
@@ -46,7 +48,7 @@ export default function Annotations({id,width,size,text,layout,marks,exit}:Props
   },[layout,size,width,text])
   useEffect(()=>()=>{if(active.current)cancelAnimationFrame(active.current.frame)},[])
 
-  const save=(next:Mark[])=>editStudy(id,{marks:next,layout:sheet})
+  const save=(next:Mark[])=>saveLayer(id,edition,{marks:next,layout:sheet})
   const commit=(next:Mark[])=>{
     setPast([...past.slice(-49),marks])
     setFuture([])

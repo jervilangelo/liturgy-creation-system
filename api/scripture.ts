@@ -2,6 +2,9 @@ import { authorize, json } from '../server/auth.js'
 import { rateLimit } from '../server/rateLimit.js'
 import { cleanReference, countVerses, ESV_VERSE_LIMIT, VerseBoundedCache, type Passage } from '../shared/scripture.js'
 
+import { isEdition } from '../shared/editions.js'
+import { restPassage } from '../server/restBible.js'
+
 const ESV = 'https://api.esv.org/v3/passage/text/'
 
 // Text options: verse numbers, headings and paragraph/poetry layout as the ESV prints them;
@@ -44,6 +47,9 @@ export async function GET(request: Request): Promise<Response> {
   const q = cleanReference(raw)
   if (!q) return json({ error: 'Enter a Scripture reference such as “John 1:1-18”.' }, 400)
 
+  const edition=new URL(request.url).searchParams.get('edition')??'ESV'
+  if(!isEdition(edition))return json({error:'Unknown Bible edition.'},400)
+  if(edition!=='ESV')return restPassage(q,edition)
   const key = process.env.ESV_API_KEY
   if (!key) return json({ error: 'The Bible passage viewer is not set up yet (the ESV API key is missing).' }, 503)
 

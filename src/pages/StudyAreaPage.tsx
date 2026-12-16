@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties }
 import { BookOpen, Download, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
-import { createStudy, editStudy, deleteStudy, flush, visitReference, loadStudies, openStudy, useStudies, type Study } from '../services/studies'
+import { editions, referenceKey, type Edition } from '../../shared/editions'
+import { preference, remember, reportView } from '../services/edition'
+import { layerFor, createStudy, editStudy, deleteStudy, flush, visitReference, loadStudies, openStudy, useStudies, type Study } from '../services/studies'
 import { Header } from '../components/Header'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { LoadingScreen } from '../components/LoadingScreen'
@@ -20,16 +22,23 @@ const stamp = (ms:number) => new Date(ms).toLocaleDateString('en-PH',{month:'sho
 
 const Reading = memo(function Reading({passage,id,size,width,layout,marks}:{passage:Passage} & Pick<Study,'id'|'size'|'width'|'layout'|'marks'>) {
   const [drawing,setDrawing] = useState(!!marks.length)
-  return <article className="mx-auto mt-5" style={{ maxWidth:width,'--passage-size':size+'px' } as CSSProperties}>
-    <h1 className="mb-4 text-xl font-semibold tracking-tight">{passage.canonical} <span className="text-sm text-muted">ESV</span></h1>
-    {passage.limited && <p role="alert" className="mb-4 text-sm text-notice-ink">The ESV service may have shortened this selection. Try a smaller range.</p>}
+  const edition=passage.edition??'ESV'
+  useEffect(()=>{
+    const token=passage.fumsToken
+    if(!token)return
+    const frame=requestAnimationFrame(()=>reportView(token))
+    return ()=>cancelAnimationFrame(frame)
+  },[passage])
+  return <article onCopy={e=>{if(edition!=='ESV')e.preventDefault()}} className="mx-auto mt-5" style={{ maxWidth:width,'--passage-size':size+'px' } as CSSProperties}>
+    <h1 className="mb-4 text-xl font-semibold tracking-tight">{passage.canonical} <span className="text-sm text-muted">{edition}</span></h1>
+    {passage.limited && <p role="alert" className="mb-4 text-sm text-notice-ink">The provider may have shortened this selection. Try a smaller range.</p>}
     {drawing ? <Suspense fallback={<p>Loading annotation tools…</p>}>
-      <Annotations text={passage.text} id={id} width={width} size={size} layout={layout} marks={marks} exit={()=>setDrawing(false)}/>
+      <Annotations edition={edition} text={passage.text} id={id} width={width} size={size} layout={layout} marks={marks} exit={()=>setDrawing(false)}/>
     </Suspense> : <>
       <button className="study-btn mb-3" onClick={()=>setDrawing(true)}>{marks.length?'Show annotations':'Annotate passage'}</button>
       <PassageText text={passage.text} canonical={passage.canonical}/>
     </>}
-    <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-muted">{ESV_COPYRIGHT} <a className="underline" target="_blank" rel="noopener noreferrer" href="https://www.esv.org/">ESV.org</a></p>
+    <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-muted">{edition!=='ESV'?<>{passage.copyright} · <a href="https://www.api.bible/">API.Bible</a></>:<>{ESV_COPYRIGHT} <a className="underline" target="_blank" rel="noopener noreferrer" href="https://www.esv.org/">ESV.org</a></>}</p>
   </article>
 })
 
@@ -42,7 +51,7 @@ function Library({items,choose,remove}:{items:Study[];choose:(s:Study)=>void;rem
     <ul className="divide-y divide-rule">{matches.map(s=><li key={s.id} className="py-3">
       <button className="w-full text-left leading-6 wrap-anywhere hover:text-accent" onClick={()=>choose(s)}>
         <strong className="block font-semibold">{s.title || 'Untitled study'}</strong>
-        {s.reference} · {s.notes ? 'Notes' : 'No notes'} · {s.marks.length ? 'Annotated' : 'No marks'}
+        {s.reference} · {s.notes ? 'Notes' : 'No notes'} · {s.marks.length || Object.values(s.layers??{}).some(l=>l.marks.length) ? 'Annotated' : 'No marks'}
         <span className="block text-xs leading-5 text-muted">Created {stamp(s.created)} · Updated {stamp(s.updated)}</span>
       </button>
       <div className="flex flex-wrap">
@@ -57,6 +66,7 @@ function Library({items,choose,remove}:{items:Study[];choose:(s:Study)=>void;rem
 function Workspace() {
   const { items,current,status } = useStudies()
   const active = items.find(s=>s.id===current)
+  const [edition,setEdition]=useState<Edition>(preference)
   const [ref,setRef] = useState(()=>new URLSearchParams(location.search).get('passage') || active?.reference || 'John 1')
   const [passage,setPassage] = useState<Passage>()
   const [error,setError] = useState('')
@@ -77,7 +87,7 @@ function Workspace() {
 
   useEffect(() => {
     let live = true
-    fetchPassage(ref).then(p=>{
+    fetchPassage(ref,edition).then(p=>{
       if (!live) return
       setPassage(p)
       visitReference(p.canonical)
@@ -85,7 +95,7 @@ function Workspace() {
     }).catch((e:Error)=>{if(live)setError(e.message || 'Could not open this passage.')})
     return ()=>{live=false}
     // Look up only on navigation, never when the local document changes.
-  },[ref,attempt])
+  },[ref,attempt,edition])
   useEffect(()=>()=>flush(),[])
 
   const choose = (s:Study) => {
@@ -93,7 +103,9 @@ function Workspace() {
     go(s.reference)
     setTab(matchMedia('(min-width: 1024px)').matches?'Personal Notes':'Reader')
   }
-  const study = active?.reference === (passage?.canonical ?? ref) ? active : undefined
+  const layer=active && layerFor(active,edition)
+  const study = active && layer && referenceKey(active.reference) === referenceKey(passage?.canonical ?? ref)
+    ? {...active,marks:layer.marks,layout:layer.layout} : undefined
   const sidebar = !focus && tab !== 'Reader'
   const reference = passage?.canonical ?? ref
   if(exporting && study)return <Suspense fallback={<p role="status">Opening preview…</p>}>
@@ -122,7 +134,15 @@ function Workspace() {
     </nav>}
     <div className={'grid grid-cols-1 items-start gap-4 '+(sidebar?'lg:grid-cols-[minmax(0,1fr)_var(--side)]':'')} style={{'--side':side+'px'} as CSSProperties}>
       <div ref={reader} className={'study-card '+(sidebar?'max-lg:hidden':'')}>
-        <Navigation key={reference} reference={reference} go={go}/>
+        <Navigation key={reference} reference={reference} go={go}>
+          <div className="relative rounded-md focus-within:ring-2">
+            <span aria-hidden className="study-btn text-accent">{edition}<ChevronDown size={14}/></span>
+            <select aria-label="Bible translation" className="absolute inset-0 w-full cursor-pointer opacity-0" value={edition}
+              onChange={e=>{const next=e.target.value as Edition;remember(next);setEdition(next);go(reference)}}>
+              {Object.entries(editions).map(([key,item])=><option key={key} value={key}>{key} — {item.name}</option>)}
+            </select>
+          </div>
+        </Navigation>
         {error ? <p role="alert" className="my-8 text-danger">{error} <button className="study-btn" onClick={()=>go(ref)}>Retry</button></p>
           : !passage ? <p role="status" className="py-12 text-center text-muted">Opening passage…</p> :
           !study ? <p className="my-6">Create a new study to continue.</p> :
@@ -136,7 +156,7 @@ function Workspace() {
                 {sidebar && <label className="max-lg:hidden">Panel width <input type="range" min="330" max="460" value={side} onChange={e=>setSide(+e.target.value)}/></label>}
               </div>
             </details>
-            <Reading key={study.id} passage={passage} id={study.id} size={study.size} width={study.width} layout={study.layout} marks={study.marks}/>
+            <Reading key={study.id+edition} passage={passage} id={study.id} size={study.size} width={study.width} layout={study.layout} marks={study.marks}/>
           </>}
       </div>
       {sidebar && <aside className="study-card text-sm lg:sticky lg:top-3 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">

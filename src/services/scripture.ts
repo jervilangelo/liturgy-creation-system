@@ -1,4 +1,5 @@
 import { cleanReference, VerseBoundedCache, type Passage } from '../../shared/scripture'
+import type { Edition } from '../../shared/editions'
 import { supabase } from '../lib/supabase'
 import { getAccessToken } from './auth'
 
@@ -12,10 +13,10 @@ const cache = new VerseBoundedCache()
 const inFlight = new Map<string, Promise<Passage>>()
 
 /** Fetches a passage once per reference; repeated opens of the same reference reuse it. */
-export function fetchPassage(reference: string): Promise<Passage> {
+export function fetchPassage(reference: string, edition: Edition = "ESV"): Promise<Passage> {
   const q = cleanReference(reference)
   if (!q) return Promise.reject(new Error('Enter a Scripture reference such as “John 1:1-18”.'))
-  const key = q.toLowerCase()
+  const key = edition+':'+q.toLowerCase()
   const cached = cache.get(key)
   if (cached) return Promise.resolve(cached)
   const pending = inFlight.get(key)
@@ -25,7 +26,7 @@ export function fetchPassage(reference: string): Promise<Passage> {
     const token = await getAccessToken()
     let res: Response
     try {
-      res = await fetch(`${ENDPOINT}?${new URLSearchParams({ q })}`, {
+      res = await fetch(`${ENDPOINT}?${new URLSearchParams(edition==='ESV'?{q}:{q,edition})}`, {
         headers: token ? { authorization: `Bearer ${token}` } : {},
       })
     } catch {
@@ -34,7 +35,7 @@ export function fetchPassage(reference: string): Promise<Passage> {
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(body.error ?? `Could not load the passage (${res.status}).`)
     const passage = body as Passage
-    cache.set(key, passage)
+    if(edition==='ESV')cache.set(key, passage)
     return passage
   })().finally(() => inFlight.delete(key))
 
