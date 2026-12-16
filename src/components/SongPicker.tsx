@@ -4,7 +4,7 @@ import type { SongLibrary } from '../hooks/useSongLibrary'
 import { initialFilters, matchingSongs, sorts, usageLabels, type PickerSong, type Usage } from '../utils/songPicker'
 
 const dots: Record<Usage, string> = {
-  red: 'bg-red-700', pink: 'bg-pink-400', yellow: 'bg-yellow-500', green: 'bg-green-700',
+  red: 'bg-red-700', softRed: 'bg-red-400', yellow: 'bg-yellow-500', green: 'bg-green-700',
   gray: 'bg-neutral-400', future: 'bg-red-700', invalid: 'bg-neutral-400',
 }
 const control = 'h-11 min-w-0 rounded-md border border-control bg-surface px-2 text-sm hover:border-faint sm:h-10'
@@ -62,7 +62,7 @@ const SongRow = memo(function SongRow({ song, selected, choose }: {
 })
 
 const shortUsage: Record<string, string> = {
-  red: 'Within 2 months', pink: 'Over 2–4 months', yellow: 'Over 4–5 months',
+  red: 'Within 2 months', softRed: 'Over 2–4 months', yellow: 'Over 4–5 months',
   green: 'Over 5 months', gray: 'No usage',
 }
 const shortSort: Record<string, string> = {

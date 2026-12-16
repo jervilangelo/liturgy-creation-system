@@ -6,8 +6,8 @@ import { classifyUsage, initialFilters, matchingSongs, monthsBefore, prepareSong
 describe('Manila Last Sung dates', () => {
   const today = '2026-12-16'
   it.each([
-    ['2026-12-16', 'red'], ['2026-10-16', 'red'], ['2026-10-15', 'pink'],
-    ['2026-08-16', 'pink'], ['2026-08-15', 'yellow'], ['2026-07-16', 'yellow'],
+    ['2026-12-16', 'red'], ['2026-10-16', 'red'], ['2026-10-15', 'softRed'],
+    ['2026-08-16', 'softRed'], ['2026-08-15', 'yellow'], ['2026-07-16', 'yellow'],
     ['2026-07-15', 'green'], [null, 'gray'], ['', 'gray'], ['2026-12-17', 'future'],
     ['2025-02-29', 'invalid'], ['bad', 'invalid'],
   ])('classifies %s as %s', (date, expected) => {
@@ -18,7 +18,7 @@ describe('Manila Last Sung dates', () => {
     expect(monthsBefore('2024-07-31', 5)).toBe('2024-02-29')
     expect(monthsBefore('2025-07-31', 5)).toBe('2025-02-28')
     expect(monthsBefore('2026-01-31', 2)).toBe('2025-11-30')
-    expect(classifyUsage('2024-02-29', '2024-06-30')).toBe('pink')
+    expect(classifyUsage('2024-02-29', '2024-06-30')).toBe('softRed')
     expect(classifyUsage('2024-02-28', '2024-06-30')).toBe('yellow')
   })
 

@@ -3,7 +3,7 @@ import { daysInMonth, parseIsoDate, todayIn, toIsoDate } from './dateUtils'
 
 export const usageLabels = {
   red: 'Within 2 Months',
-  pink: 'Over 2 to 4 Months',
+  softRed: 'Over 2 to 4 Months',
   yellow: 'Over 4 to 5 Months',
   green: 'Over 5 Months',
   gray: 'No Recorded Usage',
@@ -24,7 +24,7 @@ export function classifyUsage(date: string | null, today = todayIn()): Usage {
   if (!parseIsoDate(date)) return 'invalid'
   if (date > today) return 'future'
   if (date >= monthsBefore(today, 2)) return 'red'
-  if (date >= monthsBefore(today, 4)) return 'pink'
+  if (date >= monthsBefore(today, 4)) return 'softRed'
   return date >= monthsBefore(today, 5) ? 'yellow' : 'green'
 }
 

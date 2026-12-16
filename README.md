@@ -18,7 +18,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Takes songs from the live SongList.** Every song field is a searchable dropdown: seven per service, plus two CPP songs on second Sundays.
   - Search titles and combine **Last Sung** with one or more themes. Songs matching any selected theme appear. **Uncategorized** finds blank theme cells. **Clear filters** resets the picker. Filters stay on this device and reset when you close it.
   - Sort by title in either direction, alphabetized themes, oldest or most recent date, or **Never Sung** to put blank dates first. The **No Recorded Usage** filter shows only those blanks.
-  - The **Usage key** explains the dots. Red includes the two-month boundary, pink includes four months, yellow includes five months, and green covers older dates. Gray indicates no date. The app uses calendar months and Manila midnight. Future and invalid dates display warnings.
+  - The **Usage key** explains the dots. Red includes the two-month boundary, soft red includes four months, yellow includes five months, and green covers older dates. Gray indicates no date. The app uses calendar months and Manila midnight. Future and invalid dates display warnings.
   - **Listen**, **Lyrics**, **Chords** and other title references open existing links in a new tab. Only recognized YouTube video URLs get a Listen action. The picker never generates video URLs. Links, dates and themes stay out of copied text and posters.
   - Use the arrow keys to move from search through the results, Enter to select and Escape to close. Tab reaches the filters and links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
