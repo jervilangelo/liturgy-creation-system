@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
-import { BookOpen, Download, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
+import { LibraryBig, BookOpen, Download, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
 import { editions, referenceKey, type Edition } from '../../shared/editions'
@@ -14,10 +14,12 @@ import { Navigation } from '../components/study/Navigation'
 import { PreviousMinutes } from '../components/study/PreviousMinutes'
 import '../components/study/study.css'
 
+import type { Panel } from '../components/study/Commentary'
+const CommentaryPanel=lazy(()=>import('../components/study/Commentary'))
 const StudyExport = lazy(()=>import('../components/study/StudyExport'))
 const Annotations = lazy(()=>import('../components/study/Annotations'))
 const tabs = ['Reader','Personal Notes','Previous MOM','My Studies'] as const
-type Tab = typeof tabs[number]
+type Tab = typeof tabs[number] | 'Commentary'
 const stamp = (ms:number) => new Date(ms).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})
 
 const Reading = memo(function Reading({passage,id,size,width,layout,marks}:{passage:Passage} & Pick<Study,'id'|'size'|'width'|'layout'|'marks'>) {
@@ -73,10 +75,11 @@ function Workspace() {
   const [attempt,retry] = useState(0)
   const [tab,setTab] = useState<Tab>(()=>matchMedia('(min-width: 1024px)').matches?'Personal Notes':'Reader')
   const [exporting,setExporting]=useState(false)
+  const [panel,setPanel]=useState<Panel>({source:'henry',size:17})
   const [focus,setFocus] = useState(false)
   const [confirm,setConfirm] = useState<{study:Study;notes:boolean}>()
   const reader = useRef<HTMLDivElement>(null)
-  const [side,setSide] = useState(360)
+  const [side,setSide] = useState(390)
   const go = (next:string) => {
     setError('')
     setPassage(undefined)
@@ -117,7 +120,8 @@ function Workspace() {
         <BookOpen aria-hidden="true" className="size-5 shrink-0 text-accent"/>
         <span className="font-semibold wrap-anywhere">{study?.title || reference}</span>
       </div>
-      <span role="status" className="text-xs text-muted">{status==='Saved'?'Saved locally':status}</span>
+      <span role="status" className="text-xs text-muted max-sm:order-last max-sm:basis-full">{status==='Saved'?'Saved locally':status}</span>
+      {!focus && <button aria-label="Commentary" title="Commentary" className="study-btn" aria-pressed={tab==='Commentary'} onClick={()=>setTab(tab==='Commentary'?'Reader':'Commentary')}><LibraryBig size={17}/><span className="hidden sm:inline">Commentary</span></button>}
       <button className="study-btn" onClick={()=>setFocus(!focus)}>{focus?<Minimize2 size={16}/>:<Maximize2 size={16}/>}{focus?'Exit focus':'Focus'}</button>
       {!focus && <>
         <button aria-label="Export PDF" title="Export PDF" className="study-btn" disabled={!study} onClick={()=>setExporting(true)}><Download size={16}/><span className="hidden sm:inline">Export PDF</span></button>
@@ -153,7 +157,7 @@ function Workspace() {
                 {study.layout && <p className="basis-full text-muted">Annotated pages keep their original line breaks. Switch to Reader for adjustable text.</p>}
                 <label>Text size {study.size}px <input type="range" min="16" max="28" value={study.size} onChange={e=>editStudy(study.id,{size:+e.target.value})}/></label>
                 <label>Reading width <input type="range" min="440" max="900" value={study.width} onChange={e=>editStudy(study.id,{width:+e.target.value})}/></label>
-                {sidebar && <label className="max-lg:hidden">Panel width <input type="range" min="330" max="460" value={side} onChange={e=>setSide(+e.target.value)}/></label>}
+                {sidebar && <label className="max-lg:hidden">Panel width <input type="range" min="330" max="540" value={side} onChange={e=>setSide(+e.target.value)}/></label>}
               </div>
             </details>
             <Reading key={study.id+edition} passage={passage} id={study.id} size={study.size} width={study.width} layout={study.layout} marks={study.marks}/>
@@ -163,6 +167,9 @@ function Workspace() {
         <div className="mb-4 flex flex-wrap gap-1 border-b border-rule pb-2 max-lg:hidden">
           {tabs.slice(1).map((name,i)=><button key={name} aria-pressed={tab===name} className="study-btn" onClick={()=>setTab(name)}>{['Notes','Previous MOM','My Studies'][i]}</button>)}
         </div>
+        {tab==='Commentary' && <Suspense fallback={<p>Opening commentary…</p>}>
+          <CommentaryPanel panel={panel} reference={reference} change={setPanel} close={()=>{setPanel({...panel,independent:undefined});setTab('Reader')}}/>
+        </Suspense>}
         {tab==='Personal Notes' && (study ? <>
           <label className="font-medium">Study title<input className="study-input mt-1 w-full" value={study.title} onChange={e=>editStudy(study.id,{title:e.target.value})}/></label>
           <div className="mt-4 flex items-center justify-between">
@@ -175,7 +182,7 @@ function Workspace() {
         </> : <p>Open a passage or a saved study to write notes.</p>)}
         {tab==='My Studies' && <Library items={items} choose={choose} remove={s=>setConfirm({study:s,notes:false})}/>}
         {tab==='Previous MOM' && <PreviousMinutes/>}
-        {tab!=='Previous MOM' && <p className="mt-3 text-xs leading-5 text-muted">Local to this browser profile. Anyone using this profile can see these studies. Clearing browser data can permanently erase them.</p>}
+        {tab!=='Previous MOM' && tab!=='Commentary' && <p className="mt-3 text-xs leading-5 text-muted">Local to this browser profile. Anyone using this profile can see these studies. Clearing browser data can permanently erase them.</p>}
       </aside>}
     </div>
     <ConfirmDialog open={!!confirm} title={confirm?.notes?'Clear notes?':'Delete this study?'}
