@@ -6,7 +6,11 @@
 
 export interface Song {
   title: string
-  /** Last Sung as an ISO date (YYYY-MM-DD), or null when blank. */
+  themes?: string[]
+  titleUrls?: string[]
+  extraLyrics?: string[]
+  extraChords?: string[]
+  /** ISO date, null when blank, or unrecognized sheet text for a visible warning. */
   lastSung: string | null
   /** Direct link when known; null when the cell is empty or says "NONE" / "-". */
   lyricsUrl: string | null
@@ -22,6 +26,7 @@ export const COLUMNS = {
   lyrics: 'Lyrics Link',
   lastSung: 'Last Sung',
   chords: 'Chords Link',
+  theme: 'THEME',
 } as const
 
 export const COMMUNION_SONG = 'Behold The Lamb'
@@ -47,7 +52,44 @@ export function isEmptyLinkText(text: string | null | undefined): boolean {
 }
 
 export function isHttpUrl(text: string | null | undefined): text is string {
-  return !!text && /^https?:\/\/\S+$/i.test(text.trim())
+  if (!text || !/^https?:\/\/[^\s\\]+$/i.test(text.trim())) return false
+  try {
+    const url = new URL(text)
+    return !!url.hostname && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+export function isYouTubeVideo(href: string): boolean {
+  if (!isHttpUrl(href)) return false
+  const { hostname, pathname, searchParams } = new URL(href)
+  const id = /^[\w-]{11}$/
+  if (hostname === 'youtu.be') return id.test(pathname.slice(1))
+  if (!/^(?:www\.|m\.|music\.)?youtube\.com$/.test(hostname)) return false
+  if (pathname === '/watch') return id.test(searchParams.get('v') ?? '')
+  return /^\/(?:shorts|live|embed)\/[\w-]{11}\/?$/.test(pathname)
+}
+
+export function parseThemes(text?: string | null): string[] {
+  const labels = (text ?? '').split(',').map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  return [...new Set(labels.map(displaySongTitle))].sort((a, b) => a.localeCompare(b, 'en'))
+}
+
+/** Keep invalid values distinguishable from never-sung songs. */
+export function sheetDate(value: unknown): string | null {
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  if (typeof value === 'number' || /^\d{5}(?:\.\d+)?$/.test(raw)) {
+    const serial = Number(value)
+    return serial >= 0 && serial < 2958466 ? serialToIso(serial) : raw
+  }
+  const gviz = /^Date\((\d{4}),(\d+),(\d+)(?:,\d+)*\)$/.exec(raw)
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (gviz) return [gviz[1], pad(+gviz[2] + 1), pad(+gviz[3])].join('-')
+  if (us) return [us[3], pad(+us[1]), pad(+us[2])].join('-')
+  return raw
 }
 
 /* Google Sheets stores dates as serial days since 1899-12-30. */

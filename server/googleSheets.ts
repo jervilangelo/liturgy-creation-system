@@ -1,5 +1,5 @@
 import { createSign } from 'node:crypto'
-import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, serialToIso, type SheetSongRow, type Song } from '../shared/songs.js'
+import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, parseThemes, sheetDate, type SheetSongRow, type Song } from '../shared/songs.js'
 
 /**
  * Minimal Google Sheets API v4 client (no SDK dependency). Credentials never reach the browser.
@@ -186,36 +186,60 @@ export async function readSongRows(config: SheetsConfig): Promise<{ rows: SheetS
   return { rows, layout }
 }
 
-/** Songs with their real Lyrics / Chords hyperlinks (readable only through the API). */
-export async function readSongs(config: SheetsConfig): Promise<Song[]> {
-  const fields = 'sheets(data(rowData(values(formattedValue,hyperlink,effectiveValue))))'
-  const data = await sheetsFetch<{
-    sheets?: { data?: { rowData?: { values?: { formattedValue?: string; hyperlink?: string; effectiveValue?: { numberValue?: number } }[] }[] }[] }[]
-  }>(config, `?ranges=${encodeURIComponent(quoteSheet(await songTab(config)))}&includeGridData=true&fields=${encodeURIComponent(fields)}`)
-  const rowData = data.sheets?.[0]?.data?.[0]?.rowData ?? []
-  const layout = findLayout(rowData.map((r) => (r.values ?? []).map((c) => c.formattedValue ?? null)))
-  const link = (cell?: { formattedValue?: string; hyperlink?: string }) => {
-    if (cell?.hyperlink && isHttpUrl(cell.hyperlink)) return cell.hyperlink
-    return isHttpUrl(cell?.formattedValue) ? cell!.formattedValue!.trim() : null
-  }
+interface SongCell {
+  formattedValue?: string
+  hyperlink?: string
+  effectiveValue?: { numberValue?: number }
+  userEnteredValue?: { formulaValue?: string }
+  textFormatRuns?: { format?: { link?: { uri?: string } } }[]
+}
+
+function links(cell?: SongCell): string[] {
+  const literal = /^\s*=\s*HYPERLINK\s*\(\s*"((?:[^"]|"")*)"\s*[,;)]/i.exec(cell?.userEnteredValue?.formulaValue ?? '')
+  const targets = [
+    cell?.hyperlink,
+    literal?.[1].replaceAll('""', '"'),
+    ...(cell?.textFormatRuns ?? []).map((run) => run.format?.link?.uri),
+  ].filter(isHttpUrl)
+  if (!targets.length && isHttpUrl(cell?.formattedValue)) targets.push(cell.formattedValue)
+  return [...new Set(targets.map((url) => url.trim()))]
+}
+
+export function songsFromGrid(rowData: { values?: SongCell[] }[]): Song[] {
+  const headers = rowData.map((r) => (r.values ?? []).map((c) => c.formattedValue ?? ''))
+  const layout = findLayout(headers)
+  const theme = headers[layout.headerRow].findIndex((s) => sameHeader(s, COLUMNS.theme))
   const songs: Song[] = []
   for (const row of rowData.slice(layout.headerRow + 1)) {
     const cells = row.values ?? []
     const title = cells[layout.title]?.formattedValue?.trim()
     if (!title) continue
-    const serial = cells[layout.lastSung]?.effectiveValue?.numberValue
-    const lyrics = layout.lyrics >= 0 ? cells[layout.lyrics] : undefined
-    const chords = layout.chords >= 0 ? cells[layout.chords] : undefined
+    const date = cells[layout.lastSung]
+    const lyrics = cells[layout.lyrics]
+    const chords = cells[layout.chords]
+    const [lyricsUrl = null, ...extraLyrics] = links(lyrics)
+    const [chordsUrl = null, ...extraChords] = links(chords)
     songs.push({
-      title,
-      lastSung: typeof serial === 'number' ? serialToIso(serial) : null,
-      lyricsUrl: link(lyrics),
-      chordsUrl: link(chords),
-      lyricsInSheet: !link(lyrics) && !isEmptyLinkText(lyrics?.formattedValue),
-      chordsInSheet: !link(chords) && !isEmptyLinkText(chords?.formattedValue),
+      title, titleUrls: links(cells[layout.title]),
+      themes: parseThemes(cells[theme]?.formattedValue),
+      lastSung: sheetDate(date?.effectiveValue?.numberValue ?? date?.formattedValue),
+      lyricsUrl, chordsUrl,
+      ...(extraLyrics.length && { extraLyrics }),
+      ...(extraChords.length && { extraChords }),
+      lyricsInSheet: !lyricsUrl && !isEmptyLinkText(lyrics?.formattedValue),
+      chordsInSheet: !chordsUrl && !isEmptyLinkText(chords?.formattedValue),
     })
   }
   return songs
+}
+
+export async function readSongs(config: SheetsConfig): Promise<Song[]> {
+  const fields = 'sheets(data(rowData(values(formattedValue,hyperlink,effectiveValue(numberValue),userEnteredValue(formulaValue),textFormatRuns(format(link(uri)))))))'
+  const range = encodeURIComponent(quoteSheet(await songTab(config)))
+  const data = await sheetsFetch<{
+    sheets?: { data?: { rowData?: { values?: SongCell[] }[] }[] }[]
+  }>(config, '?ranges=' + range + '&fields=' + encodeURIComponent(fields))
+  return songsFromGrid(data.sheets?.[0]?.data?.[0]?.rowData ?? [])
 }
 
 /** Writes serial dates into the Last Sung column only. RAW keeps the cell's own date format. */

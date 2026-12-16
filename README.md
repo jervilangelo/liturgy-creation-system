@@ -16,7 +16,11 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   You can override the template by hand. A note shows which template the date would normally use.
 - **Keeps the liturgy fixed.** Labels, order, capitalization and spacing come from [`src/config/templates.ts`](src/config/templates.ts). Only songs, passages and assignments can be edited. The assignment lists are in [`src/config/assignments.ts`](src/config/assignments.ts).
 - **Takes songs from the live SongList.** Every song field is a searchable dropdown: seven per service, plus two CPP songs on second Sundays.
-  - Each song shows its Last Sung date. Once chosen, it shows its Lyrics and Chords links.
+  - Search titles and combine **Last Sung** with one or more themes. Songs matching any selected theme appear. **Uncategorized** finds blank theme cells. **Clear filters** resets the picker. Filters stay on this device and reset when you close it.
+  - Sort by title in either direction, alphabetized themes, oldest or most recent date, or **Never Sung** to put blank dates first. The **No Recorded Usage** filter shows only those blanks.
+  - The **Usage key** explains the dots. Red includes the two-month boundary, pink includes four months, yellow includes five months, and green covers older dates. Gray indicates no date. The app uses calendar months and Manila midnight. Future and invalid dates display warnings.
+  - **Listen**, **Lyrics**, **Chords** and other title references open existing links in a new tab. Only recognized YouTube video URLs get a Listen action. The picker never generates video URLs. Links, dates and themes stay out of copied text and posters.
+  - Use the arrow keys to move from search through the results, Enter to select and Escape to close. Tab reaches the filters and links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
 - **Makes the Order of Worship poster.** The preview panel has two tabs, **Text Preview** and **Poster Preview**. The poster follows the church's Canva design: background, gold Lora heading, divider, right-aligned date, songs as bullets, assignments, and the logo at the bottom right. It updates as you type, and **Download Poster** saves a 3000 × 3000 PNG named `ECCM-Order-of-Worship-YYYY-MM-DD.png`. See [Poster](#poster).
 - **Archives the weekly service review** (Service Review module): the reviewed Sunday's finalized liturgy next to plain-text meeting minutes, with History, Copy MOM and Print. See [Service Review](#service-review).
@@ -238,8 +242,9 @@ npm run account:provision
 
 ## Google Sheets requirements
 
-- The sheet must keep a table (or tab) named **SongList** with these headers: `TITLE OF SONGS`, `Last Sung`, `Lyrics Link` and `Chords Link`. Columns are found by header name. The whole tab is read every time, so new rows appear without any code change or redeploy.
+- The sheet must keep a table (or tab) named **SongList** with these headers: `TITLE OF SONGS`, `Last Sung`, `THEME`, `Lyrics Link` and `Chords Link`. Columns are found by header name. The whole tab is read every time, so new rows appear without any code change or redeploy.
 - **The service account must stay shared as Editor:** `liturgy-sheets@eccm-liturgy-planning.iam.gserviceaccount.com`. It was added without changing any other sharing.
+- Separate themes with commas in `THEME`. The app normalizes spacing and capitalization locally. The production API reads displayed values, hyperlinks, literal HYPERLINK formula targets and rich-text links in one grid request. The public visualization fallback can only read visible URL text.
 - **How Last Sung is written:**
   - It's written only after a confirmed, successful save, never on selecting songs, editing, copying, clearing or cancelling.
   - It includes the seven songs, both CPP songs on second Sundays, and "BEHOLD THE LAMB (COMMUNION HYMN)" on first Sundays. Repeated songs count once.
@@ -248,7 +253,7 @@ npm run account:provision
   - A newer date is never replaced by an older one, so retries change nothing.
   - The sheet is read back to verify before success is reported.
   - If a song is removed from a liturgy that already updated Last Sung, its date is **not** reset. The app lists it under "Check Last Sung" so someone can fix it by hand.
-- **When the server re-reads the SongList:** when the app opens, when a dropdown opens (at most every 10 seconds), every 5 minutes, and from the refresh button. If the sheet can't be reached, the last good copy is used and labelled as such.
+- **When the server re-reads the SongList:** when the app opens, when a dropdown opens (at most every 10 seconds), every 5 minutes, and from the refresh button. After verified Last Sung updates, the app refreshes the shared song cache. If the sheet can't be reached, the last good copy is used and labelled as such.
 
 ## Environment variables
 

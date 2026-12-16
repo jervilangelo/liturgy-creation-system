@@ -21,9 +21,9 @@ const rows = [
 describe('parseGviz', () => {
   it('reads every titled row, with dates and link states', () => {
     expect(parseGviz(gviz(rows))).toEqual([
-      { title: 'A MIGHTY FORTRESS IS OUR GOD', lastSung: '2026-07-19', lyricsUrl: null, chordsUrl: null, lyricsInSheet: true, chordsInSheet: true },
-      { title: 'NEW SONG ADDED THIS MONTH', lastSung: null, lyricsUrl: 'https://example.org/lyrics', chordsUrl: null, lyricsInSheet: false, chordsInSheet: false },
-      { title: 'TIS SO SWEET TO TRUST IN JESUS', lastSung: '2026-10-25', lyricsUrl: null, chordsUrl: null, lyricsInSheet: false, chordsInSheet: false },
+      { title: 'A MIGHTY FORTRESS IS OUR GOD', themes: ['Sovereignty'], lastSung: '2026-07-19', lyricsUrl: null, chordsUrl: null, lyricsInSheet: true, chordsInSheet: true },
+      { title: 'NEW SONG ADDED THIS MONTH', themes: [], lastSung: null, lyricsUrl: 'https://example.org/lyrics', chordsUrl: null, lyricsInSheet: false, chordsInSheet: false },
+      { title: 'TIS SO SWEET TO TRUST IN JESUS', themes: [], lastSung: '2026-10-25', lyricsUrl: null, chordsUrl: null, lyricsInSheet: false, chordsInSheet: false },
     ])
   })
 

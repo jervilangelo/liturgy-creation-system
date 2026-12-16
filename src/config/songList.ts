@@ -11,5 +11,3 @@ export const SONGLIST = {
   /** How often the open app re-reads the sheet. */
   refreshIntervalMs: 5 * 60 * 1000,
 }
-
-export const sheetUrl = () => `https://docs.google.com/spreadsheets/d/${SONGLIST.spreadsheetId}/edit`

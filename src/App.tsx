@@ -168,6 +168,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
       }
       const record = buildSavedLiturgy(draft, template, library.songs.map((s) => s.title), base)
       const result = await saved.save(record, base?.version ?? null)
+      if (record.sync.status !== 'synced' && result.sync.syncedAt) library.refresh({ force: true })
       setShowErrors(false)
       showToast(
         result.sync.status === 'synced' ? 'Liturgy saved successfully.' : 'Liturgy saved. Google Sheets synchronization pending.',
@@ -185,6 +186,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
 
   const handleRetrySync = async () => {
     const result = await saved.retrySync()
+    if (result?.sync.syncedAt && result.sync.status !== 'pending') library.refresh({ force: true })
     if (result?.sync.status === 'synced') showToast('Last Sung dates updated in Google Sheets.')
   }
 

@@ -33,7 +33,10 @@
 ## Phase 3.5 — Songs and saving ✅
 
 - Searchable song dropdowns filled from the live Google Sheets SongList, read on open, when a dropdown opens, every 5 minutes, and on demand, with a cached fallback
-- Last Sung date and Lyrics / Chords links shown for the chosen song
+- Searchable multi-theme picker shared across all four templates, with title, theme and usage sorting
+- Manila calendar-month usage indicators, date warnings, relative dates and a collapsible legend
+- Existing YouTube, Lyrics and Chords links available before and after selection
+- Local filters, responsive phone layout and SongList refresh after verified Last Sung updates
 - Save Liturgy: required-field check, confirmation, one record per service date (stored in LocalStorage), created and updated timestamps
 - Last Sung updates: the protected `/api/last-sung` endpoint is written and tested against a mocked Google API; the app shows pending and Retry Sync until it's live
 - Reconciliation notice when a song is removed from an already-synced liturgy

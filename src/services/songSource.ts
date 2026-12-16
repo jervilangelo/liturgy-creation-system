@@ -1,4 +1,4 @@
-import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, type Song } from '../../shared/songs'
+import { COLUMNS, isEmptyLinkText, isHttpUrl, parseThemes, sheetDate, sameHeader, type Song } from '../../shared/songs'
 import { SONGLIST } from '../config/songList'
 import { getAccessToken } from './auth'
 
@@ -11,13 +11,6 @@ interface GvizResponse {
   status: string
   errors?: { detailed_message?: string; message?: string }[]
   table?: { cols: { label: string; type: string }[]; rows: { c: GvizCell[] }[] }
-}
-
-const gvizDate = (v: unknown): string | null => {
-  const m = typeof v === 'string' ? /^Date\((\d+),(\d+),(\d+)/.exec(v) : null
-  if (!m) return null
-  const [y, mo, d] = [Number(m[1]), Number(m[2]) + 1, Number(m[3])]
-  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
 /** Parses a Google Visualization (gviz) response into songs. Columns are found by header label. */
@@ -42,6 +35,7 @@ export function parseGviz(text: string): Song[] {
   const title = col(COLUMNS.title)
   const lastSung = col(COLUMNS.lastSung) >= 0 ? col(COLUMNS.lastSung) : cols.findIndex((c) => c.type === 'date')
   const lyrics = col(COLUMNS.lyrics)
+  const theme = col(COLUMNS.theme)
   const chords = col(COLUMNS.chords)
 
   const songs: Song[] = []
@@ -52,7 +46,8 @@ export function parseGviz(text: string): Song[] {
     const chordsText = chords >= 0 ? cellText(row[chords]) : null
     songs.push({
       title: name,
-      lastSung: lastSung >= 0 ? gvizDate(row[lastSung]?.v) : null,
+      themes: parseThemes(cellText(row[theme]) ?? ''),
+      lastSung: sheetDate(row[lastSung]?.v),
       lyricsUrl: isHttpUrl(lyricsText) ? lyricsText.trim() : null,
       chordsUrl: isHttpUrl(chordsText) ? chordsText.trim() : null,
       // gviz returns a link cell's text ("Lyrics"), not its URL.

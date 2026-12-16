@@ -153,3 +153,27 @@ html:has(.workspace-loading:not(.invisible)) {
 .workspace-loading.invisible svg {
   animation: none;
 }
+
+.song-picker {
+  inset: var(--song-offset, 0) 0 auto;
+  width: 100%;
+  height: var(--song-height, 100dvh);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+@media (width >= 40rem) {
+  .song-picker {
+    inset: var(--song-top, 1rem) auto auto var(--song-left, 1rem);
+    width: min(38rem, 100vw - 2rem);
+    height: min(40rem, var(--song-height, 100dvh) - 2rem);
+  }
+}
+
+.song-compact > div {
+  overflow-y: auto;
+}
+
+.song-compact > div > :last-child {
+  flex: none;
+  overflow: visible;
+}
