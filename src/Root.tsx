@@ -35,7 +35,7 @@ export default function Root() {
         <App onSignOut={onSignOut} module="planning" active={!reviewing} />
       </div>
       {reviewing && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<p role="status" className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">Loading Service Review...</p>}>
           <ServiceReviewPage onSignOut={onSignOut} />
         </Suspense>
       )}

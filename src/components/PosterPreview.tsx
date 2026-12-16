@@ -46,11 +46,10 @@ export default function PosterPreview({ template, date, values }: Props) {
       ctx.setTransform(px / POSTER.size, 0, 0, px / POSTER.size, 0, 0)
       drawPoster(ctx, layout, assets)
     }
-    const frame = requestAnimationFrame(draw)
-    const observer = new ResizeObserver(() => requestAnimationFrame(draw))
+    // ResizeObserver delivers the initial size too. Draw once before paint.
+    const observer = new ResizeObserver(draw)
     observer.observe(canvas)
     return () => {
-      cancelAnimationFrame(frame)
       observer.disconnect()
     }
   }, [layout, assets])

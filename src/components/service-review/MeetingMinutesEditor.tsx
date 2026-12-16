@@ -63,7 +63,7 @@ export function MeetingMinutesEditor({ review, onChange, missing }: Props) {
         <AttendeesInput value={review.attendees} onChange={(attendees) => set({ attendees })} invalid={missing.includes('at least one attendee')} />
       </fieldset>
 
-      <div className="mt-6 flex items-baseline justify-between gap-3">
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-sm font-semibold">Review sections</h3>
         <p className="text-[12px] text-muted">Empty sections are left out of the minutes. Ctrl+Enter adds a point.</p>
       </div>

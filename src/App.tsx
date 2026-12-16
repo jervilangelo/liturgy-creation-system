@@ -184,7 +184,7 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
     <div className="min-h-dvh pb-24 lg:pb-0">
       <Header onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} />
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
+      <main className="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
           <ServiceSettings
             date={draft.date}
@@ -226,12 +226,12 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
           aria-labelledby="preview-heading"
           className={`${mobileView === 'preview' ? '' : 'hidden'} lg:block`}
         >
-          <div className="rounded-lg border border-line bg-surface lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col">
-            <div className="flex items-center justify-between gap-3 border-b border-rule px-4 pt-3 pb-3 sm:px-5">
+          <div className="rounded-lg border border-line bg-surface preview-card">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule px-4 py-3 sm:px-5">
               <h2 id="preview-heading" className="sr-only">
                 Preview
               </h2>
-              <div className="flex rounded-md bg-raised p-1" role="tablist" aria-label="Preview type">
+              <div className="inline-grid shrink-0 grid-flow-col auto-cols-fr rounded-md bg-raised p-1" role="tablist" aria-label="Preview type">
                 {(
                   [
                     ['text', 'Text Preview'],
@@ -247,7 +247,7 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
                     aria-controls={`panel-${tab}`}
                     onClick={() => setPreviewTab(tab)}
                     className={
-                      'h-8 rounded px-2.5 text-[13px] font-medium transition-colors ' +
+                      'h-10 whitespace-nowrap rounded px-2.5 sm:h-9 text-[13px] font-medium transition-colors ' +
                       (previewTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
                     }
                   >
@@ -255,7 +255,7 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
                   </button>
                 ))}
               </div>
-              <span className="hidden truncate text-[13px] text-muted min-[420px]:inline">{template.name}</span>
+              <span className="text-balance text-[13px] leading-5 text-muted">{template.name}</span>
             </div>
             <div
               id={`panel-${previewTab}`}
@@ -266,7 +266,7 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
               {previewTab === 'text' ? (
                 <LiturgyPreview blocks={blocks} />
               ) : (
-                <Suspense fallback={<p className="text-sm text-muted">Preparing the poster…</p>}>
+                <Suspense fallback={<p role="status" className="grid aspect-square place-items-center rounded-md bg-raised text-sm text-muted">Preparing the poster…</p>}>
                   <PosterPreview template={template} date={draft.date} values={draft.values} />
                 </Suspense>
               )}
@@ -307,7 +307,7 @@ export default function App({ onSignOut, module, active = true }: { onSignOut?: 
                   window.scrollTo({ top: 0 })
                 }}
                 className={
-                  'flex h-9 items-center gap-1.5 rounded px-3 text-sm font-medium transition-colors ' +
+                  'flex h-10 items-center gap-1.5 rounded px-3 text-sm font-medium transition-colors ' +
                   (mobileView === view ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
                 }
               >

@@ -145,7 +145,7 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
         )}
 
         {open && (
-          <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+          <div className="popover absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
             <div className="relative border-b border-rule">
               <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" strokeWidth={1.75} />
               <input
@@ -173,7 +173,7 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
               )}
             </div>
 
-            <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
+            <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="max-h-[min(18rem,40dvh)] overflow-y-auto py-1">
               {results.map((song, i) => (
                 <li
                   key={song.title}

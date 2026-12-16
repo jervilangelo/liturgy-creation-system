@@ -42,10 +42,10 @@ export function PresenceIndicator({ collab, onChangeName }: { collab: Collab; on
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="inline-flex h-9 items-center gap-2 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
+        className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md px-1 sm:h-9 sm:gap-2 sm:px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
       >
         <span aria-hidden="true" className={`size-2 rounded-full ${dot[collab.connection]}`} />
-        <span className="font-medium text-ink">{label[collab.connection]}</span>
+        <span className="font-medium text-ink max-[480px]:sr-only">{label[collab.connection]}</span>
         {collab.connection === 'live' && (
           <span className="hidden tabular-nums sm:inline">
             · {count} {count === 1 ? 'editor' : 'editors'} online
@@ -54,8 +54,8 @@ export function PresenceIndicator({ collab, onChangeName }: { collab: Collab; on
         {collab.connection === 'live' && <span className="tabular-nums sm:hidden">· {count}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-md border border-line bg-surface p-2 shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
-          <p className="px-2 pt-1 pb-2 text-[12px] text-muted">Planning this date now</p>
+        <div className="popover absolute right-0 top-full max-h-[70dvh] overflow-y-auto z-30 mt-1 w-64 rounded-md border border-line bg-surface p-2 shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+          <p className="px-2 pt-1 pb-2 text-[12px] text-muted"><span className="min-[481px]:hidden">{label[collab.connection]} &middot; </span>Planning this date now</p>
           <ul className="space-y-0.5">
             {collab.editors.map((e) => (
               <li key={e.session} className="flex items-center gap-2.5 rounded px-2 py-1.5 text-sm">

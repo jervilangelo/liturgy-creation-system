@@ -38,7 +38,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, children, on
       </h2>
       <p className="mt-2 text-sm text-muted">{message}</p>
       {children}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <button type="button" className={secondaryButton} onClick={onCancel} autoFocus>
           Cancel
         </button>

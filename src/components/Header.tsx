@@ -36,7 +36,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
           onClick={() => setOpen((o) => !o)}
           aria-haspopup="menu"
           aria-expanded={open}
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2 transition-colors hover:bg-raised"
+          className="-ml-2 inline-flex h-11 items-center sm:h-9 gap-1.5 whitespace-nowrap rounded-md px-2 transition-colors hover:bg-raised"
         >
           <span>{current.label}</span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted" strokeWidth={2} />
@@ -54,7 +54,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
                 setOpen(false)
                 navigate(m.id)
               }}
-              className="flex h-10 w-full items-center justify-between gap-2 rounded px-3 text-left text-sm hover:bg-raised"
+              className="flex h-11 w-full sm:h-10 items-center justify-between gap-2 rounded px-3 text-left text-sm hover:bg-raised"
             >
               <span className={m.id === module ? 'font-medium' : ''}>{m.label}</span>
               {m.id === module && <Check aria-hidden="true" className="size-4 text-accent" strokeWidth={2} />}
@@ -69,13 +69,13 @@ function ModuleSwitcher({ module }: { module: Module }) {
 export function Header({ onSignOut, status, module }: { onSignOut?: () => void; status?: ReactNode; module?: Module }) {
   return (
     <header className="border-b border-line bg-ground print:hidden">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
         <img
           src={logoSrc}
           alt="Evangelical Covenant Church Manila"
           width={990}
           height={830}
-          className="h-10 w-auto shrink-0"
+          className="h-8 w-auto sm:h-10 shrink-0"
         />
         {module ? (
           <ModuleSwitcher module={module} />
@@ -88,7 +88,7 @@ export function Header({ onSignOut, status, module }: { onSignOut?: () => void; 
             type="button"
             onClick={onSignOut}
             aria-label="Sign out"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
+            className="inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
           >
             <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span className="hidden sm:inline">Sign out</span>

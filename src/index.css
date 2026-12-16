@@ -24,6 +24,33 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    @media (width >= 64rem) {
+      scrollbar-gutter: stable;
+    }
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  @media (width < 64rem) {
+    html:has(nav[aria-label="View"]:not([hidden] *)) {
+      scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+  }
+  button, [role="option"], input, textarea, select {
+    transition: background-color 150ms, border-color 150ms, color 150ms, scale 150ms;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  button > svg {
+    flex-shrink: 0;
+  }
+  dialog {
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
   }
   body {
     @apply bg-ground text-ink font-sans antialiased;
@@ -37,12 +64,47 @@
   }
 }
 
+/* Keep a usable reading area between the sticky header and actions. */
+@media screen and (width >= 64rem) and (height >= 34rem) {
+  .preview-card {
+    @apply sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col;
+  }
+}
+
+@media screen and (height >= 32rem) {
+  .review-actions {
+    position: sticky;
+  }
+  html:has(.review-actions) {
+    scroll-padding-bottom: 8rem;
+  }
+}
+
+@media (pointer: coarse) and (width < 64rem) {
+  input, textarea, select {
+    font-size: 1rem;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .popover, [role="menu"], .review-points:not([hidden]), dialog[open] {
+    animation: reveal 150ms ease-out;
+  }
+  button:enabled:active {
+    scale: 0.98;
+  }
+}
+
+@keyframes reveal {
+  from { opacity: 0; translate: 0 3px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    animation: none !important;
   }
 }
 

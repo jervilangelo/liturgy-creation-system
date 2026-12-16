@@ -255,7 +255,7 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
       )}
 
       <div className="px-4 py-5 sm:px-5">
-        {loading && <p className="text-sm text-muted">Loading…</p>}
+        {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
         {!loading && error && (
           <div role="alert" className="text-sm text-danger">
             Could not load this review: {error}{' '}
@@ -291,7 +291,7 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
       </div>
 
       {editing && (
-        <div className="sticky bottom-0 flex flex-col-reverse gap-2 rounded-b-lg border-t border-rule bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+        <div className="review-actions bottom-0 grid grid-cols-2 gap-2 max-sm:[&>button:nth-child(3)]:col-span-2 sm:flex rounded-b-lg border-t border-rule bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button type="button" onClick={() => (dirty ? setConfirm('cancel') : setEditing(null))} disabled={busy} className={secondaryButton}>
             Cancel
           </button>
@@ -390,13 +390,13 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
                   role="tab"
                   aria-selected={mobileTab === tab}
                   onClick={() => setMobileTab(tab)}
-                  className={`h-9 flex-1 rounded text-sm font-medium transition-colors ${mobileTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted'}`}
+                  className={`h-10 flex-1 rounded text-sm font-medium transition-colors ${mobileTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div className="mt-4 grid gap-6 lg:mt-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-8">
+            <div className="mt-4 grid grid-cols-1 gap-6 lg:mt-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-8">
               <div className={`${mobileTab === 'liturgy' ? '' : 'hidden'} lg:block`}>
                 <div className="lg:sticky lg:top-6">
                   <PreviousLiturgy date={date} liturgy={liturgy} loading={loading} />

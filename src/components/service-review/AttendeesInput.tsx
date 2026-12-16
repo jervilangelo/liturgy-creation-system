@@ -33,13 +33,13 @@ export function AttendeesInput({ value, onChange, invalid }: { value: string[]; 
         }
       >
         {value.map((name) => (
-          <span key={name} className="inline-flex h-7 items-center gap-1 rounded bg-raised pl-2 pr-1 text-[13px]">
+          <span key={name} className="inline-flex min-h-7 max-w-full wrap-anywhere items-center gap-1 rounded bg-raised pl-2 pr-1 text-[13px]">
             {name}
             <button
               type="button"
               onClick={() => onChange(value.filter((v) => v !== name))}
               aria-label={`Remove ${name}`}
-              className="flex size-5 items-center justify-center rounded text-faint hover:bg-control/40 hover:text-ink"
+              className="flex size-8 shrink-0 sm:size-6 items-center justify-center rounded text-faint hover:bg-control/40 hover:text-ink"
             >
               <X className="size-3.5" strokeWidth={2} />
             </button>
@@ -82,7 +82,7 @@ export function AttendeesInput({ value, onChange, invalid }: { value: string[]; 
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border border-line bg-surface py-1 shadow-[0_10px_28px_rgba(0,0,0,0.12)]"
+          className="popover absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border border-line bg-surface py-1 shadow-[0_10px_28px_rgba(0,0,0,0.12)]"
         >
           {options.map((o, i) => (
             <li

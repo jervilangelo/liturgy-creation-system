@@ -16,7 +16,7 @@ function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) 
 }
 
 const iconButton =
-  'flex size-8 shrink-0 items-center justify-center rounded text-faint transition-colors hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30'
+  'flex size-10 sm:size-8 shrink-0 items-center justify-center rounded text-faint transition-colors hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30'
 
 interface Props {
   section: Section
@@ -45,7 +45,7 @@ export function ReviewSection({ section, index, count, onChange, onMove, onRemov
 
   return (
     <section className="rounded-md border border-line" aria-label={name}>
-      <div className="flex items-center gap-1 px-1.5 py-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1 px-1.5 py-1.5">
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
@@ -61,9 +61,9 @@ export function ReviewSection({ section, index, count, onChange, onMove, onRemov
           onChange={(e) => onChange({ ...section, title: e.target.value })}
           placeholder="Section title"
           aria-label={`Section ${index + 1} title`}
-          className="h-9 min-w-0 flex-1 rounded px-2 text-[15px] font-semibold placeholder:font-normal placeholder:text-faint hover:bg-raised focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className="h-10 min-w-0 flex-1 max-sm:basis-[calc(100%-3rem)] sm:h-9 rounded px-2 text-[15px] font-semibold placeholder:font-normal placeholder:text-faint hover:bg-raised focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
-        {collapsed && <span className="shrink-0 px-1 text-[12px] text-muted tabular-nums">{filled} {filled === 1 ? 'point' : 'points'}</span>}
+        {collapsed && <span className="mr-auto shrink-0 px-1 text-[12px] text-muted tabular-nums">{filled} {filled === 1 ? 'point' : 'points'}</span>}
         <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={`Move ${name} up`} title="Move up" className={iconButton}>
           <ArrowUp className="size-4" strokeWidth={1.75} />
         </button>
@@ -75,10 +75,10 @@ export function ReviewSection({ section, index, count, onChange, onMove, onRemov
         </button>
       </div>
 
-      <div id={bodyId} hidden={collapsed} className="border-t border-rule px-3 pt-3 pb-3">
+      <div id={bodyId} hidden={collapsed} className="review-points border-t border-rule px-3 pt-3 pb-3">
         <ol className="space-y-2">
           {section.items.map((item, i) => (
-            <li key={item.id} className="flex items-start gap-2">
+            <li key={item.id} className="flex flex-wrap items-start gap-x-2 gap-y-1">
               <span aria-hidden="true" className="mt-[15px] size-1.5 shrink-0 rounded-full bg-faint" />
               <AutoTextarea
                 id={`point-${item.id}`}
@@ -92,9 +92,9 @@ export function ReviewSection({ section, index, count, onChange, onMove, onRemov
                 }}
                 placeholder="Feedback or observation"
                 aria-label={`${name}, point ${i + 1}`}
-                className="min-h-10 flex-1 resize-none rounded-md border border-control bg-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm"
+                className="min-h-10 min-w-0 flex-1 max-sm:basis-[calc(100%-1rem)] resize-none rounded-md border border-control bg-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm"
               />
-              <div className="flex shrink-0 flex-col sm:flex-row">
+              <div className="ml-auto flex shrink-0 gap-1 sm:gap-0">
                 <button type="button" onClick={() => setItems(move(section.items, i, -1))} disabled={i === 0} aria-label={`Move point ${i + 1} up`} className={iconButton}>
                   <ArrowUp className="size-3.5" strokeWidth={1.75} />
                 </button>
@@ -122,7 +122,7 @@ export function ReviewSection({ section, index, count, onChange, onMove, onRemov
         <button
           type="button"
           onClick={() => addPoint()}
-          className="mt-2 ml-3.5 inline-flex h-8 items-center gap-1.5 rounded px-2 text-[13px] font-medium text-accent hover:bg-raised"
+          className="mt-2 ml-3.5 inline-flex h-10 sm:h-8 items-center gap-1.5 rounded px-2 text-[13px] font-medium text-accent hover:bg-raised"
         >
           <Plus aria-hidden="true" className="size-3.5" strokeWidth={2} />
           Add point
