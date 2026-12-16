@@ -18,7 +18,7 @@ import { ReviewConflictError } from '../services/serviceReviewRepository'
 import type { ServiceReview } from '../types/serviceReview'
 import { copyText } from '../utils/clipboard'
 import { addDays, formatServiceDate, isSunday } from '../utils/dateUtils'
-import { finalizeProblems, formatServiceReview, lastCompletedSunday, newReview, reviewStamp, sameContent } from '../utils/serviceReview'
+import { finalizeProblems, restoreReview, lastCompletedSunday, newReview, reviewStamp, sameContent } from '../utils/serviceReview'
 
 type SaveKind = 'draft' | 'finalize' | 'changes'
 
@@ -30,7 +30,8 @@ const backupKey = (date: string) => `service-review:unsaved:${date}`
 
 function readBackup(date: string): ServiceReview | null {
   try {
-    return JSON.parse(localStorage.getItem(backupKey(date)) ?? 'null')
+    const raw = localStorage.getItem(backupKey(date))
+    return raw ? restoreReview(JSON.parse(raw)) : null
   } catch {
     return null
   }
@@ -45,10 +46,8 @@ function initialState() {
   }
 }
 
-const hasContent = (r: ServiceReview) => r.attendees.length > 0 || r.sections.some((s) => s.items.some((i) => i.text.trim()))
-
 /** A read-only look at the previous review, over the current one (nothing is lost). */
-function PreviousReviewDialog({ review, onClose, onCopy }: { review: ServiceReview; onClose: () => void; onCopy: () => void }) {
+function PreviousReviewDialog({ review, onClose, onCopy, feedback }: { feedback?: string; review: ServiceReview; onClose: () => void; onCopy: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => ref.current?.showModal(), [])
@@ -77,8 +76,9 @@ function PreviousReviewDialog({ review, onClose, onCopy }: { review: ServiceRevi
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
         <MeetingMinutes review={review} />
       </div>
+      {feedback && <p role="status" className="px-5 pb-2 text-sm text-muted">{feedback}</p>}
       <footer className="flex justify-end gap-2 border-t border-rule px-5 py-4 sm:px-6">
-        <button type="button" onClick={onCopy} className={secondaryButton}>
+        <button type="button" onClick={onCopy} disabled={!review.content.trim()} className={secondaryButton}>
           <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
           Copy MOM
         </button>
@@ -115,7 +115,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  const dirty = !!editing && (review ? !sameContent(editing, review) : hasContent(editing))
+  const dirty = !!editing && !sameContent(editing, review ?? newReview(date))
   const leaveMessage = 'You have unsaved changes in this service review. Leave anyway? They are kept on this device and offered again when you edit.'
 
   // Keep the URL in step (direct links, refresh, back button).
@@ -128,7 +128,9 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   // Unsaved work is backed up on this device until it is saved or discarded.
   useEffect(() => {
     try {
-      if (editing && dirty) localStorage.setItem(backupKey(editing.serviceDate), JSON.stringify(editing))
+      if (!editing) return
+      if (dirty) localStorage.setItem(backupKey(editing.serviceDate), JSON.stringify(editing))
+      else localStorage.removeItem(backupKey(editing.serviceDate))
     } catch {
       /* optional */
     }
@@ -158,6 +160,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
 
   const go = useCallback(
     (next: { date?: string; view?: 'review' | 'history' }) => {
+      if (busy) return
       if (next.date && next.date !== date && dirty && !window.confirm(leaveMessage)) return
       if (next.date && next.date !== date) {
         setEditing(null)
@@ -165,7 +168,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
       }
       setRoute((r) => ({ date: next.date ?? r.date, view: next.view ?? r.view }))
     },
-    [date, dirty],
+    [date, dirty, busy],
   )
 
   /* ---------- editing ---------- */
@@ -182,7 +185,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   }
 
   const runSave = async (kind: SaveKind, draft = editing) => {
-    if (!draft) return
+    if (!draft || busy) return
     if (kind !== 'draft') {
       const problems = finalizeProblems(draft)
       if (problems.length) {
@@ -210,8 +213,8 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
 
   const copyMinutes = async (r: ServiceReview) => {
     try {
-      await copyText(formatServiceReview(r))
-      showToast('Minutes copied to clipboard.')
+      await copyText(r.content)
+      showToast('Meeting minutes copied to clipboard.')
     } catch {
       showToast('Could not copy. Select the text and copy it manually.', 'error')
     }
@@ -225,7 +228,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   const minutesCard = (
     <section aria-labelledby="sr-minutes-heading" className="rounded-lg border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 id="sr-minutes-heading" className="text-base font-semibold">
             Minutes of the meeting
           </h2>
@@ -234,11 +237,11 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
         </div>
         {review && !editing && (
           <div className="flex w-full gap-2 sm:w-auto">
-            <button type="button" onClick={() => (review.status === 'finalized' ? setConfirm('editFinalized') : beginEdit())} className={`${secondaryButton} flex-1 sm:flex-none`}>
+            <button type="button" onClick={() => (review.status === 'finalized' ? setConfirm('editFinalized') : beginEdit())} className={`${secondaryButton} flex-1 whitespace-nowrap max-sm:px-2 sm:flex-none`}>
               <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Edit Review
+              Edit Minutes
             </button>
-            <button type="button" onClick={() => void copyMinutes(review)} className={`${secondaryButton} flex-1 sm:flex-none`}>
+            <button type="button" disabled={!review.content.trim()} onClick={() => void copyMinutes(review)} className={`${secondaryButton} flex-1 whitespace-nowrap max-sm:px-2 sm:flex-none`}>
               <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Copy MOM
             </button>
@@ -253,13 +256,13 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
       {previous && (
         <div className="flex items-center justify-between gap-3 border-b border-rule bg-ground/60 px-4 py-2.5 text-[13px] sm:px-5">
           <span className="text-muted">Previous review: {formatServiceDate(previous.serviceDate)}</span>
-          <button type="button" onClick={() => setShowPrevious(true)} className="font-medium text-accent hover:text-ink">
+          <button type="button" onClick={() => { setToast(null); setShowPrevious(true) }} className="font-medium text-accent hover:text-ink">
             Read
           </button>
         </div>
       )}
 
-      <div className="px-4 py-5 sm:px-5">
+      <div className="px-3 py-4 sm:px-5 sm:py-5">
         {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
         {!loading && error && (
           <div role="alert" className="text-sm text-danger">
@@ -269,7 +272,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
             </button>
           </div>
         )}
-        {!loading && !error && editing && <MeetingMinutesEditor review={editing} onChange={setEditing} missing={missing} />}
+        {!loading && !error && editing && <MeetingMinutesEditor busy={busy} onCopy={() => void copyMinutes(editing)} review={editing} onChange={setEditing} missing={missing} />}
         {!loading && !error && !editing && review && (
           <>
             <MeetingMinutes review={review} />
@@ -296,18 +299,18 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
       </div>
 
       {editing && (
-        <div className="review-actions bottom-0 grid grid-cols-2 gap-2 max-sm:[&>button:nth-child(3)]:col-span-2 sm:flex rounded-b-lg border-t border-rule bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+        <div className="review-actions bottom-0 grid max-sm:[&>button]:px-2 grid-cols-2 gap-2 max-sm:[&>button:nth-child(3)]:col-span-2 sm:flex rounded-b-lg border-t border-rule bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button type="button" onClick={() => (dirty ? setConfirm('cancel') : setEditing(null))} disabled={busy} className={secondaryButton}>
-            Cancel
+            Cancel Editing
           </button>
           {review?.status === 'finalized' ? (
             <button type="button" onClick={() => void runSave('changes')} disabled={busy} className={`${primaryButton} disabled:opacity-60`}>
-              {busy ? 'Saving…' : 'Save Changes'}
+              {busy ? 'Saving…' : 'Save Minutes'}
             </button>
           ) : (
             <>
               <button type="button" onClick={() => void runSave('draft')} disabled={busy} className={secondaryButton}>
-                {busy ? 'Saving…' : 'Save Draft'}
+                {busy ? 'Saving…' : 'Save Minutes'}
               </button>
               <button
                 type="button"
@@ -332,7 +335,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
 
   return (
     <div className="min-h-dvh">
-      <Header onSignOut={onSignOut} module="review" />
+      <Header onSignOut={() => { if (!dirty || window.confirm(leaveMessage)) onSignOut?.() }} module="review" />
 
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 print:hidden">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -420,7 +423,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
         </div>
       )}
 
-      {showPrevious && previous && <PreviousReviewDialog review={previous} onClose={() => setShowPrevious(false)} onCopy={() => void copyMinutes(previous)} />}
+      {showPrevious && previous && <PreviousReviewDialog feedback={toast?.message} review={previous} onClose={() => { setToast(null); setShowPrevious(false) }} onCopy={() => void copyMinutes(previous)} />}
 
       <ConfirmDialog
         open={confirm === 'finalize'}
@@ -437,7 +440,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
         open={confirm === 'editFinalized'}
         title="Edit a finalized review?"
         message="These minutes were finalized. Your changes replace them when you save."
-        confirmLabel="Edit Review"
+        confirmLabel="Edit Minutes"
         onConfirm={() => {
           setConfirm(null)
           beginEdit()
@@ -492,7 +495,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
       </ConfirmDialog>
       {/* Opened straight on Service Review: ask for a name here too (it labels who saved). */}
       <EditorNameDialog open={!onStartup && !editorName} current={editorName} onSave={setEditorName} />
-      <Toast message={toast?.message ?? null} tone={toast?.tone} />
+      <Toast message={showPrevious ? null : toast?.message ?? null} tone={toast?.tone} />
     </div>
   )
 }

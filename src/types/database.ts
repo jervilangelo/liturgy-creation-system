@@ -150,6 +150,7 @@ export type Database = {
         Row: {
           attendees: NonNullable<Json>
           attendees_text: string | null
+          content: string
           created_at: string
           finalized_at: string | null
           id: string
@@ -167,6 +168,7 @@ export type Database = {
         Insert: {
           attendees?: NonNullable<Json>
           attendees_text?: never
+          content: string
           created_at?: string
           finalized_at?: string | null
           id?: string
@@ -183,6 +185,7 @@ export type Database = {
         Update: {
           attendees?: NonNullable<Json>
           attendees_text?: never
+          content: string
           created_at?: string
           finalized_at?: string | null
           id?: string
@@ -233,6 +236,10 @@ export type Database = {
       replace_liturgy_values: {
         Args: { p_date: string; p_editor: string; p_values: Json }
         Returns: Json
+      }
+      review_sections_text: {
+        Args: { sections: Json }
+        Returns: string
       }
       set_liturgy_field: {
         Args: {

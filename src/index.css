@@ -71,12 +71,12 @@
   }
 }
 
-@media screen and (height >= 32rem) {
+@media screen and (width >= 40rem) and (height >= 32rem) {
   .review-actions {
     position: sticky;
   }
   html:has(.review-actions) {
-    scroll-padding-bottom: 8rem;
+    scroll-padding-bottom: 5rem;
   }
 }
 
@@ -87,7 +87,7 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .popover, [role="menu"], .review-points:not([hidden]), dialog[open] {
+  .popover, [role="menu"], dialog[open] {
     animation: reveal 150ms ease-out;
   }
   button:enabled:active {

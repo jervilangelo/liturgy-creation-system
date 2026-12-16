@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { ServiceReview } from '../types/serviceReview'
 import {
-  filledSections,
+  restoreReview,
   finalizeProblems,
-  formatServiceReview,
+  sameContent,
   lastCompletedSunday,
   meetingDateFor,
   meetingLabel,
-  move,
   newReview,
 } from './serviceReview'
 
@@ -31,59 +29,38 @@ describe('service review dates (Asia/Manila)', () => {
   })
 })
 
-const sample = (): ServiceReview => ({
-  ...newReview('2026-12-06'),
-  attendees: ['Pastor Kim', 'Jherwin', 'Errol'],
-  sections: [
-    { id: 'a', title: 'Foundations Class', items: [{ id: '1', text: 'Clear explanation of the Apocrypha.' }, { id: '2', text: '  ' }] },
-    { id: 'b', title: 'Music', items: [{ id: '3', text: '' }] },
-    { id: 'c', title: 'Preaching', items: [{ id: '4', text: 'Strong conclusion.\nThe team emphasized clarity.' }] },
-    { id: 'd', title: 'Carol Sunday Scripture Readers', items: [{ id: '5', text: 'Wait until the congregation has settled.' }] },
-  ],
-})
+describe('plain-text minutes', () => {
+  const review = newReview('2026-12-13')
+  it('starts blank with Monday 8:00 PM', () => {
+    expect(review.content).toBe('')
+    expect(meetingLabel(review)).toBe('December 14, 2026, 8:00 PM')
+  })
 
-describe('formatServiceReview', () => {
-  it('produces clean plain text without empty sections, ids or metadata', () => {
-    expect(formatServiceReview(sample())).toBe(
-      [
-        'Service Review',
-        '',
-        'Service Date: December 6, 2026',
-        'Attendees: Pastor Kim, Jherwin, Errol',
-        '',
-        'Foundations Class',
-        '• Clear explanation of the Apocrypha.',
-        '',
-        'Preaching',
-        '• Strong conclusion.',
-        '  The team emphasized clarity.',
-        '',
-        'Carol Sunday Scripture Readers',
-        '• Wait until the congregation has settled.',
-      ].join('\n'),
-    )
+  it('preserves legacy headings, order and multiline points in local backups', () => {
+    const legacy = {
+      ...review,
+      sections: [
+        { title: 'Music', items: [{ text: '  One\n  two' }, { text: ' ' }, { text: 'Ámen!' }] },
+        { title: 'Other', items: [{ text: '✓' }] },
+      ],
+    }
+    Reflect.deleteProperty(legacy, 'content')
+    expect(restoreReview(legacy)).toEqual({ ...review, content: 'Music\n•   One\n  two\n• Ámen!\n\nOther\n• ✓' })
   })
-  it('keeps wording exactly (no rewriting)', () => {
-    const text = 'Primary comment was that the material focused heavily on John Calvin’s life rather than his doctrines.'
-    const r = { ...sample(), sections: [{ id: 'x', title: 'Foundations Class', items: [{ id: 'y', text }] }] }
-    expect(formatServiceReview(r)).toContain(`• ${text}`)
-  })
-})
 
-describe('editing helpers', () => {
-  it('starts with the seven default sections and Monday 8:00 PM', () => {
-    const r = newReview('2026-12-13')
-    expect(r.sections.map((s) => s.title)).toEqual(['Foundations Class', 'Music', 'Service Leading', 'Thanksgiving Prayer', 'Preaching', 'Exhortation', 'Other'])
-    expect(meetingLabel(r)).toBe('December 14, 2026, 8:00 PM')
-    expect(new Set(r.sections.map((s) => s.id)).size).toBe(7)
+  it('honors plain text even if old sections are still present', () => {
+    const r = { ...review, sections: [{ title: 'Old', items: [] }] }
+    expect(restoreReview(r).content).toBe('')
   })
-  it('moves items within bounds', () => {
-    expect(move(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
-    expect(move(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c'])
+
+  it('tracks whitespace and meeting details as changes', () => {
+    expect(sameContent(review, { ...review, content: '\n' })).toBe(false)
+    expect(sameContent(review, { ...review, meetingTime: '19:00' })).toBe(false)
+    expect(sameContent(review, { ...review, version: 2 })).toBe(true)
   })
-  it('reports what blocks finalizing', () => {
-    expect(finalizeProblems(newReview('2026-12-13'))).toEqual(['at least one attendee', 'at least one point in a section'])
-    expect(finalizeProblems(sample())).toEqual([])
-    expect(filledSections(sample().sections).map((s) => s.title)).toEqual(['Foundations Class', 'Preaching', 'Carol Sunday Scripture Readers'])
+
+  it('requires nonblank minutes and meeting information to finalize', () => {
+    expect(finalizeProblems({ ...review, content: ' \n' })).toEqual(['at least one attendee', 'meeting minutes'])
+    expect(finalizeProblems({ ...review, attendees: ['Kim'], content: 'Notes' })).toEqual([])
   })
 })

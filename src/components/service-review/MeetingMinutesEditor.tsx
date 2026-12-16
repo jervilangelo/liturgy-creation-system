@@ -1,36 +1,71 @@
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Copy, Upload } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ServiceReview } from '../../types/serviceReview'
 import { formatServiceDate } from '../../utils/dateUtils'
-import { move, newSection, updateSection } from '../../utils/serviceReview'
+import { secondaryButton } from '../ActionButtons'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { AttendeesInput } from './AttendeesInput'
-import { ReviewSection } from './ReviewSection'
 
 const input =
-  'h-11 w-full rounded-md border bg-surface px-3 text-[15px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm'
+  'h-11 min-w-0 w-full rounded-md border bg-surface px-1.5 sm:px-3 text-[15px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm'
 
 interface Props {
   review: ServiceReview
   onChange: (r: ServiceReview) => void
-  /** Fields to highlight after a failed finalize. */
+  onCopy: () => void
+  busy: boolean
   missing: string[]
 }
 
-/** Structured minutes: meeting information, attendees, then ordered, editable sections. */
-export function MeetingMinutesEditor({ review, onChange, missing }: Props) {
-  const [removing, setRemoving] = useState<string | null>(null)
+export function MeetingMinutesEditor({ review, onChange, missing, onCopy, busy }: Props) {
+  const area = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = area.current
+    if (!el || CSS.supports('field-sizing', 'content')) return
+    const resize = () => {
+      el.style.height = 'auto'
+      el.style.height = (el.scrollHeight + 2) + 'px'
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [review.content])
+
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [replacement, setReplacement] = useState<string | null>(null)
+  const [fileError, setFileError] = useState('')
+  const [reading, setReading] = useState(false)
   const set = (change: Partial<ServiceReview>) => onChange({ ...review, ...change })
-  const removingSection = review.sections.find((s) => s.id === removing)
+
+  const importFile = async (file: File) => {
+    setFileError('')
+    if (!/\.txt$/i.test(file.name) || (file.type && file.type !== 'text/plain')) {
+      setFileError('Choose a plain-text .txt file.')
+      return
+    }
+    setReading(true)
+    try {
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+      if (!fileInput.current) return
+      if (content.includes('\0')) throw new Error()
+      if (!content.trim()) setFileError('This file contains no text.')
+      else if (review.content.length) setReplacement(content)
+      else set({ content })
+    } catch {
+      setFileError('Could not read this file. Save it as UTF-8 plain text and try again.')
+    } finally {
+      setReading(false)
+    }
+  }
 
   return (
-    <div>
+    <fieldset disabled={busy || reading} className="min-w-0">
       <fieldset>
         <legend className="text-sm font-semibold">Meeting</legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+          <div className="max-sm:col-span-2 max-sm:flex max-sm:items-baseline max-sm:gap-2">
             <p className="mb-1.5 text-sm font-medium">Service date</p>
-            <p className="flex h-11 items-center text-[15px] text-muted sm:h-10 sm:text-sm">{formatServiceDate(review.serviceDate)}</p>
+            <p className="flex items-center text-sm text-muted sm:h-10 sm:text-sm">{formatServiceDate(review.serviceDate)}</p>
           </div>
           <div>
             <label htmlFor="review-meeting-date" className="mb-1.5 block text-sm font-medium">
@@ -57,56 +92,58 @@ export function MeetingMinutesEditor({ review, onChange, missing }: Props) {
             />
           </div>
         </div>
-        <label htmlFor="review-attendees" className="mt-4 mb-1.5 block text-sm font-medium">
+        <label htmlFor="review-attendees" className="mt-3 mb-1.5 block text-sm font-medium">
           Attendees
         </label>
         <AttendeesInput value={review.attendees} onChange={(attendees) => set({ attendees })} invalid={missing.includes('at least one attendee')} />
       </fieldset>
 
-      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-sm font-semibold">Review sections</h3>
-        <p className="text-[12px] text-muted">Empty sections are left out of the minutes. Ctrl+Enter adds a point.</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
+        <input
+          ref={fileInput}
+          hidden
+          type="file"
+          accept=".txt,text/plain"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void importFile(file)
+          }}
+        />
+        <button type="button" className={secondaryButton + ' max-sm:px-2'} onClick={() => fileInput.current?.click()}>
+          <Upload aria-hidden="true" className="size-4" />
+          {reading ? 'Reading…' : 'Upload Text File'}
+        </button>
+        <button type="button" className={secondaryButton + ' max-sm:px-2'} onClick={onCopy} disabled={!review.content.trim()}>
+          <Copy aria-hidden="true" className="size-4" />
+          Copy MOM
+        </button>
       </div>
-      {missing.includes('at least one point in a section') && (
-        <p className="mt-2 text-[13px] text-danger">Add at least one point before finalizing.</p>
-      )}
-      <div className="mt-3 space-y-3">
-        {review.sections.map((s, i) => (
-          <ReviewSection
-            key={s.id}
-            section={s}
-            index={i}
-            count={review.sections.length}
-            onChange={(next) => set({ sections: updateSection(review.sections, s.id, next) })}
-            onMove={(d) => set({ sections: move(review.sections, i, d) })}
-            onRemove={() => (s.items.some((x) => x.text.trim()) ? setRemoving(s.id) : set({ sections: review.sections.filter((x) => x.id !== s.id) }))}
-          />
-        ))}
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          const s = newSection()
-          set({ sections: [...review.sections, s] })
-          requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[aria-label="Section ${review.sections.length + 1} title"]`)?.focus())
-        }}
-        className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-md border border-dashed border-control px-3 text-sm font-medium text-ink hover:border-faint hover:bg-raised"
-      >
-        <Plus aria-hidden="true" className="size-4" strokeWidth={2} />
-        Add section
-      </button>
-
-      <ConfirmDialog
-        open={!!removingSection}
-        title={`Remove “${removingSection?.title.trim() || 'Untitled section'}”?`}
-        message="Its points will be removed from this review."
-        confirmLabel="Remove Section"
-        onConfirm={() => {
-          set({ sections: review.sections.filter((x) => x.id !== removing) })
-          setRemoving(null)
-        }}
-        onCancel={() => setRemoving(null)}
+      {fileError && <p role="alert" className="mt-2 text-sm text-danger">{fileError}</p>}
+      <textarea
+        ref={area}
+        aria-label="Meeting minutes"
+        aria-invalid={missing.includes('meeting minutes') && !review.content.trim()}
+        placeholder="Type or paste your meeting minutes here, or upload a .txt file."
+        className="mt-3 block min-h-[45dvh] w-full resize-none rounded-md border border-control p-3 text-base leading-7 whitespace-pre-wrap wrap-anywhere placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 aria-invalid:border-danger sm:p-4 [field-sizing:content]"
+        rows={16}
+        value={review.content}
+        onChange={(e) => set({ content: e.target.value })}
       />
-    </div>
+      {missing.includes('meeting minutes') && !review.content.trim() && (
+        <p className="mt-2 text-sm text-danger">Add meeting minutes before finalizing.</p>
+      )}
+      <ConfirmDialog
+        open={replacement !== null}
+        title="Replace the current minutes?"
+        message="The file will replace the text in the editor. Meeting details and attendees will stay the same."
+        confirmLabel="Replace Text"
+        onCancel={() => setReplacement(null)}
+        onConfirm={() => {
+          if (replacement !== null) set({ content: replacement })
+          setReplacement(null)
+        }}
+      />
+    </fieldset>
   )
 }

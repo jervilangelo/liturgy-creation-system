@@ -151,7 +151,6 @@ export function ReviewHistory({ repo, onOpen, onStartup }: {
                         r.meetingDate && `Meeting ${formatServiceDate(r.meetingDate)}`,
                         r.preacher && `Preacher: ${r.preacher}`,
                         `${r.attendees} ${r.attendees === 1 ? 'attendee' : 'attendees'}`,
-                        `${r.sections} ${r.sections === 1 ? 'section' : 'sections'}`,
                         `Updated ${reviewStamp(r.updatedAt)}`,
                       ]
                         .filter(Boolean)

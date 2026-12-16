@@ -1,16 +1,3 @@
-/** One bullet point in a review section. Multiline text is kept exactly as typed. */
-export interface ReviewItem {
-  id: string
-  text: string
-}
-
-export interface ReviewSection {
-  /** Stable id: survives renames and reordering. */
-  id: string
-  title: string
-  items: ReviewItem[]
-}
-
 export type ReviewStatus = 'draft' | 'finalized'
 
 export interface ServiceReview {
@@ -22,7 +9,7 @@ export interface ServiceReview {
   /** HH:MM (24-hour). */
   meetingTime: string
   attendees: string[]
-  sections: ReviewSection[]
+  content: string
   status: ReviewStatus
   version: number
   updatedBy: string | null
@@ -36,7 +23,6 @@ export interface ReviewSummary {
   serviceDate: string
   meetingDate: string | null
   attendees: number
-  sections: number
   status: ReviewStatus
   updatedAt: string
   preacher?: string

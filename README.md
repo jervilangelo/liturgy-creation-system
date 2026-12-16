@@ -19,7 +19,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
   - Each song shows its Last Sung date. Once chosen, it shows its Lyrics and Chords links.
   - Titles are displayed in title case ("Before the Throne of God Above"). The sheet's original titles are kept internally for matching.
 - **Makes the Order of Worship poster.** The preview panel has two tabs, **Text Preview** and **Poster Preview**. The poster follows the church's Canva design: background, gold Lora heading, divider, right-aligned date, songs as bullets, assignments, and the logo at the bottom right. It updates as you type, and **Download Poster** saves a 3000 × 3000 PNG named `ECCM-Order-of-Worship-YYYY-MM-DD.png`. See [Poster](#poster).
-- **Archives the weekly service review** (Service Review module): the reviewed Sunday's finalized liturgy next to structured meeting minutes, with History, Copy MOM and Print. See [Service Review](#service-review).
+- **Archives the weekly service review** (Service Review module): the reviewed Sunday's finalized liturgy next to plain-text meeting minutes, with History, Copy MOM and Print. See [Service Review](#service-review).
 - **Lets several people plan the same Sunday at once.** Everyone who opens the same service date edits one shared draft, live, like a shared document. See [Live collaboration](#live-collaboration).
 - **Opens Scripture passages.** A small **View passage** button appears beside Call to Worship, Scripture Reading, Congregational Reading of Scripture and Sermon once a reference is typed. It opens the ESV text in a reading modal (see [Bible passages](#bible-passages-esv)). Passages are only read, never put into the copied liturgy, the poster or the database.
 - **Shows a live preview,** copies plain text for Messenger, clears single fields or everything (Clear All), keeps the unsaved draft on the device, and counts completed fields.
@@ -61,24 +61,19 @@ The second module, at **/service-review**, is the archive of the weekly planning
 - **Default date:** it opens on the most recent completed Sunday in Manila time. On a Sunday it switches to that day's service from 1:00 PM.
 - **Navigation:** previous/next week arrows, a date picker, and **History**.
 - **Left column:** that Sunday's **finalized liturgy**, read-only and rendered exactly as it was copied. If the date has no finalized liturgy, it says so; another Sunday's liturgy is never substituted.
-- **Right column:** the **minutes of the meeting**: service date, meeting date and time, attendees, then each review section with its points, plus the last-updated time and who saved it. **Previous review** opens the review before it for reference, without leaving the current one.
+- **Right column:** the **minutes of the meeting**: service date, meeting date and time, attendees, then the minutes as written, plus the last-updated time and who saved it. **Previous review** opens the review before it for reference, without leaving the current one.
 - **Phones:** the two columns become **Meeting Minutes** and **Liturgy** tabs.
 
 ### Writing the minutes
 
-- **Create Service Review** starts with Monday 8:00 PM and seven sections: Foundations Class, Music, Service Leading, Thanksgiving Prayer, Preaching, Exhortation and Other.
-- **Attendees:** a searchable list of the planning team's names; custom names can be typed in.
-- **Sections:** each can be renamed, collapsed, moved up or down, or removed (removing asks first when it has content). Add custom sections such as "Communion" or "Carol Sunday Scripture Readers".
-- **Points:** multiline text that can be added, edited, moved and removed. Ctrl+Enter adds a point.
-- **Saving:**
-  - **Save Draft** saves an incomplete review.
-  - **Finalize Review** asks for confirmation and needs a meeting date, a meeting time, at least one attendee and at least one point.
-  - A finalized review can be edited after confirmation, using **Save Changes**.
-  - **Cancel** asks before discarding changes.
-- **Copy MOM** copies plain text for Messenger: title, service date, attendees, then each non-empty section with "•" bullets. Wording is copied exactly; empty sections, ids and metadata are left out.
-- **Print / PDF** uses the browser's print dialog, with an A4 layout of the minutes only.
+- **Create Service Review** opens a blank document. Meeting details default to Monday at 8 PM. Select attendees or type custom names.
+- Type or paste the minutes, or use **Upload Text File** to import a UTF-8 `.txt` file locally. Confirm before replacing existing text. The original file stays on your device.
+- **Save Minutes** saves a draft or updates an existing finalized review. **Finalize Review** requires a meeting date, time, attendee and nonblank minutes.
+- **Edit Minutes** asks for confirmation on a finalized review. **Cancel Editing** asks before discarding changes.
+- **Copy MOM** copies only the document, preserving wording, spacing and line breaks.
+- **Print / PDF** opens the browser print dialog with the meeting details and minutes.
 
-### Data safety
+
 
 - **One review per service date,** enforced by the database.
 - **Conflicts:** saves include the version they started from. If another device saved first, or created the same date first, you choose between keeping theirs and replacing it with yours. Nothing is overwritten silently.
@@ -92,7 +87,8 @@ The second module, at **/service-review**, is the archive of the weekly planning
   - `meeting_date` and `meeting_time`;
   - `attendees` and ordered `sections`, both JSONB, with stable ids for sections and points;
   - `status`, `version`, and server timestamps;
-  - generated lower-case search columns used by History.
+  - generated search columns for attendees and legacy records.
+- [The document migration](supabase/migrations/20261216090000_review_content.sql) adds `content` for minutes and keyword search. Original sections remain available for verification.
 - Security rules are the same as for liturgies: the planning account only, and no deletes.
 - **History** lists reviews newest first, 20 at a time. It searches all the minutes by keyword and by attendee, filters by month or year, and shows each Sunday's preacher from its liturgy.
 - **Code:** `src/pages/ServiceReviewPage.tsx`, `src/components/service-review/`, `src/hooks/useServiceReview.ts`, `src/services/serviceReviewRepository.ts` and `src/utils/serviceReview.ts` (formatting, dates and editing helpers, unit-tested). The module is lazy-loaded.
