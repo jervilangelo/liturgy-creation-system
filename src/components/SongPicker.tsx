@@ -4,8 +4,8 @@ import type { SongLibrary } from '../hooks/useSongLibrary'
 import { initialFilters, matchingSongs, sorts, usageLabels, type PickerSong, type Usage } from '../utils/songPicker'
 
 const dots: Record<Usage, string> = {
-  red: 'bg-red-700', softRed: 'bg-red-400', yellow: 'bg-yellow-500', green: 'bg-green-700',
-  gray: 'bg-neutral-400', future: 'bg-red-700', invalid: 'bg-neutral-400',
+  red: 'bg-song-recent', softRed: 'bg-song-previous', yellow: 'bg-song-middle', green: 'bg-song-older',
+  gray: 'bg-song-none', future: 'bg-song-recent', invalid: 'bg-song-none',
 }
 const control = 'h-11 min-w-0 rounded-md border border-control bg-surface px-2 text-sm hover:border-faint sm:h-10'
 const action = 'min-h-10 rounded px-2 text-sm font-medium text-accent hover:bg-raised'

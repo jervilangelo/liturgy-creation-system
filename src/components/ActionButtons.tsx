@@ -9,8 +9,8 @@ interface Props {
 }
 
 export const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-white sm:min-h-10 ' +
-  'enabled:hover:bg-black disabled:cursor-not-allowed'
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-on-primary sm:min-h-10 ' +
+  'enabled:hover:bg-primary-hover disabled:cursor-not-allowed'
 
 export const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-control bg-surface px-4 text-sm sm:min-h-10 ' +

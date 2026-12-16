@@ -14,10 +14,10 @@ const stamps = new Intl.DateTimeFormat('en-PH', {
   timeZone: 'Asia/Manila',
 })
 const tones = {
-  'Due today': 'text-amber-900 bg-amber-50',
-  Overdue: 'text-red-800 bg-red-50',
+  'Due today': 'text-notice-ink bg-notice-bg',
+  Overdue: 'text-danger bg-danger-soft',
   Upcoming: 'text-muted bg-raised',
-  Approved: 'text-green-800 bg-green-50',
+  Approved: 'text-success bg-success-soft',
 }
 type Action =
   | { kind: 'Add Reminder'; item?: undefined; id: string }
@@ -114,7 +114,7 @@ export function ReminderHeader({
                 <span
                   className={
                     'absolute top-0 right-0 min-w-4 rounded-full px-1 text-[11px] font-semibold ' +
-                    (due.length ? 'bg-red-100 text-red-900' : 'bg-ink text-white')
+                    (due.length ? 'bg-danger-badge text-danger' : 'bg-primary text-on-primary')
                   }
                 >
                   {active.length}

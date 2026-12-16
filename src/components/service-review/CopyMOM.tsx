@@ -30,6 +30,6 @@ export function CopyMOM({ review }: { review: ServiceReview }) {
         <button className="min-h-10 text-sm" onClick={() => dialog.current?.close()}>Cancel</button>
       </div>
     </dialog>
-    {message && <span role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto w-fit rounded-md bg-ink px-4 py-2 text-sm text-white">{message}</span>}
+    {message && <span role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto w-fit rounded-md bg-primary px-4 py-2 text-sm text-on-primary">{message}</span>}
   </>
 }
