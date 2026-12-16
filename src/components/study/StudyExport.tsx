@@ -1,61 +1,89 @@
 import { useEffect, useState } from 'react'
+import type { Edition } from '../../../shared/editions'
 import { ESV_COPYRIGHT, type Passage } from '../../../shared/scripture'
 import type { Study } from '../../services/studies'
-import { quotationLimit } from '../../utils/studyExport'
+import { commentary, sources, type Commentary, type Selection } from '../../services/commentary'
+import { exportLimit } from '../../utils/studyExport'
 import { makeLayout, fingerprint, type Layout } from '../../utils/studyLayout'
 import { primaryButton } from '../ActionButtons'
 import { StudySheet } from './StudySheet'
 
-export default function StudyExport({study,passage,close}:{study:Study;passage?:Passage;close:()=>void}) {
-  const [mode,setMode]=useState('reference')
-  const [confirmed,setConfirmed]=useState(false)
-  const [layout,setLayout]=useState<Layout | undefined>(()=>passage && study.layout?.signature===fingerprint(passage.text)?study.layout:undefined)
+interface Props {study:Study;passage?:Passage;edition:Edition;selection:Selection;close:()=>void}
+
+export default function StudyExport({study,passage,edition,selection,close}:Props) {
+  const reason=exportLimit(edition,passage)
+  const existing=passage && study.layout?.signature===fingerprint(passage.text)?study.layout:undefined
+  const mismatch=!!study.marks.length && !existing
+  const [scripture,setScripture]=useState(!reason)
+  const [marks,setMarks]=useState(!mismatch && !reason)
+  const [notes,setNotes]=useState(true)
+  const [reference,setReference]=useState(true)
+  const [include,setInclude]=useState(false)
+  const [extra,setExtra]=useState<Commentary|null>()
+  const [layout,setLayout]=useState<Layout|undefined>(existing)
   const [failed,setFailed]=useState(false)
-  const reason=passage?.edition && passage.edition!=='ESV'?'Export permission unavailable for this edition.':!passage?'Scripture is unavailable.':study.marks.length && study.layout?.signature!==fingerprint(passage.text)
-    ? 'The passage has changed. Marks cannot be safely aligned.' : quotationLimit(passage,study.notes)
-  const combined=mode==='combined' && !reason && confirmed
+  const [paper,setPaper]=useState('A4')
+  const [orientation,setOrientation]=useState('portrait')
+  const {source,ref}=selection
   useEffect(()=>{
-    if(!combined || !passage || layout)return
+    if(!include)return
+    let live=true
+    commentary({source,ref}).then(c=>{if(live)setExtra(c.sections.length?c:null)},()=>{if(live)setExtra(null)})
+    return ()=>{live=false}
+  },[include,source,ref])
+  useEffect(()=>{
+    if(!scripture || !passage || layout)return
     let live=true
     makeLayout(passage.text,640,19).then(result=>{if(live)setLayout(result)}).catch(()=>{if(live)setFailed(true)})
     return ()=>{live=false}
-  },[combined,passage,layout])
+  },[scripture,passage,layout])
   useEffect(()=>{
     const title=document.title
     const date=new Date(study.updated).toLocaleDateString('sv-SE',{timeZone:'Asia/Manila'})
-    document.title='ECCM-Study-'+study.reference.replace(/[^a-z0-9]+/gi,'-')+'-'+date
+    document.title='ECCM-Study-'+study.reference.replace(/[^a-z0-9]+/gi,'-')+'-'+edition+'-'+date
     window.scrollTo(0,0)
     return ()=>{document.title=title}
-  },[study])
-  const ready=mode!=='combined'||(combined && layout && !failed)
-  return <main className="mx-auto max-w-3xl p-3 sm:p-6 print:p-0">
-    <section className="mb-5 space-y-3 text-sm print:hidden">
+  },[study.updated,study.reference,edition])
+  const ready=(!scripture||(!reason && layout && !failed)) && (!include||extra) &&
+    (scripture||reference||include||(notes&&study.notes.trim()))
+  const width=orientation==='landscape'?115:paper==='A4'?165:158
+  return <main className="mx-auto max-w-3xl p-3 sm:p-6 print:max-w-none print:p-0">
+    <style>{'@page {size: '+paper+' '+orientation+';margin:18mm 16mm;@bottom-center{content:counter(page);font-size:9pt}}'}</style>
+    <section aria-label="Export configuration" className="mb-5 space-y-3 text-sm print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button className="study-btn" onClick={close}>Back to study</button>
-        <button className={primaryButton} disabled={!ready} onClick={()=>window.print()}>Print / Save as PDF</button>
+        <button className={primaryButton} disabled={!ready} onClick={()=>window.print()}>Download PDF</button>
       </div>
-      <h1 className="text-lg font-semibold">Export preview</h1>
-      <select aria-label="Export contents" className="study-input w-full" value={mode} onChange={e=>setMode(e.target.value)}>
-        <option value="notes" disabled={!study.notes.trim()}>Personal notes only</option>
-        <option value="reference">Personal notes and reference</option>
-        <option disabled>Scripture and marks alone (permission required)</option>
-        <option value="combined" disabled={!!reason}>Notes, Scripture and annotations</option>
-      </select>
-      <p className="text-muted">Choose A4 and disable browser headers and footers. {reason} <a className="underline" href="https://www.crossway.org/permissions/" target="_blank" rel="noreferrer">ESV permissions</a></p>
-      {mode==='combined' && <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I confirm this is a private, noncommercial reflection with original notes and no additional quotations, commentary or biblical reference material.</label>}
-      {!ready && <p role="status">{failed?'Unable to prepare pages. Reopen the preview to try again.':confirmed?'Preparing pages…':'Confirm the quotation terms to preview this export.'}</p>}
+      <h1 className="text-lg font-semibold">Export preview · {edition}</h1>
+      <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <label><input type="checkbox" disabled={!!reason} checked={scripture} onChange={e=>setScripture(e.target.checked)}/> Scripture</label>
+        <label><input type="checkbox" disabled={!scripture||mismatch} checked={scripture&&marks} onChange={e=>setMarks(e.target.checked)}/> Annotations</label>
+        <label><input type="checkbox" checked={notes} onChange={e=>setNotes(e.target.checked)}/> Personal notes</label>
+        <label><input type="checkbox" checked={scripture||reference} disabled={scripture} onChange={e=>setReference(e.target.checked)}/> Reference</label>
+        <label className="col-span-2"><input type="checkbox" checked={include} onChange={e=>{setExtra(undefined);setInclude(e.target.checked)}}/> Include commentary · {sources[source].author} · {ref}</label>
+      </fieldset>
+      <div className="flex gap-2">
+        <select aria-label="Paper size" className="study-input" value={paper} onChange={e=>setPaper(e.target.value)}><option>A4</option><option>Letter</option></select>
+        <select aria-label="Orientation" className="study-input" value={orientation} onChange={e=>setOrientation(e.target.value)}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+      </div>
+      <p className="text-muted">{reason||'For noncommercial ministry use.'} Choose Save as PDF in the print dialog and disable browser headers and footers.</p>
+      {mismatch && <p role="alert">The passage changed. Artwork cannot be aligned and is excluded.</p>}
+      {!ready && <p role="status">{include&&!extra?extra===null?'Commentary unavailable. Uncheck it to continue.':'Loading commentary…':scripture?failed?'Page layout failed. Reopen the preview to retry.':'Preparing pages…':'Select content to export.'}</p>}
     </section>
     {ready && <article className="study-paper mx-auto max-w-[178mm] bg-white p-4 text-black wrap-anywhere sm:p-8 print:p-0">
-      <h1 className="text-xl font-semibold">{study.title}</h1>
-      {mode!=='notes' && <p className="mt-1 text-sm">{study.reference}{combined?' (ESV)':''}</p>}
-      {combined && layout && passage && <>
-        {layout.pages.map((_,index)=><div key={index} className="study-sheet mx-auto my-4 max-w-[166mm] break-inside-avoid">
-          <StudySheet layout={layout} index={index} text={passage.text} marks={study.marks}/>
+      <h1 className="text-xl font-semibold">{study.title||'Personal study'}</h1>
+      {(scripture||reference) && <p className="mt-1 text-sm">{study.reference} ({edition})</p>}
+      {scripture && layout && passage && <>
+        {layout.pages.map((_,index)=><div key={index} className="mx-auto my-3 break-inside-avoid" style={{maxWidth:width+'mm'}}>
+          <StudySheet layout={layout} index={index} text={passage.text} marks={marks?study.marks:[]}/>
         </div>)}
         <p className="text-xs">{ESV_COPYRIGHT.replace('Publishers.', 'Publishers. ESV Text Edition: 2025.').replace('translated into','translated in whole or in part into')} <a href="https://www.esv.org/">www.esv.org</a></p>
       </>}
-      <div className="mt-5 whitespace-pre-wrap leading-relaxed">{study.notes}</div>
+      {notes && study.notes && <section className="mt-5"><h2 className="break-after-avoid font-semibold">Personal notes</h2><div className="whitespace-pre-wrap leading-relaxed">{study.notes}</div></section>}
+      {include && extra && <section className="mt-6 break-before-page">
+        <h2 className="text-lg font-semibold">Commentary</h2><p className="text-sm">{extra.citation}</p>
+        {extra.sections.map(s=><div key={s.title}><h3 className="mt-4 break-after-avoid font-semibold">{s.title}</h3><div className="whitespace-pre-wrap leading-relaxed">{s.text}</div></div>)}
+      </section>}
     </article>}
   </main>
 }
-

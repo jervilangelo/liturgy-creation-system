@@ -112,7 +112,7 @@ function Workspace() {
   const sidebar = !focus && tab !== 'Reader'
   const reference = passage?.canonical ?? ref
   if(exporting && study)return <Suspense fallback={<p role="status">Opening preview…</p>}>
-    <StudyExport study={study} passage={passage} close={()=>setExporting(false)}/>
+    <StudyExport edition={edition} selection={{source:panel.source,ref:panel.independent??reference}} study={study} passage={passage} close={()=>setExporting(false)}/>
   </Suspense>
   return <main className="study-shell print:hidden mx-auto max-w-[1440px] px-2 py-3 sm:px-6">
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

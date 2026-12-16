@@ -1,15 +1,9 @@
+import { editions, type Edition } from '../../shared/editions'
 import type { Passage } from '../../shared/scripture'
-import { chapterOf } from './bible'
 
-export function quotationLimit(p: Passage, notes: string) {
-  const book = chapterOf(p.canonical)
-  if (!book || !/\d+(?::\d+)?(?:[–-]\d+(?::\d+)?)?$/.test(p.canonical) ||
-      /[,;]/.test(p.canonical) || /\d.*[a-z]/i.test(p.canonical.replace(/^[123] /,'')) ||
-      p.limited || !Number.isInteger(p.verses) || p.verses < 1 || p.verses > 500 || p.verses*2 >= book.verses)
-    return 'Choose a complete, single passage of up to 500 verses and less than half a book.'
-  const words = (s:string) => s.match(/[\p{L}\p{N}]+/gu)?.length ?? 0
-  const letters = (s:string) => s.replace(/[^\p{L}\p{N}]/gu,'').length
-  if (words(notes)<=3*words(p.text) || letters(notes)<=3*letters(p.text))
-    return 'For combined export, Scripture must comprise less than 25% of the text. Try a shorter passage.'
+export function exportLimit(edition:Edition,passage?:Passage){
+  if(!editions[edition].exportText)return 'PDF rights for '+edition+' Scripture and artwork are unconfirmed. Notes, references and public-domain commentary remain available.'
+  if(!passage || (passage.edition??'ESV')!==edition)return 'Scripture unavailable. Return to the reader to retry.'
+  if(passage.limited || !Number.isInteger(passage.verses) || passage.verses<1 || passage.verses>500)
+    return 'The passage may be incomplete. Select a shorter passage before exporting Scripture.'
 }
-
