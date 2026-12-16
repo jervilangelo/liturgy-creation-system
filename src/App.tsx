@@ -9,6 +9,7 @@ import { PresenceIndicator, SaveStatus } from './components/collab/CollabStatus'
 import { EditorNameDialog } from './components/collab/EditorNameDialog'
 import { CompletionIndicator } from './components/CompletionIndicator'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { ReminderHeader } from './components/ReminderHeader'
 import { Header } from './components/Header'
 import { LiturgyForm } from './components/LiturgyForm'
 import { LiturgyPreview } from './components/LiturgyPreview'
@@ -197,7 +198,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
 
   return (
     <div className="min-h-dvh pb-24 lg:pb-0">
-      <Header onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} />
+      {module==='planning' && active ? <ReminderHeader name={editorName} onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} /> : <Header module={module} onSignOut={onSignOut}/>}
 
       <main className="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>

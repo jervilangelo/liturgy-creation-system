@@ -31,7 +31,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
 
   return (
     <div ref={ref} className="relative shrink-0">
-      <h1 className="text-[17px] font-semibold tracking-tight">
+      <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -81,7 +81,7 @@ export function Header({ onSignOut, status, module }: { onSignOut?: () => void; 
         {module ? (
           <ModuleSwitcher module={module} />
         ) : (
-          <h1 className="text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
+          <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
         )}
         <div className="ml-auto flex items-center gap-1">{status}</div>
         {onSignOut && (

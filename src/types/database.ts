@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      reminders: {
+        Row: import('./reminder').Reminder
+        Insert: import('./reminder').ReminderFields
+        Update: import('./reminder').ReminderPatch
+        Relationships: []
+      }
       liturgies: {
         Row: {
           assignments: NonNullable<Json>
