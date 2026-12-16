@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
-import { BookOpen, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
+import { BookOpen, Download, ChevronDown, Maximize2, Minimize2, PanelRight, Plus } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
 import { createStudy, editStudy, deleteStudy, flush, visitReference, loadStudies, openStudy, useStudies, type Study } from '../services/studies'
@@ -12,6 +12,7 @@ import { Navigation } from '../components/study/Navigation'
 import { PreviousMinutes } from '../components/study/PreviousMinutes'
 import '../components/study/study.css'
 
+const StudyExport = lazy(()=>import('../components/study/StudyExport'))
 const Annotations = lazy(()=>import('../components/study/Annotations'))
 const tabs = ['Reader','Personal Notes','Previous MOM','My Studies'] as const
 type Tab = typeof tabs[number]
@@ -61,6 +62,7 @@ function Workspace() {
   const [error,setError] = useState('')
   const [attempt,retry] = useState(0)
   const [tab,setTab] = useState<Tab>(()=>matchMedia('(min-width: 1024px)').matches?'Personal Notes':'Reader')
+  const [exporting,setExporting]=useState(false)
   const [focus,setFocus] = useState(false)
   const [confirm,setConfirm] = useState<{study:Study;notes:boolean}>()
   const reader = useRef<HTMLDivElement>(null)
@@ -94,7 +96,10 @@ function Workspace() {
   const study = active?.reference === (passage?.canonical ?? ref) ? active : undefined
   const sidebar = !focus && tab !== 'Reader'
   const reference = passage?.canonical ?? ref
-  return <main className="study-shell mx-auto max-w-[1440px] px-2 py-3 sm:px-6">
+  if(exporting && study)return <Suspense fallback={<p role="status">Opening preview…</p>}>
+    <StudyExport study={study} passage={passage} close={()=>setExporting(false)}/>
+  </Suspense>
+  return <main className="study-shell print:hidden mx-auto max-w-[1440px] px-2 py-3 sm:px-6">
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
       <div className="flex min-w-0 basis-full items-center gap-2 sm:flex-1">
         <BookOpen aria-hidden="true" className="size-5 shrink-0 text-accent"/>
@@ -103,6 +108,7 @@ function Workspace() {
       <span role="status" className="text-xs text-muted">{status==='Saved'?'Saved locally':status}</span>
       <button className="study-btn" onClick={()=>setFocus(!focus)}>{focus?<Minimize2 size={16}/>:<Maximize2 size={16}/>}{focus?'Exit focus':'Focus'}</button>
       {!focus && <>
+        <button aria-label="Export PDF" title="Export PDF" className="study-btn" disabled={!study} onClick={()=>setExporting(true)}><Download size={16}/><span className="hidden sm:inline">Export PDF</span></button>
         <button className={primaryButton} disabled={!passage} onClick={()=>{createStudy(reference);setTab('Personal Notes')}}><Plus size={16}/>New Study</button>
         <button aria-label="Toggle sidebar" className="study-btn max-lg:hidden" onClick={()=>setTab(sidebar?'Reader':'Personal Notes')}><PanelRight size={17}/></button>
       </>}
@@ -157,7 +163,11 @@ function Workspace() {
       confirmLabel={confirm?.notes?'Clear notes':'Delete study'} onCancel={()=>setConfirm(undefined)} onConfirm={()=>{
         if (!confirm) return
         if (confirm.notes) editStudy(confirm.study.id,{notes:''})
-        else deleteStudy(confirm.study.id)
+        else {
+          const next=items.find(s=>s.id!==confirm.study.id)
+          deleteStudy(confirm.study.id)
+          if (next && active?.id===confirm.study.id) choose(next)
+        }
         setConfirm(undefined)
       }}/>
   </main>

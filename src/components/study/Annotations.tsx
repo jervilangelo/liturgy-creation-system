@@ -62,7 +62,7 @@ export default function Annotations({id,width,size,text,layout,marks,exit}:Props
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(active.current || document.querySelector('dialog[open]') || (e.target as HTMLElement).closest('input,textarea,select,[contenteditable]'))return
+      if(!container.current?.getClientRects().length || active.current || document.querySelector('dialog[open]') || (e.target as HTMLElement).closest('input,textarea,select,[contenteditable]'))return
       if(e.altKey)return
       if(e.ctrlKey||e.metaKey){
         if(e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo()}

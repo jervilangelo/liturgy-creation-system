@@ -56,6 +56,16 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Loading:** the poster code, font and background load only when the Poster tab is opened. The PNG is made only after the font and images have loaded.
 - **Side effects:** downloading never saves a liturgy or touches Google Sheets.
 
+## Study Area
+
+Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
+
+Studies live in IndexedDB on this browser profile. They are visible to anyone using it, even after sign-out. There is no cloud backup. Clearing site data, private browsing or storage eviction can erase studies. If storage fails, copy or print your notes before closing. Only references go through the existing authenticated Scripture endpoint. The app stores line offsets, geometry and a fingerprint for annotations without persisting the fetched passage. Reopening Scripture requires connectivity after a reload.
+
+Choose **Annotate passage** for pen (P), highlight (H), underline (U), text (T), eraser (E) or read (R). Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo while annotating. Marked pages scale as a unit. Switch to Reader for reflow on small screens. If the source changes, the app withholds marks to prevent misplaced annotations.
+
+**Export PDF** previews notes alone or with a reference. Print locally to PDF on A4 with browser headers and footers disabled. Combined export reuses the SVG pages for eligible private reflections. The app conservatively applies both the [ESV API conditions](https://api.esv.org/) and [Crossway quotation rules](https://www.crossway.org/permissions/). It requires a complete single range, up to 500 verses, under half a book and under 25% of the document by word and alphanumeric character count. Scripture-only exports are disabled. Users must confirm original notes and permitted use. These checks cannot determine rights to manually entered content.
+
 ## Service Review
 
 The second module, at **/service-review**, is the archive of the weekly planning meeting (Monday 8:00 PM, Manila time) that reviews the previous Sunday. Switch modules from the title in the header. Liturgy Planning stays open in the background, so its draft and any typing in progress are kept.
@@ -74,7 +84,8 @@ The second module, at **/service-review**, is the archive of the weekly planning
 - Type or paste the minutes, or use **Upload Text File** to import a UTF-8 `.txt` file locally. Confirm before replacing existing text. The original file stays on your device.
 - **Save Minutes** saves a draft or updates an existing finalized review. **Finalize Review** requires a meeting date, time, attendee and nonblank minutes.
 - **Edit Minutes** asks for confirmation on a finalized review. **Cancel Editing** asks before discarding changes.
-- **Copy MOM** copies only the document, preserving wording, spacing and line breaks.
+- **Raw Text** preserves the source. **Formatted Preview** derives metadata and sections locally from recognizable headings. A conflicting service date must be corrected before saving. Parsed attendees take precedence on save. Historical content is parsed on display without rewriting records.
+- **Copy MOM** offers the original document or a formatted copy. Use section controls to search, jump, expand or copy individual sections.
 - **Print / PDF** opens the browser print dialog with the meeting details and minutes.
 
 

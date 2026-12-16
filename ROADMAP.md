@@ -86,12 +86,20 @@
 ## Phase 8 — Service Review ✅
 
 - `/service-review` module with a header switcher, sharing sign-in, branding and the existing liturgy rendering
-- Reviewed Sunday's finalized liturgy (read-only) next to structured minutes: meeting info, attendees, editable, reorderable sections and points
+- Reviewed Sunday's finalized liturgy (read-only) next to plain-text minutes, meeting info and attendees
 - Drafts, finalize, edit-after-finalize with confirmation; version conflicts; local backup of unsaved edits; leave warnings
 - History with keyword, attendee and month search; previous-review reference; Copy MOM; A4 print
 - `service_reviews` table (additive migration, planning-account security rules)
 
+## Phase 9 — Study Area and minutes formatting (preview)
+
+- Deterministic metadata and section parsing, searchable formatted minutes and original-text preservation
+- Authenticated Bible reader, browser-local studies, finalized review lookup and SVG annotations
+- Client-side A4 preview and export with ESV quotation checks
+
 ## Later (not started)
+
+- [ ] Optional portable study backup and restore without Scripture text
 
 - [ ] Live co-editing of service reviews (the drafts architecture can be reused)
 
