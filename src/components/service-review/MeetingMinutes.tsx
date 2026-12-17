@@ -8,8 +8,16 @@ import { ChevronDown } from 'lucide-react'
 
 const action = 'min-h-10 rounded px-2 text-[13px] font-medium text-accent hover:bg-raised'
 
-export function MeetingMinutes({ review, print = false, search = '' }: { review: ServiceReview; print?: boolean; search?: string }) {
-  const mom = useMemo(() => parseMOM(review.content), [review.content])
+/**
+ * `first`: sections whose title matches are listed first, others keep their order. Display
+ * only; the minutes and their parsing are unchanged.
+ */
+export function MeetingMinutes({ review, print = false, search = '', first }: { review: ServiceReview; print?: boolean; search?: string; first?: RegExp }) {
+  const parsed = useMemo(() => parseMOM(review.content), [review.content])
+  const mom = useMemo(
+    () => (first ? { ...parsed, sections: [...parsed.sections.filter((s) => first.test(s.title)), ...parsed.sections.filter((s) => !first.test(s.title))] } : parsed),
+    [parsed, first],
+  )
   const [closed, setClosed] = useState<number[]>([])
   const [notice, setNotice] = useState('')
   const id = useId()
