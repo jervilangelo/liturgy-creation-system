@@ -192,6 +192,11 @@
     height:calc(100dvh - var(--toolbar-height) - var(--reminder-height) - 2 * var(--gutter));
     max-height:none;
   }
+  /* Poster Preview: fit the whole square between the tabs and the footer actions, no scrolling. */
+  .preview-card [role=tabpanel]:has(> .poster-preview) { display:flex; flex-direction:column }
+  .poster-preview { flex:1; min-height:0; display:flex; flex-direction:column }
+  .poster-stage { flex:1; min-height:120px; container-type:size; display:grid; place-items:center }
+  .poster-frame.poster-frame { width:min(100cqw, 100cqh) }
 }
 @media screen and (min-width: 1200px) {
   .workspace:has(> .module-rail) { padding-left:var(--rail-width) }

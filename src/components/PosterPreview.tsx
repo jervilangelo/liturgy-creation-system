@@ -73,8 +73,10 @@ export default function PosterPreview({ template, date, values }: Props) {
   }
 
   return (
-    <div>
-      <div className="relative aspect-square w-full overflow-hidden rounded-md bg-[#3b3832]">
+    <div className="poster-preview">
+      {/* On desktop the stage takes the panel's remaining height and the square fits inside it. */}
+      <div className="poster-stage">
+      <div className="poster-frame relative aspect-square w-full overflow-hidden rounded-md bg-[#3b3832]">
         <canvas
           ref={canvasRef}
           role="img"
@@ -86,6 +88,7 @@ export default function PosterPreview({ template, date, values }: Props) {
             {error ? `Poster unavailable: ${error}` : 'Preparing the poster…'}
           </p>
         )}
+      </div>
       </div>
 
       {layout && !layout.readable && (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ExternalLink, FileMusic, FolderSync, Music2, RefreshCw, Upload } from 'lucide-react'
+import { ExternalLink, FileDown, FileMusic, FolderSync, Music2, RefreshCw, Upload } from 'lucide-react'
 import { displaySongTitle } from '../../../shared/songs'
 import {
   MAX_CHORD_PDF,
@@ -20,7 +20,8 @@ import { useChordLibrary } from '../../hooks/useChordLibrary'
 import { supabase } from '../../lib/supabase'
 import { liturgyRepository } from '../../services/liturgyRepository'
 import { ChordApiError, fetchChordBlob, uploadChordPdf } from '../../services/chordLibrary'
-import { orderedSongs } from '../../utils/worship'
+import { chordsFileName, mergeChords, prepareChords, type ChordJob, type Prepared } from '../../services/chordMerge'
+import { download, orderedSongs } from '../../utils/worship'
 import { primaryButton, secondaryButton } from '../ActionButtons'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { bucket, loadPdf } from './pdf'
@@ -108,6 +109,10 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
   const [upload, setUpload] = useState<{ key: string; progress: number } | null>(null)
   const [replacement, setReplacement] = useState<{ file: File; song: Song; target: string | null; name: string } | null>(null)
   const [picking, setPicking] = useState(false)
+  const [bundle, setBundle] = useState<{ done: number; total: number } | null>(null)
+  const [bundleCheck, setBundleCheck] = useState<
+    { kind: 'missing'; jobs: ChordJob[]; missing: string[] } | { kind: 'failed'; jobs: ChordJob[]; prepared: Prepared[] } | null
+  >(null)
 
   // The saved liturgy's songs, in order of worship, kept current with Liturgy Planning.
   useEffect(() => {
@@ -232,6 +237,55 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
     }
   }
 
+  /** The selected sheet of every song in setlist order; a sheet used twice is included once. */
+  function setlist() {
+    const jobs: ChordJob[] = []
+    const missing: string[] = []
+    const seen = new Set<string>()
+    for (const song of songs ?? []) {
+      const v = view(song)
+      const title = displaySongTitle(song.title)
+      if (v.kind === 'sheet' || v.kind === 'legacy') {
+        const id = sheetVersion(v.sheet)
+        if (seen.has(id)) continue
+        seen.add(id)
+        jobs.push({ title, sheet: v.sheet, load: v.kind === 'legacy' ? loadLegacy : fetchChordBlob })
+      } else if (!missing.includes(title)) missing.push(title)
+    }
+    return { jobs, missing }
+  }
+
+  async function saveBundle(prepared: Prepared[]) {
+    setBundleCheck(null)
+    try {
+      download(await mergeChords(prepared), chordsFileName(date))
+      notify('Chord PDFs downloaded.')
+    } catch {
+      notify('Could not combine the chord PDFs. Retry.', true)
+    }
+  }
+
+  async function runBundle(jobs: ChordJob[]) {
+    if (bundle) return
+    setBundleCheck(null)
+    setBundle({ done: 0, total: jobs.length })
+    try {
+      const prepared = await prepareChords(jobs, (done) => setBundle({ done, total: jobs.length }))
+      // Failures are never dropped silently: retry, or choose to continue without them.
+      if (prepared.some((p) => 'error' in p)) setBundleCheck({ kind: 'failed', jobs, prepared })
+      else await saveBundle(prepared)
+    } finally {
+      setBundle(null)
+    }
+  }
+
+  function downloadAll() {
+    const { jobs, missing } = setlist()
+    if (!jobs.length || bundle) return
+    if (missing.length) setBundleCheck({ kind: 'missing', jobs, missing })
+    else void runBundle(jobs)
+  }
+
   async function sync() {
     const ok = await chords.refresh(true)
     notify(ok ? 'Chord library synced.' : (chords.error ?? 'Google Drive could not be reached.'), !ok)
@@ -287,8 +341,18 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
         <div className="worship-grid weekly">
           <section className="music-card bg-surface">
             <div className="music-bar">
-              <h2>Order of worship</h2>
-              <span className="text-muted">{songs.length} songs</span>
+              <h2>
+                Order of worship <span className="music-count">{songs.length} songs</span>
+              </h2>
+              <button
+                className={secondaryButton + ' chord-bundle'}
+                onClick={downloadAll}
+                disabled={!!bundle || !songs.some((s) => ['sheet', 'legacy'].includes(view(s).kind))}
+                aria-live="polite"
+              >
+                <FileDown size={16} aria-hidden="true" className={bundle ? 'chord-pulse' : ''} />
+                {bundle ? `Preparing chord PDFs… ${bundle.done} of ${bundle.total}` : 'Download All Chords'}
+              </button>
             </div>
             <ol>
               {songs.map((s, i) => {
@@ -439,6 +503,59 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
           }}
         />
       )}
+      <ConfirmDialog
+        open={bundleCheck?.kind === 'missing'}
+        title="Some songs have no chord sheet"
+        message={
+          bundleCheck?.kind === 'missing'
+            ? `${bundleCheck.jobs.length} ${bundleCheck.jobs.length === 1 ? 'song has' : 'songs have'} a chord PDF. ${bundleCheck.missing.length} ${bundleCheck.missing.length === 1 ? 'does' : 'do'} not:`
+            : ''
+        }
+        confirmLabel="Download Available Chords"
+        onCancel={() => setBundleCheck(null)}
+        onConfirm={() => bundleCheck && void runBundle(bundleCheck.jobs)}
+      >
+        {bundleCheck?.kind === 'missing' && (
+          <ul className="chord-missing">
+            {bundleCheck.missing.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
+      </ConfirmDialog>
+      {bundleCheck?.kind === 'failed' &&
+        (() => {
+          const failed = bundleCheck.prepared.filter((p) => 'error' in p)
+          const ready = bundleCheck.prepared.length - failed.length
+          return (
+            <ConfirmDialog
+              open
+              title="Some chord PDFs could not be added"
+              message={
+                ready
+                  ? `${ready} of ${bundleCheck.prepared.length} chord PDFs are ready. Retry, or download without these:`
+                  : 'None of the chord PDFs could be retrieved:'
+              }
+              confirmLabel={ready ? `Download ${ready} Available` : 'Retry'}
+              onCancel={() => setBundleCheck(null)}
+              onConfirm={() => void (ready ? saveBundle(bundleCheck.prepared) : runBundle(bundleCheck.jobs))}
+            >
+              <ul className="chord-missing">
+                {failed.map((p) => (
+                  <li key={p.title}>
+                    {p.title}
+                    <small>{'error' in p && p.error}</small>
+                  </li>
+                ))}
+              </ul>
+              {ready > 0 && (
+                <button type="button" className="mt-3 text-sm font-medium underline" onClick={() => void runBundle(bundleCheck.jobs)}>
+                  Retry
+                </button>
+              )}
+            </ConfirmDialog>
+          )
+        })()}
       <ConfirmDialog
         open={!!replacement}
         title="Replace chord sheet?"
