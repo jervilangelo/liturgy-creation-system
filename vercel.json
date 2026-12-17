@@ -41,6 +41,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/worship-planning", "destination": "/index.html" },
+    { "source": "/worship-planning/(.*)", "destination": "/index.html" },
     { "source": "/study-area", "destination": "/index.html" },
     { "source": "/study-area/(.*)", "destination": "/index.html" },
     {

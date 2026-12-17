@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      music_schedules: {
+        Row: { month_start: string; services: Json; version: number; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      chord_sheets: {
+        Row: { song_key: string; object_path: string; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       reminders: {
         Row: import('./reminder').Reminder
         Insert: import('./reminder').ReminderFields & {id?:string}
@@ -212,6 +224,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_music_schedule: {
+        Args: { p_month: string; p_services: Json; p_version: number; p_confirm: Json }
+        Returns: number
+      }
+      attach_chord_sheet: {
+        Args: { p_song: string; p_path: string; p_previous: string | null }
+        Returns: undefined
+      }
       draft_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
       draft_state: {
         Args: {

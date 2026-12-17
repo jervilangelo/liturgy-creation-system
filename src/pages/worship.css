@@ -1,0 +1,343 @@
+.worship {
+  font-size: 14px;
+}
+.worship :is(h2, legend) {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-size: 17px;
+}
+.music-tools,
+.music-bar,
+.music-switch,
+.music-date,
+.pdf-controls,
+.music-song {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.music-tools,
+.music-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.music-tools {
+  margin-bottom: var(--gutter);
+  gap: 12px;
+}
+.music-switch {
+  background: var(--color-raised);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 2px;
+}
+.music-switch button,
+.music-date button,
+.pdf-controls button,
+.music-song button,
+.music-song a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.worship svg {
+  flex-shrink: 0;
+  stroke-width: 1.75;
+}
+.music-switch svg,
+.music-date svg,
+.pdf-controls svg {
+  width: 17px;
+  height: 17px;
+}
+.music-switch button {
+  padding: 0 14px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.music-switch button[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+  box-shadow: var(--card-shadow);
+  font-weight: 600;
+}
+.music-date :is(button, input),
+.music-row :is(input, select) {
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
+  min-width: 0;
+  background: var(--color-surface);
+  height: 40px;
+  padding: 0 11px;
+}
+.music-date input {
+  text-align: center;
+  min-width: 170px;
+}
+.music-date button:hover,
+.pdf-controls button:enabled:hover,
+.music-song button:hover {
+  background: var(--color-raised);
+}
+.worship-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--gutter);
+  align-items: start;
+}
+.worship-grid.weekly {
+  grid-template-columns: minmax(310px, 2fr) minmax(0, 3fr);
+}
+.music-card {
+  border: 1px solid var(--color-line);
+  border-radius: 15px;
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+  overflow: clip;
+}
+.music-bar {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.music-bar:last-child {
+  border-top: 1px solid var(--color-rule);
+  border-bottom: 0;
+}
+.music-bar h2 {
+  flex: 1;
+  min-width: 130px;
+  overflow-wrap: anywhere;
+}
+.music-row {
+  margin: 18px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--color-rule);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.music-row legend {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.music-row label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.music-row label:first-of-type {
+  grid-column: 1/-1;
+}
+.music-row :is(input, select) {
+  font-size: 14px;
+  font-weight: 400;
+  background: var(--color-input, var(--color-surface));
+}
+.music-side {
+  position: sticky;
+  top: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--gutter) * 2);
+}
+.music-document {
+  padding: 20px;
+  overflow: auto;
+  line-height: 1.55;
+}
+.music-poster {
+  width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+}
+.music-song {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-rule);
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.music-song button {
+  flex: 1;
+  min-width: 160px;
+  justify-content: start;
+  text-align: left;
+  padding: 9px;
+  gap: 12px;
+  line-height: 1.4;
+}
+.music-song button[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+}
+.music-song button span:first-child {
+  color: var(--color-accent);
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.music-song button span + span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.music-song small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.music-song a {
+  font-size: 13px;
+  color: var(--color-accent);
+  gap: 3px;
+  padding: 3px;
+}
+.music-song a:hover {
+  text-decoration: underline;
+}
+.music-empty {
+  display: grid;
+  min-height: 280px;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.music-empty p {
+  color: var(--color-muted);
+  max-width: 40ch;
+}
+.music-empty svg {
+  color: var(--color-accent);
+  margin-bottom: 4px;
+}
+.pdf-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-surface);
+}
+.pdf-panel.pdf-full,
+.pdf-panel:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  height: 100dvh;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.pdf-controls {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px;
+  gap: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-controls button {
+  min-width: 36px;
+}
+.pdf-controls button:disabled {
+  opacity: 0.4;
+}
+.pdf-scroll {
+  background: var(--color-raised);
+  height: calc(100dvh - 310px);
+  min-height: 170px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pdf-scroll canvas {
+  max-width: none;
+  margin: 12px auto;
+}
+.pdf-scroll p {
+  padding: 18px;
+}
+.pdf-full .pdf-scroll,
+.pdf-panel:fullscreen .pdf-scroll {
+  flex: 1;
+  height: auto;
+}
+@media (max-width: 940px) {
+  .worship-grid,
+  .worship-grid.weekly {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .music-side {
+    position: static;
+    max-height: none;
+  }
+  .weekly ol {
+    max-height: 38dvh;
+    overflow: auto;
+  }
+  .pdf-scroll {
+    height: 65dvh;
+  }
+}
+@media (max-width: 640px) {
+  .music-switch,
+  .music-date {
+    width: 100%;
+  }
+  .music-switch button,
+  .music-date input {
+    flex: 1;
+    padding: 0 5px;
+  }
+  .music-switch button {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .music-switch svg {
+    display: none;
+  }
+  .music-bar {
+    padding: 12px;
+  }
+  .music-bar > button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .music-song {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 6px;
+  }
+  .music-song button {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    min-width: 0;
+  }
+  .music-song a {
+    grid-column: 2;
+    min-height: 34px;
+  }
+  .music-row {
+    margin: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .music-row :is(input, select),
+  .music-date input {
+    font-size: 16px;
+    height: 44px;
+  }
+  .music-switch button,
+  .music-date button,
+  .pdf-controls button {
+    min-height: 44px;
+  }
+  .pdf-controls button {
+    min-width: 32px;
+  }
+}
+@media (forced-colors: active) {
+  .worship button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

@@ -1,6 +1,6 @@
 import { formatServiceDate } from '../utils/dateUtils'
 import { Appearance } from './Appearance'
-import { BookOpen, CalendarDays, ClipboardList, Check, ChevronDown, LogOut } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardList, Music2, Check, ChevronDown, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
 
@@ -8,6 +8,7 @@ const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
 
 const MODULES: { id: Module; label: string }[] = [
   { id: 'planning', label: 'Liturgy Planning' },
+  { id: 'worship', label: 'Worship Planning' },
   { id: 'review', label: 'Service Review' },
   { id: 'study', label: 'Study Area' },
 ]
@@ -69,7 +70,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
   )
 }
 
-const icons = { planning: CalendarDays, review: ClipboardList, study: BookOpen }
+const icons = { planning: CalendarDays, worship: Music2, review: ClipboardList, study: BookOpen }
 
 function ModuleRail({ module, savedDate }: { module: Module; savedDate?: string }) {
   return (

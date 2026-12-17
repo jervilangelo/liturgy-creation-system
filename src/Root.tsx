@@ -7,6 +7,10 @@ import { useModule } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
 
+const WorshipPage = lazy(() => import('./pages/WorshipPage').catch(() => ({
+  default: () => <LoadingScreen status="failed" />,
+})))
+
 const StudyAreaPage = lazy(() => import('./pages/StudyAreaPage').catch(() => ({
   default: () => <LoadingScreen status="failed" />,
 })))
@@ -54,12 +58,14 @@ function Workspace() {
   const module = useModule()
   const reviewing = module === 'review'
   const studying = module === 'study'
-  const [planningMounted, setPlanningMounted] = useState(!studying)
-  if (!studying && !planningMounted) setPlanningMounted(true)
+  const worship = module === 'worship'
+  const independent = studying || worship
+  const [planningMounted, setPlanningMounted] = useState(!independent)
+  if (!independent && !planningMounted) setPlanningMounted(true)
   const [planning, setPlanning] = useState<StartupStatus>('loading')
   const [review, setReview] = useState<StartupStatus>(reviewing ? 'loading' : 'ready')
   // Stop reporting after initial entry so later refreshes use inline feedback.
-  const started = studying || planning === 'ready' && (!reviewing || review === 'ready')
+  const started = independent || planning === 'ready' && (!reviewing || review === 'ready')
   const failed = planning === 'failed' || (reviewing && review === 'failed')
   const onSignOut = () => void signOut()
 
@@ -68,9 +74,12 @@ function Workspace() {
       <LoadingScreen status={started ? 'ready' : failed ? 'failed' : 'loading'} />
       <div inert={!started} aria-hidden={!started}>
         {/* Keep planning mounted to preserve the draft and live connection across modules. */}
-        {planningMounted && <div hidden={reviewing || studying}>
+        {planningMounted && <div hidden={reviewing || independent}>
           <App onSignOut={onSignOut} module="planning" active={started && module === 'planning'} onStartup={started ? undefined : setPlanning} />
         </div>}
+        {worship && <Suspense fallback={<LoadingScreen status="loading" />}>
+          <WorshipPage onSignOut={onSignOut} />
+        </Suspense>}
         {studying && <Suspense fallback={<LoadingScreen status="loading" />}>
           <StudyAreaPage onSignOut={onSignOut} />
         </Suspense>}

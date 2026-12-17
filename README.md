@@ -62,6 +62,17 @@ In Study Area, open Reading settings and choose Paper Mode for a light reading s
 - **Loading:** the poster code, font and background load only when the Poster tab is opened. The PNG is made only after the font and images have loaded.
 - **Side effects:** downloading never saves a liturgy or touches Google Sheets.
 
+## Worship Planning
+
+Open **Worship Planning** from the signed-in module switcher or sidebar at `/worship-planning`.
+
+- **Weekly Worship** reads the saved liturgy for the selected Sunday. It retains repeated songs, CPP selections and the fixed Communion song. Changes arrive through Supabase Realtime. SongList listening and chord links open separately.
+- **Chord sheets** are private, password-free PDFs up to 15 MB. PDF.js loads only when a sheet is opened or uploaded. The app reuses a sheet across services using the same normalized title as SongList. Identical titles share a PDF. A renamed title may require a new upload. Replacing a PDF requires confirmation and checks the previous object path before switching the reference.
+- **Music Team Schedule** saves one versioned record per calendar month. Copy the text or export a 2160 × 2700 PNG from the current editor. Clear resets the editor after confirmation. Save persists those changes.
+- Saving a nonblank leader updates the corresponding working draft and any saved liturgy in one transaction. The app lists conflicting leaders before applying changes. Blank leaders leave existing liturgy assignments intact. Changes to a liturgy alone do not rewrite the monthly schedule. The existing Last Sung and workbook exports remain tied to the planner’s finalized save action.
+
+Apply `20261217090000_worship_planning.sql` after the existing migrations. It configures the private `worship-chords` bucket, restricted access for the planning account, Realtime and the save functions. No additional browser secrets are required.
+
 ## Study Area
 
 Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.

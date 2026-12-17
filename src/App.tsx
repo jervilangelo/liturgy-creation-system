@@ -80,8 +80,8 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
   // Another device finalized or reopened this date: refresh the saved record shown here.
   const reloadSaved = saved.reload
   useEffect(() => {
-    if (collab?.ready) void reloadSaved()
-  }, [collab?.status, collab?.finalizedAt, collab?.ready, reloadSaved])
+    if (active && collab?.ready) void reloadSaved()
+  }, [collab?.status, collab?.finalizedAt, collab?.ready, active, reloadSaved])
   // Finalization is announced before the finalizing device has stored the record; look again
   // a few times (bounded) until it appears.
   const awaitingRecord = !!collab && collab.status === 'finalized' && !saved.loading && !saved.record
