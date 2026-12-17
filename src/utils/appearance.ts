@@ -16,7 +16,7 @@ export function resolveMode(mode: Mode, prefersDark: boolean) {
 export const themes = [
   { id: 'classic', name: 'macOS Classic', note: 'Neutral, native, gold accents' },
   { id: 'glass', name: 'Liquid Glass', note: 'Translucent, layered, floating' },
-  { id: 'heritage', name: 'ECC Heritage', note: 'Ivory, cream and antique gold' },
+  { id: 'heritage', name: 'ECCM', note: 'Ivory, cream and antique gold' },
   { id: 'mono', name: 'Monochrome', note: 'Black, white and fine lines' },
   { id: 'nordic', name: 'Nordic', note: 'Cool slate and muted blue' },
   { id: 'midnight', name: 'Midnight', note: 'Graphite and champagne gold' },
