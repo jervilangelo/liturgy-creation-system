@@ -11,6 +11,10 @@ const WorshipPage = lazy(() => import('./pages/WorshipPage').catch(() => ({
   default: () => <LoadingScreen status="failed" />,
 })))
 
+const BulletinPage = lazy(() => import('./pages/BulletinPage').catch(() => ({
+  default: () => <LoadingScreen status="failed" />,
+})))
+
 const StudyAreaPage = lazy(() => import('./pages/StudyAreaPage').catch(() => ({
   default: () => <LoadingScreen status="failed" />,
 })))
@@ -59,7 +63,8 @@ function Workspace() {
   const reviewing = module === 'review'
   const studying = module === 'study'
   const worship = module === 'worship'
-  const independent = studying || worship
+  const bulletin = module === 'bulletin'
+  const independent = studying || worship || bulletin
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
   const [planning, setPlanning] = useState<StartupStatus>('loading')
@@ -79,6 +84,9 @@ function Workspace() {
         </div>}
         {worship && <Suspense fallback={<LoadingScreen status="loading" />}>
           <WorshipPage onSignOut={onSignOut} />
+        </Suspense>}
+        {bulletin && <Suspense fallback={<LoadingScreen status="loading" />}>
+          <BulletinPage onSignOut={onSignOut} />
         </Suspense>}
         {studying && <Suspense fallback={<LoadingScreen status="loading" />}>
           <StudyAreaPage onSignOut={onSignOut} />

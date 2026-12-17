@@ -36,6 +36,7 @@ export function parseGviz(text: string): Song[] {
   const lastSung = col(COLUMNS.lastSung) >= 0 ? col(COLUMNS.lastSung) : cols.findIndex((c) => c.type === 'date')
   const lyrics = col(COLUMNS.lyrics)
   const theme = col(COLUMNS.theme)
+  const author = col(COLUMNS.author)
   const chords = col(COLUMNS.chords)
 
   const songs: Song[] = []
@@ -47,6 +48,7 @@ export function parseGviz(text: string): Song[] {
     songs.push({
       title: name,
       themes: parseThemes(cellText(row[theme]) ?? ''),
+      ...(author >= 0 && cellText(row[author])?.trim() && { author: cellText(row[author])!.trim() }),
       lastSung: sheetDate(row[lastSung]?.v),
       lyricsUrl: isHttpUrl(lyricsText) ? lyricsText.trim() : null,
       chordsUrl: isHttpUrl(chordsText) ? chordsText.trim() : null,

@@ -133,3 +133,12 @@
 - [ ] Move the assignment lists from `src/config/assignments.ts` into the database, so they can be edited without a deploy
 - [ ] Optional custom domain
 - [ ] Retire the GitHub Pages prototype once the team uses production
+
+## Bulletin module ✅
+
+- Ordinary Sunday booklet and CPP Sunday insert reproduced from the Canva references, with the same fonts, positions and imposition
+- Editor with direct text editing, guides, layers, pages, undo and redo; Edit, Preview and Print layout views
+- Filled one way from Liturgy Planning, with refresh, override tracking and restore
+- Reusable lyrics library, ESV Scripture with reference checking, vector PDF export and printing
+- Next: the Communion Sunday template, once its reference is available; kerning in PDF text
+

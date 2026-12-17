@@ -18,6 +18,8 @@ export interface Song {
   /** True when the cell has text (e.g. "Lyrics") but its URL isn't readable from this source. */
   lyricsInSheet?: boolean
   chordsInSheet?: boolean
+  /** "WORDS AND MUSIC BY", when the sheet has it: the bulletin's attribution line. */
+  author?: string
 }
 
 /** Header labels in the SongList sheet. Columns are found by these, never by position. */
@@ -27,6 +29,7 @@ export const COLUMNS = {
   lastSung: 'Last Sung',
   chords: 'Chords Link',
   theme: 'THEME',
+  author: 'WORDS AND MUSIC BY',
 } as const
 
 export const COMMUNION_SONG = 'Behold The Lamb'

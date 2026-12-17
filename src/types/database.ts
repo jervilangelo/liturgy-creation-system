@@ -37,6 +37,45 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      bulletins: {
+        Row: {
+          id: string
+          service_date: string
+          template_id: string
+          template_version: number
+          document: Json
+          source: Json
+          version: number
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: { service_date: string; template_id: string; template_version: number; document: Json; source: Json; updated_by?: string | null }
+        Update: { document?: Json; source?: Json; version?: number; template_version?: number; updated_by?: string | null }
+        Relationships: []
+      }
+      bulletin_defaults: {
+        Row: { key: string; value: Json; updated_by: string | null; updated_at: string }
+        Insert: { key: string; value: Json; updated_by?: string | null }
+        Update: { value?: Json; updated_by?: string | null }
+        Relationships: []
+      }
+      song_lyrics: {
+        Row: {
+          id: string
+          song_key: string
+          title: string
+          arrangement: string
+          lyrics: string
+          attribution: string
+          copyright: string
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: { song_key: string; title: string; arrangement?: string; lyrics: string; attribution?: string; copyright?: string; updated_by?: string | null }
+        Update: { title?: string; lyrics?: string; attribution?: string; copyright?: string; updated_by?: string | null }
+        Relationships: []
+      }
       member_unavailability: {
         Row: {
           id: string

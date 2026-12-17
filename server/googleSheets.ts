@@ -211,6 +211,7 @@ export function songsFromGrid(rowData: { values?: SongCell[] }[]): Song[] {
   const headers = rowData.map((r) => (r.values ?? []).map((c) => c.formattedValue ?? ''))
   const layout = findLayout(headers)
   const theme = headers[layout.headerRow].findIndex((s) => sameHeader(s, COLUMNS.theme))
+  const author = headers[layout.headerRow].findIndex((s) => sameHeader(s, COLUMNS.author))
   const songs: Song[] = []
   for (const row of rowData.slice(layout.headerRow + 1)) {
     const cells = row.values ?? []
@@ -224,6 +225,7 @@ export function songsFromGrid(rowData: { values?: SongCell[] }[]): Song[] {
     songs.push({
       title, titleUrls: links(cells[layout.title]),
       themes: parseThemes(cells[theme]?.formattedValue),
+      ...(author >= 0 && cells[author]?.formattedValue?.trim() && { author: cells[author]!.formattedValue!.trim() }),
       lastSung: sheetDate(date?.effectiveValue?.numberValue ?? date?.formattedValue),
       lyricsUrl, chordsUrl,
       ...(extraLyrics.length && { extraLyrics }),

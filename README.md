@@ -90,6 +90,52 @@ Apply `20261217090000_worship_planning.sql`, then `20261217120000_drive_chord_li
    If the folder is moved to a **shared drive** instead, steps 3.1–3.4 aren't needed: add the service account as a **Content manager**.
 4. `CHORDS_DRIVE_FOLDER_ID` overrides the folder, for example with a test copy in Preview. It defaults to the shared chord folder.
 
+## Bulletin
+
+Open **Bulletin** from the sidebar, or go to `/bulletin`. It replaces the weekly Canva preparation. The templates were reproduced from `src/Bulletin_OrdinarySunday.pdf` and `src/CPP_TEMPLATE.pdf`, two reference files that are never modified.
+
+- **Templates.**
+  - *Ordinary Sunday* is a folded booklet: a front and a back cover with ten numbered pages, on A2 landscape sheets of two A3 panels (1683.75 × 1190.25 pt).
+  - *CPP Sunday* is the song insert, printed twice per A2 sheet and cut in half.
+  - *Communion Sunday* is shown but disabled until its template exists.
+  - The suggested template follows Liturgy Planning's own template for the date.
+- **One document, three views.**
+  - *Edit* shows pages in reading order.
+  - *Preview* shows reading spreads.
+  - *Print layout* shows the imposed sheets. For the Ordinary booklet these are back|front, 1|10, 9|2, 3|8, 7|4 and 5|6, exactly as in the Canva PDF.
+  - Added pages are imposed automatically. A folded booklet needs a multiple of four pages, and the Pages panel offers to add the missing blank pages. Nothing is reordered silently.
+- **Filled from Liturgy Planning, one way.**
+  - The finalized liturgy for the date fills the cover, the song titles, the attributions (from the SongList's *WORDS AND MUSIC BY*), the reading and the assignments.
+  - Editing the bulletin never changes the liturgy, Last Sung or the schedule workbook.
+  - Each linked field remembers what it was filled with. *Refresh* lists liturgy changes, updates unedited fields and leaves fields edited in the bulletin alone unless you choose them. Any field can be restored.
+  - Cover page numbers follow their content.
+- **Editing.**
+  - Click to select. Drag to move, with guides and snapping. Use the handles to resize.
+  - Double-click text to type with bold, italic, underline and superscript.
+  - Arrow keys nudge an element; hold Shift for larger steps.
+  - Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z, C, V and D work as expected, and Delete removes the selection.
+  - Text boxes have Manual, Auto Fit (never below a minimum size) and Expand fitting, plus columns. Overflow is flagged in the editor, never in the PDF.
+  - Recurring elements start locked.
+- **Lyrics.**
+  - Paste, type or import lyrics. Lines such as *Verse 1*, *Chorus* or *Repeat Refrain* become headings.
+  - *Save to library* keeps them for future Sundays, per song and arrangement. Editing a bulletin never changes the library.
+  - Lyrics are never fetched from websites or generated.
+- **Scripture.**
+  - The congregational reading is loaded from the ESV API, in two columns with alternate verses in bold.
+  - Each export checks that the verses match the printed reference. The Canva sample printed Matthew 7:1-11 under *Matthew 7:12-20*; this check would have caught that.
+- **Export.**
+  - *Download PDF* produces either the print-ready booklet (`ECCM-Bulletin-YYYY-MM-DD.pdf`) or reading order (`…-Reading.pdf`).
+  - Both are vector PDFs with Charis SIL and Arimo embedded, so text stays selectable.
+  - *Print* opens the system dialog on the imposed document, with notes on scaling and duplex.
+  - Before either, a check lists overflow, elements past the page edge, Scripture mismatches, missing lyrics or attributions and an incomplete booklet.
+- **Assets.**
+  - The logo and the Chinabank InstaPay QR are copied from the reference PDF. The InstaPay QR is cropped losslessly from the original card.
+  - The newcomer QR, drawn as vectors in the original, was rebuilt module for module.
+  - Both QR codes were verified to decode to the original payloads.
+- **Fonts.** Charis SIL (SIL OFL 1.1) and Arimo (SIL OFL 1.1) are in `src/bulletin/fonts`, with their licences. They are loaded only by this module.
+
+Apply `20261217140000_bulletins.sql`. It adds the `bulletins`, `bulletin_defaults` and `song_lyrics` tables, all restricted to the planning account. Until it is applied, bulletins, defaults and lyrics are kept on the device that made them, and the module says so.
+
 ## Study Area
 
 Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
