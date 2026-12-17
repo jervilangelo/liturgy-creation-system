@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { modeFrom, resolveMode, type Mode } from '../utils/appearance'
+import { DEFAULT_THEME, modeFrom, resolveMode, themeFrom, type Mode, type Theme } from '../utils/appearance'
 
 const root = document.documentElement
 const scheme = matchMedia('(prefers-color-scheme: dark)')
@@ -14,9 +14,9 @@ function subscribe(fn: () => void) {
   return () => { listeners.delete(fn) }
 }
 
-function apply(mode: Mode, paper: boolean) {
+function apply(mode: Mode, paper: boolean, design: Theme = currentTheme()) {
   const theme = resolveMode(mode, scheme.matches)
-  if (theme !== root.dataset.theme) {
+  if (theme !== root.dataset.theme || design !== root.dataset.uiTheme) {
     root.classList.add('changing-theme')
     window.clearTimeout(timer)
     timer = window.setTimeout(() => root.classList.remove('changing-theme'), 240)
@@ -24,11 +24,15 @@ function apply(mode: Mode, paper: boolean) {
   root.dataset.theme = theme
   root.dataset.appearance = mode
   root.dataset.paper = String(paper)
-  chrome.content = theme === 'dark' ? '#111315' : '#f4f4f2'
+  root.dataset.uiTheme = design
+  // The browser's toolbar colour follows the theme's own background.
+  chrome.content = getComputedStyle(root).getPropertyValue('--color-ground').trim() || (theme === 'dark' ? '#111315' : '#f4f4f2')
   listeners.forEach(fn => fn())
 }
 
 const current = () => modeFrom(root.dataset.appearance ?? null)
+const currentTheme = () => themeFrom(root.dataset.uiTheme ?? null)
+export const useTheme = () => useSyncExternalStore(subscribe, currentTheme)
 const paper = () => root.dataset.paper === 'true'
 const darkReading = () => root.dataset.theme === 'dark' && !paper()
 export const useAppearance = () => useSyncExternalStore(subscribe, current)
@@ -42,6 +46,16 @@ export function setAppearance(mode:Mode) {
   apply(mode,paper())
   persist('eccm.appearance',mode)
 }
+/** Theme and appearance are independent: changing one never resets the other. */
+export function setTheme(design:Theme) {
+  apply(current(),paper(),design)
+  persist('eccm.theme',design)
+}
+export function resetAppearance() {
+  apply('light',paper(),DEFAULT_THEME)
+  persist('eccm.appearance','light')
+  persist('eccm.theme',DEFAULT_THEME)
+}
 export function setPaper(value:boolean) {
   apply(current(),value)
   persist('eccm.paper',String(value))
@@ -53,5 +67,6 @@ scheme.addEventListener('change',()=>{
 window.addEventListener('storage',event=>{
   if(event.key==='eccm.appearance')apply(modeFrom(event.newValue),paper())
   if(event.key==='eccm.paper')apply(current(),event.newValue==='true')
-  if(event.key===null)apply(modeFrom(null),false)
+  if(event.key==='eccm.theme')apply(current(),paper(),themeFrom(event.newValue))
+  if(event.key===null)apply(modeFrom(null),false,DEFAULT_THEME)
 })

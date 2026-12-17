@@ -1,0 +1,304 @@
+/*
+ * Theme materials and the theme picker. Colours, radii and shadows come from theme-tokens.css;
+ * this file adds only what tokens cannot express: Liquid Glass materials and thumbnails.
+ * Screen only: posters, PDFs and printed documents never change with the theme.
+ */
+@import './theme-tokens.css';
+
+@media screen {
+  /* Theme switches cross-fade colours briefly, without moving or remounting anything. */
+  @media (prefers-reduced-motion: no-preference) {
+    .changing-theme :is(.music-card, .preview-card, .module-rail, .app-header, .song-picker, .appearance-menu, .pdf-group, .skeleton-bar) {
+      transition: background-color 200ms ease-out, border-color 200ms ease-out, color 180ms ease-out, box-shadow 200ms ease-out;
+    }
+  }
+
+  /* Monochrome: neutral selection, no tinted card shadows. */
+  :root[data-ui-theme='mono'] .music-card,
+  :root[data-ui-theme='mono'] .preview-card {
+    box-shadow: none;
+  }
+
+  /* ---------- Liquid Glass ---------- */
+  :root[data-ui-theme='glass'] {
+    --glass-blur: 22px;
+    --glass-edge: #ffffffa6;
+    --glass-shine: inset 0 1px 0 #ffffffcc, inset 0 0 0 0.5px #ffffff59;
+  }
+  :root[data-ui-theme='glass'][data-theme='dark'] {
+    --glass-edge: #ffffff26;
+    --glass-shine: inset 0 1px 0 #ffffff1f, inset 0 0 0 0.5px #ffffff0f;
+  }
+  /* A quiet ambient field so the materials have something to refract. Fixed, so it never repaints on scroll. */
+  :root[data-ui-theme='glass'] body {
+    background:
+      radial-gradient(55% 45% at 8% 0%, #e2ad4329, transparent 70%),
+      radial-gradient(45% 40% at 100% 12%, #7fa2d22b, transparent 70%),
+      radial-gradient(60% 50% at 75% 100%, #b8a6dc24, transparent 72%),
+      var(--color-ground) fixed;
+  }
+  :root[data-ui-theme='glass'][data-theme='dark'] body {
+    background:
+      radial-gradient(55% 45% at 8% 0%, #e2ad431c, transparent 70%),
+      radial-gradient(45% 40% at 100% 12%, #4d6fa82e, transparent 70%),
+      radial-gradient(60% 50% at 75% 100%, #6b55a324, transparent 72%),
+      var(--color-ground) fixed;
+  }
+  /* Reading and editing surfaces: near-opaque, no blur (keeps scrolling smooth), a fine glass edge. */
+  :root[data-ui-theme='glass'] :is(.workspace section.bg-surface, .workspace main form.bg-surface, .preview-card, .music-card, .study-board, .study-panel) {
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-shine), var(--card-shadow);
+  }
+
+  /* Materials: only where it helps, and only when the browser can blur. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    /* Floating sidebar and toolbar. */
+    @media (min-width: 1200px) {
+      :root[data-ui-theme='glass'] .module-rail {
+        inset: 10px auto 10px 10px;
+        width: calc(var(--rail-width) - 14px);
+        border: 1px solid var(--glass-edge);
+        border-radius: 18px;
+        box-shadow: var(--glass-shine), var(--shadow-float);
+        backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+      }
+    }
+    /* The toolbar takes the glass tint but no backdrop filter: a filter would become the containing
+       block for the live-status indicator it positions over the sidebar. */
+    :root[data-ui-theme='glass'] .app-header {
+      background: var(--toolbar-bg);
+      border-bottom-color: var(--glass-edge);
+    }
+    /* Menus, popovers, dialogs and notification panels float as glass sheets. */
+    :root[data-ui-theme='glass'] :is(.appearance-menu, .song-picker, dialog, [role='menu'], .popover) {
+      background: var(--color-elevated) !important;
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-shine), var(--shadow-float);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+    /* Segmented controls: a frosted track with a lifted, specular selection. */
+    :root[data-ui-theme='glass'] :is(.music-switch, .preview-card [role='tablist'], .cpp-mode, .pdf-group) {
+      background: color-mix(in srgb, var(--color-raised) 62%, transparent);
+      box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    :root[data-ui-theme='glass'] :is(.music-switch button[aria-pressed='true'], .cpp-mode [aria-checked='true']) {
+      box-shadow: var(--glass-shine), 0 1px 3px #0000001f;
+    }
+    /* Skeletons: a translucent material with only a faint sheen. */
+    :root[data-ui-theme='glass'] .skeleton-bar {
+      background-color: var(--color-skeleton);
+      animation-duration: 2.6s;
+    }
+  }
+  /* People who ask for less transparency get the same layout on solid surfaces. */
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-ui-theme='glass'] {
+      --rail: var(--color-raised);
+      --toolbar-bg: var(--color-surface);
+      --color-elevated: var(--color-surface);
+    }
+    :root[data-ui-theme='glass'] :is(.module-rail, .appearance-menu, .song-picker, dialog, .music-switch, .cpp-mode) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* ---------- Theme picker ---------- */
+  .appearance-menu.theme-menu {
+    width: min(372px, calc(100vw - 24px));
+    max-height: calc(100dvh - 80px);
+    overflow: auto;
+    padding: 14px;
+  }
+  .theme-menu legend {
+    margin: 2px 2px 8px;
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .theme-menu fieldset + fieldset {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-rule);
+  }
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+  }
+  .theme-option {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .theme-option input,
+  .mode-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .theme-option .swatch {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color 150ms ease-out, transform 120ms ease-out;
+  }
+  .theme-option:hover .swatch {
+    outline-color: var(--color-line);
+  }
+  .theme-option:has(input:checked) .swatch {
+    outline-color: var(--color-primary);
+  }
+  .theme-option:has(input:focus-visible) .swatch {
+    outline: 2px solid var(--color-focus);
+  }
+  .theme-option:active .swatch {
+    transform: scale(0.97);
+  }
+  .theme-option:has(input:checked) {
+    font-weight: 600;
+  }
+  .mode-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--color-raised);
+  }
+  .mode-option {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 7px 4px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 500;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .mode-option:has(input:checked) {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px #0000001a, 0 0 0 0.5px #0000000d;
+  }
+  .mode-option:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+  }
+  .theme-reset {
+    margin-top: 12px;
+    width: 100%;
+    min-height: 36px;
+    border-radius: 8px;
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .theme-reset:hover:enabled {
+    background: var(--color-raised);
+  }
+  .theme-reset:disabled {
+    color: var(--color-faint);
+  }
+
+  /* A miniature window drawn with each theme's own tokens: sidebar, toolbar, a card, a button. */
+  .swatch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    width: 100%;
+    aspect-ratio: 16 / 10.5;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--color-ground);
+    box-shadow: 0 0 0 0.5px #0000002e, 0 1px 3px #0000001a;
+    color: var(--color-ink);
+  }
+  .swatch-rail {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    padding: 8px 4px;
+    background: var(--rail);
+    border-right: 0.5px solid var(--color-line);
+  }
+  .swatch-rail i {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-muted);
+    opacity: 0.35;
+  }
+  .swatch-rail i:first-child {
+    height: 6px;
+    opacity: 1;
+    background: var(--selected);
+  }
+  .swatch-main {
+    display: grid;
+    grid-template-rows: 9px 1fr;
+    gap: 5px;
+    padding: 5px;
+  }
+  .swatch-main > b {
+    border-radius: 2px;
+    background: var(--color-ink);
+    width: 46%;
+    opacity: 0.8;
+  }
+  .swatch-card {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 6px;
+    border-radius: calc(var(--radius-lg) * 0.75);
+    border: 0.5px solid var(--color-line);
+    background: var(--color-surface);
+  }
+  .swatch-card i {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-muted);
+    opacity: 0.45;
+  }
+  .swatch-card i:nth-child(2) {
+    width: 70%;
+  }
+  .swatch-card u {
+    justify-self: start;
+    width: 46%;
+    height: 7px;
+    margin-top: 2px;
+    border-radius: calc(var(--radius-lg) * 0.5);
+    background: var(--color-primary);
+  }
+  [data-theme-swatch='glass'].swatch {
+    background:
+      radial-gradient(70% 60% at 10% 0%, #e2ad4359, transparent 70%),
+      radial-gradient(60% 60% at 100% 30%, #7fa2d259, transparent 70%),
+      var(--color-ground);
+  }
+  [data-theme-swatch='glass'] .swatch-rail {
+    margin: 4px 0 4px 4px;
+    border: 0.5px solid #ffffff99;
+    border-radius: 6px;
+    box-shadow: inset 0 0.5px 0 #ffffffcc;
+    backdrop-filter: blur(6px);
+  }
+  [data-theme-swatch='glass'] .swatch-card {
+    box-shadow: inset 0 0.5px 0 #ffffffcc, 0 2px 6px #00000014;
+  }
+  [data-theme-swatch='mono'] .swatch-card {
+    border-radius: 2px;
+  }
+}

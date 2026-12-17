@@ -11,6 +11,8 @@
           const saved = localStorage.getItem('eccm.appearance')
           if (saved === 'system' || saved === 'dark') mode = saved
           if (localStorage.getItem('eccm.paper') === 'true') root.dataset.paper = 'true'
+          const theme = localStorage.getItem('eccm.theme')
+          if (/^(glass|heritage|mono|nordic|midnight)$/.test(theme)) root.dataset.uiTheme = theme
         } catch { /* Private browsing may disable storage. */ }
         root.dataset.appearance = mode
         root.dataset.theme = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode
@@ -20,6 +22,12 @@
       @media screen {
         html { background: #f4f4f2; color-scheme: light }
         html[data-theme="dark"] { background: #111315; color-scheme: dark }
+        /* Each theme's background before the stylesheet arrives, so startup never flashes. */
+        html[data-ui-theme="glass"] { background: #eef0f4 } html[data-ui-theme="glass"][data-theme="dark"] { background: #0d0f13 }
+        html[data-ui-theme="heritage"] { background: #f6f1e7 } html[data-ui-theme="heritage"][data-theme="dark"] { background: #1b1814 }
+        html[data-ui-theme="mono"] { background: #f5f5f5 } html[data-ui-theme="mono"][data-theme="dark"] { background: #0f0f0f }
+        html[data-ui-theme="nordic"] { background: #eef2f5 } html[data-ui-theme="nordic"][data-theme="dark"] { background: #151b22 }
+        html[data-ui-theme="midnight"] { background: #ebe8e3 } html[data-ui-theme="midnight"][data-theme="dark"] { background: #16171a }
       }
     </style>
     <link rel="icon" type="image/png" href="./img/logo.png" />
