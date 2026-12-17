@@ -21,7 +21,18 @@ export type Database = {
         Relationships: []
       }
       chord_sheets: {
-        Row: { song_key: string; object_path: string; updated_at: string }
+        Row: {
+          song_key: string
+          object_path: string | null
+          drive_file_id: string | null
+          file_name: string | null
+          file_url: string | null
+          mime_type: string | null
+          file_modified_at: string | null
+          single_file: boolean
+          linked_by: 'upload' | 'choice'
+          updated_at: string
+        }
         Insert: never
         Update: never
         Relationships: []
@@ -228,8 +239,17 @@ export type Database = {
         Args: { p_month: string; p_services: Json; p_version: number; p_confirm: Json }
         Returns: number
       }
-      attach_chord_sheet: {
-        Args: { p_song: string; p_path: string; p_previous: string | null }
+      link_chord_sheet: {
+        Args: {
+          p_song: string
+          p_file: string
+          p_name: string
+          p_url: string
+          p_mime: string
+          p_modified: string
+          p_single: boolean
+          p_linked_by: 'upload' | 'choice'
+        }
         Returns: undefined
       }
       draft_guard: { Args: Record<PropertyKey, never>; Returns: undefined }

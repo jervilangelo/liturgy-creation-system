@@ -1,26 +1,115 @@
-import { useEffect, useState } from 'react'
-import { FileMusic, Upload, ExternalLink, Music2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ExternalLink, FileMusic, FolderSync, Music2, RefreshCw, Upload } from 'lucide-react'
 import { displaySongTitle } from '../../../shared/songs'
+import {
+  MAX_CHORD_PDF,
+  chordKey,
+  driveFileUrl,
+  groupSheets,
+  libraryCounts,
+  resolveSheet,
+  sameSheet,
+  sheetVersion,
+  type ChordFile,
+  type ChordSheet,
+  type MatchTier,
+} from '../../../shared/chords'
+import type { Database } from '../../types/database'
 import { useSongLibrary } from '../../hooks/useSongLibrary'
+import { useChordLibrary } from '../../hooks/useChordLibrary'
 import { supabase } from '../../lib/supabase'
 import { liturgyRepository } from '../../services/liturgyRepository'
+import { ChordApiError, fetchChordBlob, uploadChordPdf } from '../../services/chordLibrary'
 import { orderedSongs } from '../../utils/worship'
-import { secondaryButton } from '../ActionButtons'
-import { bucket, loadPdf } from './pdf'
-import { PdfViewer } from './PdfViewer'
+import { primaryButton, secondaryButton } from '../ActionButtons'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { bucket, loadPdf } from './pdf'
+import { SheetViewer } from './SheetViewer'
+import { ChordPicker } from './ChordPicker'
 
 const db = supabase!
-type Songs = ReturnType<typeof orderedSongs>
+type Song = ReturnType<typeof orderedSongs>[number]
+type Link = Database['public']['Tables']['chord_sheets']['Row']
+type View =
+  | { kind: 'sheet'; sheet: ChordSheet; tier: MatchTier; options: ChordSheet[] }
+  | { kind: 'legacy'; sheet: ChordSheet; path: string }
+  | { kind: 'missing' | 'loading' | 'unavailable' }
+
+const clock = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+const day = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })
+function when(iso: string | null) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return (day.format(d) === day.format(new Date()) ? '' : day.format(d) + ', ') + clock.format(d)
+}
+
+/** A remembered sheet shown from its saved details while Drive cannot be listed. */
+function savedSheet(link: Link, title: string): ChordSheet {
+  const time = link.file_modified_at ?? link.updated_at
+  const mimeType = link.mime_type ?? 'application/pdf'
+  const file: ChordFile = { id: link.drive_file_id!, name: link.file_name ?? title, mimeType, createdTime: time, modifiedTime: time, size: null, folder: '' }
+  return { id: file.id, name: file.name, kind: mimeType === 'application/pdf' ? 'pdf' : 'image', files: [file], modifiedTime: time, folder: '' }
+}
+
+/** PDFs saved in the app before chord sheets moved to Google Drive. */
+const legacySheet = (path: string, link: Link, title: string): ChordSheet => {
+  const file: ChordFile = { id: path, name: title, mimeType: 'application/pdf', createdTime: link.updated_at, modifiedTime: link.updated_at, size: null, folder: '' }
+  return { id: path, name: title, kind: 'pdf', files: [file], modifiedTime: link.updated_at, folder: '' }
+}
+async function loadLegacy(file: ChordFile) {
+  const { data } = (await bucket?.download(file.id)) ?? {}
+  if (!data) throw new Error('Could not open this PDF.')
+  return data
+}
+
+async function pdfProblem(file: File): Promise<string | null> {
+  if (!file.size || file.size > MAX_CHORD_PDF || (await file.slice(0, 5).text()) !== '%PDF-') return 'Choose a PDF up to 15 MB.'
+  try {
+    const pdf = await loadPdf(file)
+    try {
+      await pdf.getPage(1)
+    } finally {
+      await pdf.loadingTask.destroy()
+    }
+  } catch {
+    return 'Choose a readable PDF without a password.'
+  }
+  return null
+}
+
+function AddChord({ label, className, disabled, onFile }: { label: string; className: string; disabled: boolean; onFile: (f: File) => void }) {
+  return (
+    <label className={className + ' cursor-pointer has-[:focus-visible]:outline-2' + (disabled ? ' pointer-events-none opacity-50' : '')}>
+      <Upload size={16} aria-hidden="true" />
+      {label}
+      <input
+        type="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        disabled={disabled}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) onFile(file)
+        }}
+      />
+    </label>
+  )
+}
+
 export function Weekly({ date, notify }: { date: string; notify: (message: string, error?: boolean) => void }) {
   const library = useSongLibrary()
-  const [songs, setSongs] = useState<Songs>()
-  const [index, select] = useState(0)
-  const [refs, setRefs] = useState<Record<string, string>>({})
+  const chords = useChordLibrary()
+  const [songs, setSongs] = useState<Song[]>()
+  const [selectedIndex, select] = useState(0)
+  const [links, setLinks] = useState<Record<string, Link>>({})
   const [failure, setFailure] = useState('')
   const [attempt, retry] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [replacement, setReplacement] = useState<{ file: File; key: string; path: string } | null>(null)
+  const [upload, setUpload] = useState<{ key: string; progress: number } | null>(null)
+  const [replacement, setReplacement] = useState<{ file: File; song: Song; target: string | null; name: string } | null>(null)
+  const [picking, setPicking] = useState(false)
+
+  // The saved liturgy's songs, in order of worship, kept current with Liturgy Planning.
   useEffect(() => {
     let sequence = 0
     async function refresh() {
@@ -28,43 +117,27 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
       try {
         const saved = await liturgyRepository.get(date)
         if (seq !== sequence) return
-        const next = saved ? orderedSongs(saved) : []
-        if (!next.length) {
-          setSongs([])
-          setFailure('')
-          return
-        }
-        const { data, error } = await db
-          .from('chord_sheets')
-          .select('song_key,object_path')
-          .in(
-            'song_key',
-            next.map((s) => s.key),
-          )
-        if (seq !== sequence) return
-        setSongs(next)
-        if (error) {
-          setRefs({})
-          setFailure('Could not retrieve chord sheets.')
-          return
-        }
+        setSongs(saved ? orderedSongs(saved) : [])
         setFailure('')
-        setRefs(Object.fromEntries(data.map((r) => [r.song_key, r.object_path])))
       } catch {
         if (seq === sequence) setFailure('Could not retrieve the saved liturgy.')
       }
     }
+    async function refreshLinks() {
+      const { data, error } = await db.from('chord_sheets').select('*')
+      if (!error) setLinks(Object.fromEntries(data.map((r) => [r.song_key, r])))
+    }
     void refresh()
+    void refreshLinks()
     const channel = db
       .channel('weekly-' + date)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'liturgies', filter: 'service_date=eq.' + date },
-        refresh,
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chord_sheets' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'liturgies', filter: 'service_date=eq.' + date }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chord_sheets' }, refreshLinks)
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void refresh()
+        if (status === 'SUBSCRIBED') {
+          void refresh()
+          void refreshLinks()
+        }
       })
     window.addEventListener('focus', refresh)
     return () => {
@@ -73,45 +146,125 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
       window.removeEventListener('focus', refresh)
     }
   }, [date, attempt])
-  async function upload(file: File, key: string, previous: string | null) {
+
+  const view = (song: Song): View => {
+    const link = links[song.key]
+    const saved = link?.drive_file_id ? { file: link.drive_file_id, single: link.single_file } : null
+    if (chords.index) {
+      const found = resolveSheet(chords.index, song.title, saved)
+      if (found) return { kind: 'sheet', ...found }
+      // While Drive can't be read, trust the remembered file rather than call it missing.
+      if (saved && chords.status !== 'live') return { kind: 'sheet', sheet: savedSheet(link, song.title), tier: 'linked', options: [] }
+    } else if (saved) return { kind: 'sheet', sheet: savedSheet(link, song.title), tier: 'linked', options: [] }
+    if (link?.object_path && !link.drive_file_id)
+      return { kind: 'legacy', path: link.object_path, sheet: legacySheet(link.object_path, link, song.title) }
+    if (chords.index) return { kind: 'missing' }
+    return { kind: chords.status === 'error' ? 'unavailable' : 'loading' }
+  }
+
+  const counts = useMemo(
+    () =>
+      chords.index && library.songs.length
+        ? libraryCounts(
+            chords.index,
+            library.songs.map((s) => s.title),
+            Object.values(links).flatMap((l) => (l.drive_file_id ? [l.drive_file_id] : [])),
+          )
+        : null,
+    [chords.index, library.songs, links],
+  )
+
+  async function remember(song: Song, sheet: ChordSheet, by: 'upload' | 'choice') {
+    const first = sheet.files[0]
+    const { error } = await db.rpc('link_chord_sheet', {
+      p_song: song.key,
+      p_file: sheet.id,
+      p_name: first.name,
+      p_url: driveFileUrl(sheet.id),
+      p_mime: first.mimeType,
+      p_modified: sheet.modifiedTime,
+      p_single: !!sheet.single,
+      p_linked_by: by,
+    })
+    if (error) throw error
+    setLinks((l) => ({
+      ...l,
+      [song.key]: {
+        song_key: song.key,
+        object_path: null,
+        drive_file_id: sheet.id,
+        file_name: first.name,
+        file_url: driveFileUrl(sheet.id),
+        mime_type: first.mimeType,
+        file_modified_at: sheet.modifiedTime,
+        single_file: !!sheet.single,
+        linked_by: by,
+        updated_at: new Date().toISOString(),
+      },
+    }))
+  }
+
+  async function send(file: Blob, song: Song, target: string | null, legacyPath?: string) {
     setReplacement(null)
-    setBusy(true)
+    if (upload) return
+    if (file instanceof File) {
+      const problem = await pdfProblem(file)
+      if (problem) return notify(problem, true)
+    }
+    setUpload({ key: song.key, progress: 0 })
     try {
-      if (!file.size || file.size > 15 * 1024 * 1024 || (await file.slice(0, 5).text()) !== '%PDF-') {
-        notify('Choose a PDF up to 15 MB.', true)
-        return
-      }
+      const saved = await uploadChordPdf(file, song.title, target, (progress) => setUpload({ key: song.key, progress }))
+      chords.put(saved)
       try {
-        const pdf = await loadPdf(file)
-        try {
-          await pdf.getPage(1)
-        } finally {
-          await pdf.loadingTask.destroy()
-        }
+        await remember(song, groupSheets([saved])[0], 'upload')
+        if (legacyPath) void bucket?.remove([legacyPath])
       } catch {
-        notify('Choose a readable PDF without a password.', true)
-        return
+        // The file is named after the song, so it is still found by name.
       }
-      const path = crypto.randomUUID() + '.pdf'
-      const { error } = await bucket!.upload(path, file, { contentType: 'application/pdf' })
-      if (error) throw error
-      const attached = await db.rpc('attach_chord_sheet', { p_song: key, p_path: path, p_previous: previous })
-      if (attached.error) {
-        await bucket!.remove([path])
-        retry((n) => n + 1)
-        throw attached.error
-      }
-      setRefs((r) => ({ ...r, [key]: path }))
-      if (previous) void bucket!.remove([previous])
-      notify('Chord sheet saved.')
-    } catch {
-      notify('Upload could not be confirmed. Check the current sheet and retry.', true)
+      notify(target ? 'Chord sheet replaced in Google Drive.' : 'Chord sheet added to Google Drive.')
+    } catch (error) {
+      if (error instanceof ChordApiError && error.status === 409 && error.file) {
+        chords.put(error.file)
+        notify('A PDF with this title is already in Google Drive. Showing it now.', true)
+      } else notify((error as Error).message || 'Upload failed. Retry.', true)
     } finally {
-      setBusy(false)
+      setUpload(null)
     }
   }
-  const selected = songs?.[index] ?? songs?.[0]
-  const path = selected && Object.hasOwn(refs, selected.key) ? refs[selected.key] : undefined
+
+  async function sync() {
+    const ok = await chords.refresh(true)
+    notify(ok ? 'Chord library synced.' : (chords.error ?? 'Google Drive could not be reached.'), !ok)
+  }
+
+  const selected = songs?.[selectedIndex] ?? songs?.[0]
+  const current = selected && view(selected)
+  const title = selected ? displaySongTitle(selected.title) : ''
+  const uploading = !!upload
+  const mine = upload && selected && upload.key === selected.key ? upload : null
+  const driveDown = chords.status === 'error' || chords.status === 'cached'
+
+  function choose(file: File) {
+    if (!selected || !current) return
+    if (current.kind === 'sheet') {
+      const { sheet, tier, options } = current
+      // Update the matched PDF in place; otherwise add a new PDF named after the song.
+      const target =
+        sheet.kind === 'pdf' && sheet.files.length === 1 && tier !== 'close'
+          ? sheet.id
+          : (options.find((o) => o.kind === 'pdf' && o.files.length === 1 && chordKey(o.name) === chordKey(title))?.id ?? null)
+      setReplacement({ file, song: selected, target, name: sheet.name })
+    } else void send(file, selected, null, current.kind === 'legacy' ? current.path : undefined)
+  }
+
+  const status = chords.refreshing && !chords.listedAt
+    ? 'Reading chord library…'
+    : chords.status === 'error'
+      ? 'Chord library unavailable'
+      : chords.status === 'cached'
+        ? `Drive unavailable · synced ${when(chords.listedAt)}`
+        : `Synced ${when(chords.listedAt)}`
+
   return (
     <>
       {failure && (
@@ -124,7 +277,7 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
       )}
       {!songs ? (
         !failure && <p role="status">Loading weekly worship…</p>
-      ) : !selected ? (
+      ) : !selected || !current ? (
         <section className="music-card bg-surface music-empty">
           <Music2 />
           <h2>No songs scheduled</h2>
@@ -138,70 +291,166 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
               <span className="text-muted">{songs.length} songs</span>
             </div>
             <ol>
-              {songs.map((s, i) => (
-                <li key={i} className="music-song">
-                  <button aria-pressed={selected === s} onClick={() => select(i)}>
-                    <span>{i + 1}</span>
-                    <span>
-                      <small>{s.role}</small>
-                      {displaySongTitle(s.title)}
-                    </span>
-                    {Object.hasOwn(refs, s.key) && <FileMusic aria-label="PDF available" size={18} />}
-                  </button>
-                  {library
-                    .find(s.title)
-                    ?.links.filter((l) => l.label === 'Listen' || l.label === 'Chords')
-                    .map((l) => (
-                      <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">
-                        {l.label}
-                        <ExternalLink size={12} />
-                      </a>
-                    ))}
-                </li>
-              ))}
+              {songs.map((s, i) => {
+                const has = view(s).kind === 'sheet' || view(s).kind === 'legacy'
+                return (
+                  <li key={i} className="music-song">
+                    <button aria-pressed={selected === s} onClick={() => select(i)}>
+                      <span>{i + 1}</span>
+                      <span>
+                        <small>{s.role}</small>
+                        {displaySongTitle(s.title)}
+                      </span>
+                      {has && <FileMusic aria-label="Chord sheet available" size={18} />}
+                    </button>
+                    {library
+                      .find(s.title)
+                      ?.links.filter((l) => l.label === 'Listen' || l.label === 'Chords')
+                      .map((l) => (
+                        <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">
+                          {l.label}
+                          <ExternalLink size={12} />
+                        </a>
+                      ))}
+                  </li>
+                )
+              })}
             </ol>
+            <div className="music-bar chord-sync">
+              <p className="chord-status" data-tone={driveDown ? 'warn' : chords.status} role="status">
+                <span className="chord-dot" aria-hidden="true" />
+                <span>
+                  {status}
+                  {counts && (
+                    <small>
+                      {counts.detected} sheets · {counts.matched} matched · {counts.unmatched} unmatched
+                    </small>
+                  )}
+                </span>
+              </p>
+              <button className={secondaryButton} onClick={() => void sync()} disabled={chords.refreshing}>
+                <RefreshCw size={16} aria-hidden="true" className={chords.refreshing ? 'chord-spin' : ''} />
+                {chords.refreshing ? 'Syncing…' : 'Sync'}
+              </button>
+            </div>
           </section>
           <section className="music-card music-side bg-surface" aria-label="Chord sheet">
-            <div className="music-bar">
-              <h2>{displaySongTitle(selected.title)}</h2>
-              <label className={secondaryButton + ' cursor-pointer has-[:focus-visible]:outline-2'}>
-                <Upload size={16} />
-                {busy ? 'Uploading…' : path ? 'Replace PDF' : 'Upload PDF'}
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="sr-only"
-                  disabled={busy || !!failure}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    e.target.value = ''
-                    if (!file) return
-                    if (path) setReplacement({ key: selected.key, path, file })
-                    else void upload(file, selected.key, null)
-                  }}
-                />
-              </label>
+            <div className="music-bar chord-head">
+              <div className="chord-title">
+                <h2>{title}</h2>
+                {current.kind === 'sheet' && (
+                  <p>
+                    {current.tier === 'close' && <span className="chord-badge">Approximate match</span>}
+                    {current.tier === 'linked' && links[selected.key]?.linked_by === 'choice' && <span className="chord-badge">Chosen</span>}
+                    <span>
+                      {current.sheet.name}
+                      {current.sheet.files.length > 1 && ` · ${current.sheet.files.length} files`}
+                    </span>
+                  </p>
+                )}
+                {current.kind === 'legacy' && <p>Saved in the app, not yet in Google Drive</p>}
+              </div>
+              <div className="chord-actions">
+                {current.kind === 'sheet' && chords.index && (
+                  <button className={secondaryButton} onClick={() => setPicking(true)} disabled={uploading}>
+                    {current.options.length > 1 ? `${current.options.length} options` : 'Change'}
+                  </button>
+                )}
+                {current.kind === 'legacy' && (
+                  <button
+                    className={secondaryButton}
+                    disabled={uploading || driveDown}
+                    onClick={() => void loadLegacy(current.sheet.files[0]).then((b) => send(b, selected, null, current.path), () => notify('Could not read the saved PDF.', true))}
+                  >
+                    <FolderSync size={16} aria-hidden="true" />
+                    Move to Drive
+                  </button>
+                )}
+                {(current.kind === 'sheet' || current.kind === 'legacy') && (
+                  <AddChord label={mine ? 'Uploading…' : 'Replace'} className={secondaryButton} disabled={uploading || driveDown} onFile={choose} />
+                )}
+              </div>
             </div>
-            {path ? (
-              <PdfViewer key={path} path={path} title={displaySongTitle(selected.title)} />
+            {mine && (
+              <div className="chord-progress" role="status">
+                <progress max={1} value={mine.progress} aria-label="Upload progress" />
+                <span>{mine.progress >= 1 ? 'Finishing…' : `Uploading to Google Drive · ${Math.round(mine.progress * 100)}%`}</span>
+              </div>
+            )}
+            {current.kind === 'sheet' ? (
+              <SheetViewer
+                key={sheetVersion(current.sheet)}
+                sheet={current.sheet}
+                title={title}
+                load={fetchChordBlob}
+              />
+            ) : current.kind === 'legacy' ? (
+              <SheetViewer key={current.path} sheet={current.sheet} title={title} load={loadLegacy} inDrive={false} />
+            ) : current.kind === 'loading' ? (
+              <div className="music-empty" role="status">
+                <span className="pdf-spinner" aria-hidden="true" />
+                <p>Reading the chord library…</p>
+              </div>
+            ) : current.kind === 'unavailable' ? (
+              <div className="music-empty">
+                <FileMusic />
+                <h2>Chord library unavailable</h2>
+                <p>{chords.error ?? 'Google Drive could not be reached.'}</p>
+                <button className={secondaryButton} onClick={() => void sync()} disabled={chords.refreshing}>
+                  Retry
+                </button>
+              </div>
             ) : (
               <div className="music-empty">
                 <FileMusic />
-                <h2>{failure ? 'Chord sheet unavailable' : 'No chord sheet yet'}</h2>
-                <p>Upload a PDF up to 15 MB to reuse it whenever this song is scheduled.</p>
+                <h2>No chord sheet available.</h2>
+                {chords.status === 'cached' && <p>Google Drive could not be reached. Library as of {when(chords.listedAt)}.</p>}
+                {!mine && (
+                  <div className="chord-empty-actions">
+                    <AddChord label="Add Chord" className={primaryButton} disabled={uploading || driveDown} onFile={choose} />
+                    {chords.index && (
+                      <button className={secondaryButton} onClick={() => setPicking(true)} disabled={uploading}>
+                        Choose from library
+                      </button>
+                    )}
+                  </div>
+                )}
+                <p className="chord-hint">PDF up to 15 MB, saved to Google Drive as “{title}.pdf”.</p>
               </div>
             )}
           </section>
         </div>
       )}
+      {selected && chords.index && current && (
+        <ChordPicker
+          open={picking}
+          song={title}
+          index={chords.index}
+          suggested={current.kind === 'sheet' ? current.options : []}
+          current={current.kind === 'sheet' ? current.sheet : undefined}
+          onClose={() => setPicking(false)}
+          onPick={(sheet) => {
+            setPicking(false)
+            if (current.kind === 'sheet' && sameSheet(sheet, current.sheet) && current.tier === 'linked') return
+            remember(selected, sheet, 'choice').then(
+              () => notify('Chord sheet saved for every service with this song.'),
+              () => notify('Could not save this choice. Retry.', true),
+            )
+          }}
+        />
+      )}
       <ConfirmDialog
         open={!!replacement}
         title="Replace chord sheet?"
-        message="This changes the PDF for every service using this song."
-        confirmLabel="Replace PDF"
+        message={
+          replacement?.target
+            ? `“${replacement.name}” is updated in Google Drive for every service using this song. Drive keeps the previous version.`
+            : `The new PDF is added to the chord folder and used for every service with this song. “${replacement?.name ?? ''}” stays in Google Drive.`
+        }
+        confirmLabel="Replace"
         onCancel={() => setReplacement(null)}
         onConfirm={() => {
-          if (replacement) void upload(replacement.file, replacement.key, replacement.path)
+          if (replacement) void send(replacement.file, replacement.song, replacement.target)
         }}
       />
     </>

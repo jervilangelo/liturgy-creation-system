@@ -67,11 +67,28 @@ In Study Area, open Reading settings and choose Paper Mode for a light reading s
 Open **Worship Planning** from the signed-in module switcher or sidebar at `/worship-planning`.
 
 - **Weekly Worship** reads the saved liturgy for the selected Sunday. It retains repeated songs, CPP selections and the fixed Communion song. Changes arrive through Supabase Realtime. SongList listening and chord links open separately.
-- **Chord sheets** are private, password-free PDFs up to 15 MB. PDF.js loads only when a sheet is opened or uploaded. The app reuses a sheet across services using the same normalized title as SongList. Identical titles share a PDF. A renamed title may require a new upload. Replacing a PDF requires confirmation and checks the previous object path before switching the reference.
+- **Chord sheets** live only in the [shared Google Drive chord folder](https://drive.google.com/drive/folders/124i25uF3bwmAB_6yBJ_Z_ayBfzhoy4-t), subfolders included. Each song is matched to a file by name. Exact names win, ignoring case, punctuation, hyphens, underscores, spacing and the extension. If there is no exact name, the app accepts a close one, such as a name with "(Key of C)" or "Chords" added, a near spelling, or a shortened title. Close matches carry an **Approximate match** label. `Title.pdf`, `Title(1).pdf`… uploaded together open as one multi-page sheet. **Change** lists every candidate, including each of those files alone, and searches the whole library. A choice is remembered for every service with that song, and a chosen file that is later deleted falls back to name matching.
+- **Add Chord** uploads a PDF of up to 15 MB to the folder under the song's SongList title, in title case, and shows it at once. An existing PDF with that title is shown instead of being uploaded twice. **Replace** asks first. It updates a PDF that matches by name in place, so its link, sharing and Drive version history stay. Otherwise it adds a new PDF and leaves the old file untouched.
+- **Sync** re-reads the folder. The library is also read when the page opens and when you return to the tab, so files added directly in Drive appear. The status line shows the last successful sync and how many sheets were detected, matched and unmatched. If Drive cannot be reached, the last good listing stays and remembered sheets still open. Missing chord sheets are not reported until Drive can be read.
 - **Music Team Schedule** saves one versioned record per calendar month. Copy the text or export a 2160 × 2700 PNG from the current editor. Clear resets the editor after confirmation. Save persists those changes.
 - Saving a nonblank leader updates the corresponding working draft and any saved liturgy in one transaction. The app lists conflicting leaders before applying changes. Blank leaders leave existing liturgy assignments intact. Changes to a liturgy alone do not rewrite the monthly schedule. The existing Last Sung and workbook exports remain tied to the planner’s finalized save action.
 
-Apply `20261217090000_worship_planning.sql` after the existing migrations. It configures the private `worship-chords` bucket, restricted access for the planning account, Realtime and the save functions. No additional browser secrets are required.
+Apply `20261217090000_worship_planning.sql`, then `20261217120000_drive_chord_library.sql`. The second migration stores Drive links in `chord_sheets` (file ID, name, URL, type, modified time). It stops new uploads to Supabase Storage. PDFs uploaded there before stay readable and offer **Move to Drive**.
+
+### Chord library setup (Google Drive)
+
+`/api/chords` lists the folder through Drive API v3, following every result page and subfolder. It streams files to the viewer and relays uploads in 4 MB chunks to a Drive resumable upload. Only the signed-in planning account can call it. It serves only files inside the folder. Google credentials and tokens never reach the browser.
+
+1. In Google Cloud project `eccm-liturgy-planning`, **enable the Google Drive API** (APIs & Services → Library → Google Drive API).
+2. **Reading and replacing.** Share the chord folder with `liturgy-sheets@eccm-liturgy-planning.iam.gserviceaccount.com` as **Editor**, leaving the existing sharing as it is. With only this step, detection, viewing and Replace work.
+3. **Adding new files.** Google gives service accounts no storage quota in a personal My Drive, so new uploads need the folder owner's authorization:
+   1. Go to **Google Auth Platform → Branding**, set an app name and support email, and choose **External**. Under **Audience**, set the publishing status to **In production**. In Testing, refresh tokens expire after 7 days. Unverified is fine for the church's own account: you'll see a warning once while authorizing.
+   2. Under **Clients**, create an OAuth client of type **Web application** with the redirect URI `https://developers.google.com/oauthplayground`.
+   3. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Under the gear, tick **Use your own OAuth credentials** and enter the client ID and secret. Authorize the scope `https://www.googleapis.com/auth/drive` while signed in as the **folder owner**, then choose **Exchange authorization code for tokens** and copy the **refresh token**.
+   4. In Vercel, add the server-only variables `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and `GOOGLE_DRIVE_REFRESH_TOKEN` (`vercel env add`, Production and Preview), then redeploy. When they're set, the app uses them for all Drive access. Access tokens are refreshed automatically.
+   5. If the refresh token is revoked, for example after a password change, the app reports “Google Drive authorization expired”. Repeat step 3.3.
+   If the folder is moved to a **shared drive** instead, steps 3.1–3.4 aren't needed: add the service account as a **Content manager**.
+4. `CHORDS_DRIVE_FOLDER_ID` overrides the folder, for example with a test copy in Preview. It defaults to the shared chord folder.
 
 ## Study Area
 
@@ -331,9 +348,9 @@ A temporary named range ECCM_LITURGY_SYNC serializes application writes across i
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
-- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`.
+- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
 
-No secret is needed at runtime: the publishable key is public by design, and Google access is keyless.
+Apart from the Drive refresh token and client secret, which are server-only, no secret is needed at runtime: the publishable key is public by design, and Sheets access is keyless.
 
 ## Development
 

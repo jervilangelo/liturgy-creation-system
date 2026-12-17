@@ -12,7 +12,7 @@ import { COLUMNS, isEmptyLinkText, isHttpUrl, sameHeader, parseThemes, sheetDate
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
 const API = 'https://sheets.googleapis.com/v4/spreadsheets'
 
-type GoogleAuth =
+export type GoogleAuth =
   | { kind: 'federated'; audience: string; serviceAccount: string; oidcToken: string }
   | { kind: 'key'; clientEmail: string; privateKey: string }
 
@@ -25,26 +25,27 @@ export interface SheetsConfig {
 
 export function sheetsConfig(request?: Request, env: NodeJS.ProcessEnv = process.env, spreadsheetId = env.SONGLIST_SPREADSHEET_ID): SheetsConfig | null {
   if (!spreadsheetId) return null
-  const sheetName = env.SONGLIST_SHEET_NAME || 'SongList'
+  const auth = googleAuth(request, env)
+  return auth && { auth, spreadsheetId, sheetName: env.SONGLIST_SHEET_NAME || 'SongList' }
+}
+
+/** The service account identity: federated (keyless) when available, else a JSON key. */
+export function googleAuth(request?: Request, env: NodeJS.ProcessEnv = process.env): GoogleAuth | null {
   const { GCP_PROJECT_NUMBER, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID, GCP_SERVICE_ACCOUNT_EMAIL } = env
   const oidcToken = request?.headers.get('x-vercel-oidc-token') || env.VERCEL_OIDC_TOKEN
   if (GCP_PROJECT_NUMBER && GCP_WORKLOAD_IDENTITY_POOL_ID && GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID && GCP_SERVICE_ACCOUNT_EMAIL && oidcToken) {
     const audience = `//iam.googleapis.com/projects/${GCP_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${GCP_WORKLOAD_IDENTITY_POOL_ID}/providers/${GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID}`
-    return { auth: { kind: 'federated', audience, serviceAccount: GCP_SERVICE_ACCOUNT_EMAIL, oidcToken }, spreadsheetId, sheetName }
+    return { kind: 'federated', audience, serviceAccount: GCP_SERVICE_ACCOUNT_EMAIL, oidcToken }
   }
   if (env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_PRIVATE_KEY) {
-    return {
-      auth: { kind: 'key', clientEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL, privateKey: env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n') },
-      spreadsheetId,
-      sheetName,
-    }
+    return { kind: 'key', clientEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL, privateKey: env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n') }
   }
   return null
 }
 
-let cachedToken: { token: string; expires: number; who: string } | null = null
+const cachedTokens = new Map<string, { token: string; expires: number }>()
 
-async function federatedToken(auth: Extract<GoogleAuth, { kind: 'federated' }>): Promise<{ token: string; expires: number }> {
+async function federatedToken(auth: Extract<GoogleAuth, { kind: 'federated' }>, scope: string): Promise<{ token: string; expires: number }> {
   const sts = await fetch('https://sts.googleapis.com/v1/token', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -64,7 +65,7 @@ async function federatedToken(auth: Extract<GoogleAuth, { kind: 'federated' }>):
     {
       method: 'POST',
       headers: { authorization: `Bearer ${federated}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ scope: [SCOPE], lifetime: '3600s' }),
+      body: JSON.stringify({ scope: [scope], lifetime: '3600s' }),
     },
   )
   if (!res.ok) throw new Error(`Google service account access failed (${res.status})`)
@@ -72,12 +73,12 @@ async function federatedToken(auth: Extract<GoogleAuth, { kind: 'federated' }>):
   return { token: data.accessToken, expires: Date.parse(data.expireTime) }
 }
 
-async function keyToken(auth: Extract<GoogleAuth, { kind: 'key' }>): Promise<{ token: string; expires: number }> {
+async function keyToken(auth: Extract<GoogleAuth, { kind: 'key' }>, scope: string): Promise<{ token: string; expires: number }> {
   const now = Math.floor(Date.now() / 1000)
   const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({
     iss: auth.clientEmail,
-    scope: SCOPE,
+    scope,
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600,
@@ -93,18 +94,20 @@ async function keyToken(auth: Extract<GoogleAuth, { kind: 'key' }>): Promise<{ t
   return { token: data.access_token, expires: Date.now() + data.expires_in * 1000 }
 }
 
-async function accessToken(config: SheetsConfig): Promise<string> {
-  const who = config.auth.kind === 'key' ? config.auth.clientEmail : config.auth.serviceAccount
-  if (cachedToken && cachedToken.who === who && cachedToken.expires > Date.now() + 60_000) return cachedToken.token
-  const t = config.auth.kind === 'key' ? await keyToken(config.auth) : await federatedToken(config.auth)
-  cachedToken = { ...t, who }
+/** A service account access token for one scope, reused until a minute before it expires. */
+export async function googleToken(auth: GoogleAuth, scope: string): Promise<string> {
+  const id = (auth.kind === 'key' ? auth.clientEmail : auth.serviceAccount) + ' ' + scope
+  const hit = cachedTokens.get(id)
+  if (hit && hit.expires > Date.now() + 60_000) return hit.token
+  const t = auth.kind === 'key' ? await keyToken(auth, scope) : await federatedToken(auth, scope)
+  cachedTokens.set(id, t)
   return t.token
 }
 
 export async function sheetsFetch<T>(config: SheetsConfig, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API}/${config.spreadsheetId}${path}`, {
     ...init,
-    headers: { authorization: `Bearer ${await accessToken(config)}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${await googleToken(config.auth, SCOPE)}`, 'content-type': 'application/json' },
   })
   if (!res.ok) throw new Error(`Google Sheets request failed (${res.status})`)
   return (await res.json()) as T

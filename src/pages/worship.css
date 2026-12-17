@@ -233,16 +233,48 @@
 .pdf-controls {
   justify-content: center;
   flex-wrap: wrap;
-  padding: 6px;
-  gap: 2px;
+  padding: 8px;
+  gap: 10px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--color-rule);
 }
-.pdf-controls button {
-  min-width: 36px;
+.pdf-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--color-raised);
+}
+.pdf-group > span {
+  min-width: 48px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.pdf-controls :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 32px;
+  border-radius: 7px;
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+.pdf-controls :is(button:enabled, a):hover {
+  background: var(--color-surface);
+  box-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
+}
+.pdf-controls .pdf-zoom {
+  min-width: 52px;
 }
 .pdf-controls button:disabled {
   opacity: 0.4;
+}
+.pdf-controls a svg {
+  width: 16px;
+  height: 16px;
 }
 .pdf-scroll {
   background: var(--color-raised);
@@ -251,12 +283,275 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.pdf-scroll canvas {
-  max-width: none;
-  margin: 12px auto;
+.pdf-scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
-.pdf-scroll p {
-  padding: 18px;
+.pdf-scroll :is(canvas, img) {
+  display: block;
+  max-width: none;
+  margin: 16px auto;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 4px 14px rgb(0 0 0 / 0.12);
+}
+.pdf-message {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 18px;
+  color: var(--color-muted);
+  text-align: center;
+}
+.pdf-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-control);
+  border-top-color: var(--color-primary);
+  animation: chord-spin 0.8s linear infinite;
+}
+@keyframes chord-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.chord-spin {
+  animation: chord-spin 0.9s linear infinite;
+}
+
+/* Chord library status, under the order of worship */
+.chord-sync {
+  gap: 10px;
+}
+.chord-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  flex: 1;
+  min-width: 180px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.chord-status small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.chord-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--color-faint);
+}
+.chord-status[data-tone='live'] .chord-dot {
+  background: var(--color-success);
+}
+.chord-status[data-tone='warn'] .chord-dot {
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+/* Chord sheet header */
+.chord-head {
+  align-items: flex-start;
+}
+.chord-title {
+  flex: 1;
+  min-width: 150px;
+}
+.chord-title h2 {
+  overflow-wrap: anywhere;
+}
+.chord-title p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chord-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-notice-line);
+  background: var(--color-notice-bg);
+  color: var(--color-notice-ink);
+  font-weight: 500;
+}
+.chord-actions,
+.chord-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chord-empty-actions {
+  justify-content: center;
+  margin-top: 8px;
+}
+.chord-hint {
+  font-size: 12px;
+}
+.chord-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 12px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.chord-progress progress {
+  flex: 0 1 180px;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-raised);
+}
+.chord-progress progress::-webkit-progress-bar {
+  background: var(--color-raised);
+}
+.chord-progress progress::-webkit-progress-value {
+  background: var(--color-primary);
+  transition: width 0.2s;
+}
+.chord-progress progress::-moz-progress-bar {
+  background: var(--color-primary);
+}
+
+/* Choose chord sheet: a macOS-style sheet */
+.chord-picker {
+  margin: auto;
+  width: min(480px, calc(100% - 2rem));
+  max-height: min(620px, calc(100dvh - 2rem));
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.22);
+}
+.chord-picker[open] {
+  display: flex;
+  flex-direction: column;
+  animation: chord-sheet 0.18s ease-out;
+}
+.chord-picker::backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+@keyframes chord-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.chord-picker h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.chord-picker > p {
+  color: var(--color-muted);
+  font-size: 13px;
+  margin: 2px 0 12px;
+}
+.chord-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
+  background: var(--color-input, var(--color-surface));
+}
+.chord-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+.chord-search svg {
+  width: 15px;
+  height: 15px;
+  color: var(--color-muted);
+}
+.chord-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+}
+.chord-results {
+  flex: 1;
+  min-height: 120px;
+  overflow: auto;
+  margin: 10px -8px 0;
+  padding: 0 8px;
+}
+.chord-results h3 {
+  margin: 10px 4px 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.chord-results > p {
+  padding: 14px 4px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.chord-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+}
+.chord-results button:hover {
+  background: var(--color-raised);
+}
+.chord-results button[aria-current] {
+  background: var(--color-accent-soft);
+}
+.chord-results button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chord-results small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.chord-results svg {
+  width: 17px;
+  height: 17px;
+  color: var(--color-primary);
+}
+.chord-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chord-picker[open],
+  .chord-spin,
+  .pdf-spinner {
+    animation: none;
+  }
 }
 .pdf-full .pdf-scroll,
 .pdf-panel:fullscreen .pdf-scroll {
@@ -332,8 +627,23 @@
   .pdf-controls button {
     min-height: 44px;
   }
-  .pdf-controls button {
+  .pdf-controls {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .pdf-controls :is(button, a) {
     min-width: 32px;
+    min-height: 40px;
+  }
+  .pdf-group > span {
+    min-width: 40px;
+  }
+  .pdf-controls .pdf-zoom {
+    min-width: 46px;
+  }
+  .chord-actions,
+  .chord-actions > * {
+    flex: 1;
   }
 }
 @media (forced-colors: active) {
