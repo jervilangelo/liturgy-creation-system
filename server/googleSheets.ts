@@ -23,8 +23,7 @@ export interface SheetsConfig {
   sheetName: string
 }
 
-export function sheetsConfig(request?: Request, env: NodeJS.ProcessEnv = process.env): SheetsConfig | null {
-  const spreadsheetId = env.SONGLIST_SPREADSHEET_ID
+export function sheetsConfig(request?: Request, env: NodeJS.ProcessEnv = process.env, spreadsheetId = env.SONGLIST_SPREADSHEET_ID): SheetsConfig | null {
   if (!spreadsheetId) return null
   const sheetName = env.SONGLIST_SHEET_NAME || 'SongList'
   const { GCP_PROJECT_NUMBER, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID, GCP_SERVICE_ACCOUNT_EMAIL } = env
@@ -102,7 +101,7 @@ async function accessToken(config: SheetsConfig): Promise<string> {
   return t.token
 }
 
-async function sheetsFetch<T>(config: SheetsConfig, path: string, init: RequestInit = {}): Promise<T> {
+export async function sheetsFetch<T>(config: SheetsConfig, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API}/${config.spreadsheetId}${path}`, {
     ...init,
     headers: { authorization: `Bearer ${await accessToken(config)}`, 'content-type': 'application/json' },

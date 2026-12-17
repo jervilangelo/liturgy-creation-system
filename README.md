@@ -297,6 +297,24 @@ npm run account:provision
   - If a song is removed from a liturgy that already updated Last Sung, its date is **not** reset. The app lists it under "Check Last Sung" so someone can fix it by hand.
 - **When the server re-reads the SongList:** when the app opens, when a dropdown opens (at most every 10 seconds), every 5 minutes, and from the refresh button. After verified Last Sung updates, the app refreshes the shared song cache. If the sheet can't be reached, the last good copy is used and labelled as such.
 
+## One-way schedule sync
+
+Only a successful finalized save in the authenticated planner starts a schedule update. The protected POST /api/schedule receives a service date and version, reads the latest saved liturgy through the caller’s Supabase permissions and uses the SongList service account. Grant it Editor access to the schedule. Set MINISTRY_SCHEDULE_SPREADSHEET_ID on the server separately from SONGLIST_SPREADSHEET_ID. Production accepts the [designated workbook](https://docs.google.com/spreadsheets/d/1pGMB56vRIrTdW-KWqIaPB2qwXPGACzRFkwXmgWx9Qmo/edit) only. Preview and development require an isolated copy. Never use a VITE_ variable for this setting.
+
+Only Revised is targeted. The first three columns hold labels and links. Row 2 contains Manila calendar dates, including formula results and full-year US dates. The sheet currently uses Asia/Shanghai (also UTC+8 for these services). Date matching uses calendar days without timezone conversion. The five consecutive January 3–31, 2026 Sunday headers immediately following December 27, 2026 were confirmed to mean January 2027. The sync recognizes this exact sequence without editing the headers. Correcting the original dates in Sheets removes the need for that exception. Other invalid, duplicate or unordered headers stop the update.
+
+| Revised rows | Active saved fields |
+| --- | --- |
+| 6–10 | Preacher (including guest), sermon text, service leader, Scripture/Creed reader, congregational reading or creed |
+| 13–14 | CPP exhortation, music lead |
+| 37–38 | Call to worship, Scripture reading |
+| 40–46 | Preparatory, two congregational songs, confession, thanksgiving, before sermon, response |
+| 47–48 | Two CPP songs |
+
+Names and titles are written literally. Hidden fields, Volunteers, unrelated ministries and unsupported fields stay untouched. Explicit empty strings clear mapped values. Missing active keys, conflicting formulas, rich text, links and unexpected labels require review. A missing date uses an empty column in order or inserts one, copying schedule formatting, validation and width without prior assignments. New date headers use actual date values. Existing formulas are preserved.
+
+A temporary named range ECCM_LITURGY_SYNC serializes application writes across instances. An interrupted lock can be reclaimed after 90 seconds. Direct spreadsheet edits cannot be made transactional with Supabase. Avoid structural edits while saving. The server rechecks the version and headers before writing and reads back the result. A failed or interrupted update leaves a browser-local retry marker. Use **Retry schedule update** on that service date to send the latest saved version without saving again or repeating Last Sung. No automatic backfill, polling or data import occurs. The marker does not follow users across browsers.
+
 ## Environment variables
 
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).

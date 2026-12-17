@@ -116,6 +116,12 @@
 - Share surface, typography color, focus, status and reading tokens across sign-in, planning, reminders, Service Review and Study Area.
 - Keep Paper Mode optional and preserve annotation geometry, poster colors and study PDF output.
 
+## One-way schedule synchronization (preview)
+
+- On finalized saves, update only active liturgy fields in Revised using the server-only MINISTRY_SCHEDULE_SPREADSHEET_ID.
+- Match service dates, create missing columns in order, verify writes and retry independently of Last Sung.
+- Use an isolated Preview workbook. See README for mappings, the confirmed January exception and limits on concurrent edits.
+
 ## Later (not started)
 
 - [ ] Optional portable study backup and restore without Scripture text

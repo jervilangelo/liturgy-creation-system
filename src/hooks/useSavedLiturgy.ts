@@ -1,3 +1,4 @@
+import { useScheduleSync } from './useScheduleSync'
 import { useCallback, useEffect, useState } from 'react'
 import { syncLastSung } from '../services/lastSungSync'
 import {
@@ -18,6 +19,7 @@ export function useSavedLiturgy(date: string, repository: LiturgyRepository = li
   const [loaded, setLoaded] = useState<{ date: string; record: SavedLiturgy | null } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const record = loaded?.date === date ? loaded.record : null
+  const { schedule, syncSchedule } = useScheduleSync(record)
   const loading = loaded?.date !== date
   const setRecord = useCallback(
     (next: SavedLiturgy | null | ((r: SavedLiturgy | null) => SavedLiturgy | null)) =>
@@ -94,16 +96,18 @@ export function useSavedLiturgy(date: string, repository: LiturgyRepository = li
       try {
         const saved = await repository.save(draft, baseVersion)
         setRecord(saved)
-        return saved.sync.status === 'synced' ? saved : sync(saved)
+        const outcome = saved.sync.status === 'synced' ? saved : sync(saved)
+        void syncSchedule(saved)
+        return outcome
       } catch (e) {
         if (e instanceof LiturgyConflictError) setRecord(e.current)
         throw e
       }
     },
-    [repository, sync, setRecord],
+    [repository, sync, setRecord, syncSchedule],
   )
 
   const retrySync = useCallback(() => (record ? sync(record) : Promise.resolve(null)), [record, sync])
 
-  return { record, loading, loadError, syncing, save, retrySync, reload: load }
+  return { schedule, retrySchedule: () => record && void syncSchedule(record), record, loading, loadError, syncing, save, retrySync, reload: load }
 }

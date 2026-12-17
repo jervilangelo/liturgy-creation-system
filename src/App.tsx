@@ -232,6 +232,8 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
                 onSave={() => void handleSaveClick()}
                 finalized={finalized ? { by: collab?.finalizedBy ?? null, at: collab?.finalizedAt ?? null } : null}
                 onReopen={collab ? () => setReopenOpen(true) : undefined}
+                schedule={saved.schedule}
+                onRetrySchedule={saved.retrySchedule}
                 onRetrySync={handleRetrySync}
               />
             }

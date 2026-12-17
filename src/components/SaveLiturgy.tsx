@@ -14,6 +14,8 @@ interface Props {
   loading: boolean
   loadError: string | null
   onSave: () => void
+  schedule: { status: 'pending' | 'success' | 'failed'; detail?: string } | null
+  onRetrySchedule: () => void
   onRetrySync: () => void
   /** Shared drafts: the liturgy is finalized and locked for everyone. */
   finalized?: { by: string | null; at: string | null } | null
@@ -30,7 +32,7 @@ const stamp = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso))
 
-export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, loadError, onSave, onRetrySync, finalized, onReopen }: Props) {
+export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, loadError, onSave, onRetrySync, schedule, onRetrySchedule, finalized, onReopen }: Props) {
   return (
     <section aria-labelledby="save-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -68,6 +70,19 @@ export function SaveLiturgy({ record, dirty, missing, saving, syncing, loading, 
         </div>
       )}
 
+      {schedule && (
+        <div role="status" className="mt-2 text-[13px] text-muted">
+          {schedule.status === 'failed' ? (
+            <div className="rounded-md border border-notice-line bg-notice-bg px-3 py-2.5 text-notice-ink">
+              <p>Liturgy saved. Schedule workbook could not be updated. {schedule.detail}</p>
+              <button type="button" onClick={onRetrySchedule} className={`${secondaryButton} mt-3`}>
+                <RefreshCw aria-hidden="true" className="size-3.5" strokeWidth={2} />
+                Retry schedule update
+              </button>
+            </div>
+          ) : schedule.status === 'pending' ? 'Updating schedule workbook…' : 'Schedule workbook updated.'}
+        </div>
+      )}
       {finalized && (
         <div className="mt-4 flex flex-col gap-3 rounded-md bg-raised px-3 py-2.5 text-[13px] sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-ink">
