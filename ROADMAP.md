@@ -110,6 +110,12 @@
 - Aligned reader and panel controls, responsive book picker, quieter notes editor and compact drawing tools
 - Split export preview, reduced-motion support and existing annotation compatibility
 
+## Appearance (preview)
+
+- Resolve System Default, Light Mode or Dark Mode before first paint using a browser-local preference.
+- Share surface, typography color, focus, status and reading tokens across sign-in, planning, reminders, Service Review and Study Area.
+- Keep Paper Mode optional and preserve annotation geometry, poster colors and study PDF output.
+
 ## Later (not started)
 
 - [ ] Optional portable study backup and restore without Scripture text

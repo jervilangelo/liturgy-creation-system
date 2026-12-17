@@ -1,3 +1,4 @@
+import { useDarkReading } from '../../services/appearance'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Eraser, Highlighter, MousePointer2, Pen, Redo2, Trash2, Type, Underline, Undo2 } from 'lucide-react'
 import type { Edition } from '../../../shared/editions'
@@ -11,7 +12,7 @@ const tools = [
   ['read','Read',MousePointer2,'R'], ['pen','Pen',Pen,'P'], ['highlight','Highlighter',Highlighter,'H'],
   ['underline','Underline',Underline,'U'], ['text','Text',Type,'T'], ['eraser','Eraser',Eraser,'E'],
 ] as const
-const ink = { Black:'#181818', Red:'#b42318', Blue:'#154eb3', Green:'#137448', Purple:'#693aa6' }
+const ink = { Black:'#181818', Red:'#b42318', Blue:'#154eb3', Green:'#137448', Purple:'#693aa6', Teal:'#249e89' }
 const light = { Yellow:'#ffd000', Pink:'#fb679a', Green:'#44d981', Blue:'#48baff' }
 
 interface Props {
@@ -30,14 +31,15 @@ export default function Annotations({edition,id,width,size,text,layout,marks,exi
   const [sheet,setSheet]=useState(layout)
   const [failed,setFailed]=useState(false)
   const [tool,setTool]=useState<Tool>('read')
-  const [pen,setPen]=useState(ink.Black)
+  const [pen,setPen]=useState<string>()
+  const darkReading=useDarkReading()
   const [highlight,setHighlight]=useState(light.Yellow)
   const [thickness,setThickness]=useState(3)
   const [clear,setClear]=useState(false)
   const [past,setPast]=useState<Mark[][]>([])
   const [future,setFuture]=useState<Mark[][]>([])
-  const active=useRef<{pointer:number;points:Point[];frame:number;preview:SVGPathElement;stylus:boolean}|null>(null)
-  const color=tool==='highlight'?highlight:pen
+  const active=useRef<{pointer:number;color:string;points:Point[];frame:number;preview:SVGPathElement;stylus:boolean}|null>(null)
+  const color=tool==='highlight'?highlight:pen??(darkReading?ink.Teal:ink.Black)
 
   useEffect(()=>{
     if(layout) return
@@ -120,7 +122,7 @@ export default function Annotations({edition,id,width,size,text,layout,marks,exi
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     const preview=svg.querySelector<SVGPathElement>('[data-live]')!
-    active.current={pointer:e.pointerId,points:[],preview,stylus:e.pointerType==='pen',frame:0}
+    active.current={pointer:e.pointerId,color,points:[],preview,stylus:e.pointerType==='pen',frame:0}
     move(e)
   }
 
@@ -143,7 +145,7 @@ export default function Annotations({edition,id,width,size,text,layout,marks,exi
     stroke.preview.removeAttribute('d')
     if(!cancel && (tool==='pen'||tool==='highlight'||tool==='underline')){
       const path=outline(stroke.points,tool,thickness,stroke.stylus,true)
-      if(path)commit([...marks,{id:crypto.randomUUID(),page,color,thickness,tool,path}])
+      if(path)commit([...marks,{id:crypto.randomUUID(),page,color:stroke.color,thickness,tool,path}])
     }
   }
 

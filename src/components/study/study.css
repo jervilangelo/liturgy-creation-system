@@ -2,12 +2,12 @@
 
 @layer components {
   .study-page {
-    --paper: #fffefa;
-    --panel: #fafaf7;
-    --wash: #efefea;
-    --rule: #e4e5de;
-    --strong: #23342d;
-    --secondary: #636961;
+    --paper: var(--color-reading);
+    --panel: var(--color-companion);
+    --wash: var(--color-study-wash);
+    --rule: var(--color-study-rule);
+    --strong: var(--color-study-ink);
+    --secondary: var(--color-study-secondary);
     --green: var(--color-accent);
     --tint: var(--color-accent-soft);
     --corner: 12px;
@@ -21,7 +21,7 @@
     --lift: 0 1px 2px #20362709, 0 6px 24px #20362704;
     @media screen {
       color: var(--strong);
-      background: #f4f4ef;
+      background: var(--color-study-ground);
       min-height: 100dvh;
       font-family:
         system-ui,
@@ -333,7 +333,7 @@
     width: 100%;
     line-height: 32px;
   }
-  .reading-settings input {
+  .reading-settings input[type='range'] {
     float: right;
     width: 46%;
     height: 32px;
@@ -392,7 +392,7 @@
     overflow: hidden;
   }
   .book-picker::backdrop {
-    background: #19282052;
+    background: var(--color-overlay);
   }
   .book-picker > div {
     padding: 20px;
@@ -440,7 +440,7 @@
   }
   .ink-tools .study-btn[aria-pressed='true'] {
     background: var(--green);
-    color: white;
+    color: var(--color-on-accent);
   }
   .ink-tools .study-btn[aria-label='Undo'] {
     margin-left: 12px;
@@ -506,11 +506,8 @@
     width: 80%;
     border-radius: 5px;
     margin-top: 24px;
-    background: var(--wash);
-    box-shadow:
-      0 28px var(--wash),
-      0 56px var(--wash),
-      0 84px var(--wash);
+    background: var(--color-skeleton);
+    box-shadow:0 28px var(--color-skeleton),0 56px var(--color-skeleton),0 84px var(--color-skeleton);
   }
   .study-page [role='alert'] {
     padding: 16px;
@@ -583,7 +580,7 @@
       margin-bottom: 24px;
     }
     .study-page [aria-label='Export configuration'] button:last-child {
-      color: white;
+      color: var(--color-on-accent);
     }
   }
   @media screen and (min-width: 1024px) {
@@ -608,7 +605,7 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: #c9cec7 transparent;
+      scrollbar-color: var(--color-scroll) transparent;
     }
     .study-panel {
       display: flex;
@@ -766,7 +763,7 @@
   }
   @supports (backdrop-filter: blur(10px)) {
     .study-page > header {
-      background: #fafaf7ed;
+      background: var(--color-glass);
       backdrop-filter: blur(10px);
     }
   }
@@ -821,6 +818,7 @@
   }
   .study-page .study-primary {
     background-color: var(--green);
+    color:var(--color-on-accent);
     border-radius: var(--corner);
   }
   .study-page .study-primary:hover:enabled {
@@ -866,7 +864,7 @@
   }
   .study-page .ink-tools button[aria-pressed='true']:hover {
     background: var(--strong);
-    color: white;
+    color: var(--color-on-accent);
   }
   .study-page .study-reader .passage-nav form .study-input {
     background: none;
@@ -902,5 +900,18 @@
   .study-page .study-primary[aria-label='New Study'] {
     min-height: 44px;
     width: 44px;
+  }
+}
+
+@media screen {
+  :root[data-theme='dark']:not([data-paper='true']) .study-reader {
+    .scripture-words { fill: var(--strong); }
+    [data-highlight] { mix-blend-mode: normal !important; }
+  }
+  :root[data-theme='dark'][data-paper='true'] .study-reader {
+    background: #fffefa;
+    > .passage-nav { background: var(--paper); }
+    .chapter-heading h1, .reader-prose { color: #23342d; }
+    .chapter-heading h1 span, .reader-prose sup { color: #3c6455; }
   }
 }

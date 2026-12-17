@@ -5,6 +5,12 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 - **Production:** https://eccm-liturgy.vercel.app. Sign in with the shared planning account.
 - **Prototype (no sign-in; can't reach any saved records or write to the sheet):** https://jervilangelo.github.io/liturgy-creation-system/
 
+## Appearance
+
+Open Appearance on the sign-in screen or in any workspace header. System Default follows the device immediately. Light Mode and Dark Mode stay fixed until changed. Preferences are local to this browser, shared between tabs and retained across sign-out. When storage is blocked, changes last for the current page.
+
+In Study Area, open Reading settings and choose Paper Mode for a light reading surface with dark ink. This setting is independent of the app theme. Existing annotations keep their original colors, so black ink is easiest to see on paper. Poster downloads and study PDFs keep their document colors in either theme.
+
 ## What it does
 
 - **Picks the template from the date**, using the Asia/Manila calendar:

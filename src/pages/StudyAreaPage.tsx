@@ -1,3 +1,4 @@
+import { setPaper, usePaper } from '../services/appearance'
 import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
 import {
   PenLine,
@@ -234,6 +235,7 @@ function Workspace() {
   const [focus, setFocus] = useState(false)
   const [confirm, setConfirm] = useState<{ study: Study; notes: boolean }>()
   const reader = useRef<HTMLDivElement>(null)
+  const paper = usePaper()
   const settings = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function outside(event: PointerEvent | KeyboardEvent) {
@@ -468,6 +470,10 @@ function Workspace() {
                     <Type size={17} />
                   </summary>
                   <div className="flex flex-wrap gap-4">
+                    <label className="flex items-center gap-2" title="Use a light page for dark ink">
+                      <input type="checkbox" checked={paper} onChange={e => setPaper(e.target.checked)} />
+                      Paper Mode
+                    </label>
                     {study.layout && (
                       <p className="basis-full text-muted">
                         Annotated pages keep their original line breaks. Switch to Reader for adjustable text.
