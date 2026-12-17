@@ -37,6 +37,21 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      member_unavailability: {
+        Row: {
+          id: string
+          member: string
+          start_date: string
+          end_date: string
+          reason: string | null
+          declared_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: { member: string; start_date: string; end_date: string; reason?: string | null; declared_by?: string | null }
+        Update: { member?: string; start_date?: string; end_date?: string; reason?: string | null; declared_by?: string | null }
+        Relationships: []
+      }
       reminders: {
         Row: import('./reminder').Reminder
         Insert: import('./reminder').ReminderFields & {id?:string}

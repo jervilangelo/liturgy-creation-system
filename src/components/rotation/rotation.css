@@ -1,0 +1,506 @@
+/* Balanced rotation: suggestions, toolbar and the Availability sheet. Theme tokens only. */
+@media screen {
+  .rotation-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .rotation-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 150ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+  }
+  .rotation-toolbar button:hover:enabled {
+    background: var(--color-raised);
+  }
+  .rotation-toolbar button:active:enabled {
+    transform: scale(0.97);
+  }
+  .rotation-toolbar button:disabled {
+    opacity: 0.5;
+  }
+  .rotation-toolbar svg {
+    width: 15px;
+    height: 15px;
+  }
+  .rotation-toolbar button[aria-label] {
+    padding: 0;
+    width: 32px;
+    justify-content: center;
+    color: var(--color-muted);
+  }
+
+  /* The suggestion line under a field: quiet, factual, one action. */
+  .rotation-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    animation: hint-in 180ms var(--ease-out, ease-out);
+  }
+  .rotation-hint > svg {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--color-accent);
+  }
+  .rotation-hint strong {
+    font-weight: 600;
+  }
+  .rotation-hint button {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .rotation-hint button:hover:enabled {
+    filter: brightness(0.97);
+  }
+  .rotation-hint .rotation-why {
+    margin-top: 1px;
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .rotation-hint.is-quiet {
+    opacity: 0.85;
+  }
+  .rotation-hint-skeleton {
+    width: 58%;
+    height: 10px;
+  }
+  .rotation-conflict {
+    padding: 8px 10px;
+    border: 1px solid var(--color-notice-line);
+    border-radius: 8px;
+    background: var(--color-notice-bg);
+    color: var(--color-notice-ink);
+  }
+  .rotation-conflict > svg {
+    color: currentColor;
+  }
+  .rotation-conflict .rotation-replace {
+    margin-top: 4px;
+  }
+  @keyframes hint-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rotation-hint {
+      animation: none;
+    }
+  }
+
+  /* ---------- Availability sheet ---------- */
+  .availability-sheet {
+    margin: auto;
+    width: min(720px, calc(100% - 24px));
+    max-height: min(780px, calc(100dvh - 24px));
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-float);
+  }
+  .availability-sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .availability-sheet::backdrop {
+    background: var(--color-overlay, #0006);
+  }
+  .availability-sheet > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 6px 20px;
+  }
+  .availability-sheet h2 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .sheet-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--color-muted);
+  }
+  .sheet-close:hover {
+    background: var(--color-raised);
+  }
+  .sheet-close svg {
+    width: 17px;
+    height: 17px;
+  }
+  .sheet-tabs,
+  .sheet-segment {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--color-raised);
+  }
+  .sheet-tabs {
+    margin: 4px 20px 0;
+    align-self: flex-start;
+  }
+  .sheet-tabs button,
+  .sheet-segment button {
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .sheet-tabs [aria-selected='true'],
+  .sheet-segment [aria-checked='true'] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px #0000001a, 0 0 0 0.5px #0000000d;
+  }
+  .sheet-segment button:disabled {
+    opacity: 0.45;
+  }
+  .sheet-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px 20px 20px;
+    overflow: auto;
+  }
+  .sheet-body.is-rotation {
+    display: block;
+  }
+  .sheet-body section {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+  .sheet-body h3 {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .sheet-field {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .sheet-field > span {
+    color: var(--color-faint);
+    font-weight: 400;
+  }
+  .sheet-field :is(select, input),
+  .rotation-controls select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--color-control);
+    border-radius: 8px;
+    background: var(--color-input, var(--color-surface));
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .sheet-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sheet-note {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .sheet-message {
+    color: var(--color-success);
+    font-size: 13px;
+  }
+  .sheet-message.is-error,
+  .sheet-error {
+    color: var(--color-danger);
+    font-size: 13px;
+  }
+  .sheet-error {
+    margin: 10px 20px 0;
+  }
+  .sheet-error button {
+    text-decoration: underline;
+  }
+  .sheet-empty {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  /* Calendar, in the manner of macOS Calendar's month view. */
+  .cal {
+    display: grid;
+    gap: 6px;
+  }
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cal-head button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--color-muted);
+  }
+  .cal-head button:hover {
+    background: var(--color-raised);
+  }
+  .cal-head svg {
+    width: 16px;
+    height: 16px;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .cal-dow {
+    padding-bottom: 2px;
+    color: var(--color-faint);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .cal-day {
+    position: relative;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 120ms ease-out;
+  }
+  .cal-day:hover {
+    background: var(--color-raised);
+  }
+  .cal-day[data-outside] {
+    color: var(--color-faint);
+    opacity: 0.55;
+  }
+  .cal-day[data-sunday] {
+    font-weight: 600;
+  }
+  .cal-day[data-mine] {
+    background: repeating-linear-gradient(135deg, var(--color-raised) 0 4px, transparent 4px 8px);
+    color: var(--color-muted);
+  }
+  .cal-day[data-service] {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+  .cal-day[data-chosen] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .cal-day i {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--color-danger);
+  }
+  .cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    color: var(--color-muted);
+    font-size: 11px;
+  }
+  .cal-legend span::before {
+    content: '';
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
+    border-radius: 3px;
+    vertical-align: -1px;
+  }
+  [data-legend='service']::before {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+  [data-legend='mine']::before {
+    background: repeating-linear-gradient(135deg, var(--color-control) 0 2px, transparent 2px 4px);
+  }
+  [data-legend='dot']::before {
+    width: 5px !important;
+    height: 5px !important;
+    border-radius: 50% !important;
+    background: var(--color-danger);
+  }
+
+  .decl-list {
+    display: grid;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .decl-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px 9px 12px;
+    font-size: 13px;
+  }
+  .decl-list li + li {
+    border-top: 1px solid var(--color-rule);
+  }
+  .decl-list li > div {
+    display: grid;
+    min-width: 0;
+  }
+  .decl-list li span {
+    color: var(--color-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .decl-actions,
+  .decl-confirm {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .decl-actions button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    color: var(--color-muted);
+  }
+  .decl-actions button:hover {
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+  .decl-actions svg {
+    width: 15px;
+    height: 15px;
+  }
+  .decl-confirm button {
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .decl-confirm button:first-child {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  /* Rotation: count bar against fair share, per member. */
+  .rotation-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .rotation-rows {
+    display: grid;
+    margin-top: 12px;
+    border-top: 1px solid var(--color-rule);
+  }
+  .rotation-rows li {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(120px, 1.2fr);
+    gap: 4px 16px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .rotation-name {
+    display: grid;
+    font-size: 14px;
+  }
+  .rotation-name span {
+    color: var(--color-success);
+    font-size: 12px;
+  }
+  .rotation-name span[data-unavailable] {
+    color: var(--color-danger);
+  }
+  .rotation-bar {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--color-raised);
+  }
+  .rotation-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--color-primary);
+    transition: width 220ms var(--ease-out, ease-out);
+  }
+  .rotation-bar i {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--color-ink);
+    opacity: 0.55;
+  }
+  .rotation-meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  @media (max-width: 640px) {
+    .sheet-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rotation-rows li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rotation-toolbar button:not([aria-label]) {
+      padding: 0 8px;
+    }
+  }
+}

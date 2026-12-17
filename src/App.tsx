@@ -19,6 +19,11 @@ import { Toast } from './components/Toast'
 import { FIELDS, TEMPLATES, templateFields } from './config/templates'
 import { useSavedLiturgy } from './hooks/useSavedLiturgy'
 import { useSongLibrary } from './hooks/useSongLibrary'
+import { useRotation } from './hooks/useRotation'
+import { RotationHint } from './components/rotation/RotationHint'
+import { RotationToolbar } from './components/rotation/RotationToolbar'
+import { LISTS } from './config/assignments'
+import { ROLE_LABEL, isUnavailable, type Role } from './utils/rotation'
 import { LiturgyConflictError, type SavedLiturgy } from './services/liturgyRepository'
 import { copyText } from './utils/clipboard'
 import { formatServiceDate } from './utils/dateUtils'
@@ -32,6 +37,8 @@ type PreviewTab = 'text' | 'poster'
 
 // The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
+const AvailabilitySheet = lazy(() => import('./components/rotation/AvailabilitySheet').then((m) => ({ default: m.AvailabilitySheet })))
+const isRole = (id: string): id is Role => id === 'serviceLeader' || id === 'scriptureReader'
 
 export default function App({ onSignOut, module, active = true, onStartup }: {
   onSignOut?: () => void
@@ -66,6 +73,35 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
   const [showErrors, setShowErrors] = useState(false)
 
   const template = TEMPLATES[draft.templateId]
+  const rotation = useRotation(draft.date, draft.templateId, draft.values)
+  const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const assist = rotation.available
+    ? {
+        unavailable: (id: string) =>
+          isRole(id) && rotation.enabled ? new Set(LISTS[id].filter((m) => isUnavailable(m, draft.date, rotation.declarations))) : undefined,
+        note: (id: string) =>
+          isRole(id) ? (
+            <RotationHint
+              suggestion={rotation.suggestions?.[id]}
+              conflict={rotation.conflicts[id]}
+              value={draft.values[id] ?? ''}
+              loading={rotation.loading}
+              locked={locked}
+              onApply={(member) => setValue(id, member)}
+              onReview={() => setAvailabilityOpen(true)}
+            />
+          ) : null,
+        toolbar: (
+          <RotationToolbar
+            rotation={rotation}
+            values={draft.values}
+            locked={locked}
+            onApply={(role, member) => setValue(role, member)}
+            onOpen={() => setAvailabilityOpen(true)}
+          />
+        ),
+      }
+    : undefined
   const blocks = useMemo(() => renderLiturgy(template, draft.date, draft.values), [template, draft.date, draft.values])
   const { filled, total } = completion(template, draft.values)
   const hasValues = Object.values(draft.values).some((v) => v && v.trim() !== '')
@@ -140,6 +176,22 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
       showToast(`Complete the ${missing.length === 1 ? 'highlighted field' : `${missing.length} highlighted fields`} before saving.`, 'error', 3500)
       document.getElementById(`field-${missing[0]}`)?.focus()
       return
+    }
+    // Availability may have changed since the form loaded: check again before finalizing.
+    if (rotation.enabled) {
+      let unavailable: Role[]
+      try {
+        unavailable = await rotation.revalidate(draft.values)
+      } catch {
+        showToast('Could not check availability. Check the connection and try again.', 'error', 4000)
+        return
+      }
+      if (unavailable.length) {
+        setMobileView('edit')
+        showToast(`${draft.values[unavailable[0]]} is unavailable on this date. Choose another ${ROLE_LABEL[unavailable[0]]} before finalizing.`, 'error', 4500)
+        document.getElementById(`field-${unavailable[0]}`)?.focus()
+        return
+      }
     }
     setSaveOpen(true)
   }
@@ -220,6 +272,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
             onClear={clearValue}
             collab={collab ?? undefined}
             locked={locked}
+            assist={assist}
             footer={
               <SaveLiturgy
                 record={saved.record}
@@ -345,6 +398,11 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
         </div>
       </nav>
 
+      {rotation.available && availabilityOpen && (
+        <Suspense fallback={null}>
+          <AvailabilitySheet open={availabilityOpen} onClose={() => setAvailabilityOpen(false)} rotation={rotation} date={draft.date} />
+        </Suspense>
+      )}
       <ConfirmDialog
         open={saveOpen}
         title="Are you sure you want to save this liturgy?"

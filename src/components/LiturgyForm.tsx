@@ -30,6 +30,12 @@ interface Props {
   }
   /** Locks every input (finalized liturgy). */
   locked?: boolean
+  /** Balanced rotation: unavailable members, suggestions and conflicts per field, and its toolbar. */
+  assist?: {
+    unavailable: (id: FieldId) => ReadonlySet<string> | undefined
+    note: (id: FieldId) => ReactNode
+    toolbar: ReactNode
+  }
 }
 
 function ActivityTag({ people }: { people?: { name: string; activity: Activity }[] }) {
@@ -48,7 +54,7 @@ function ActivityTag({ people }: { people?: { name: string; activity: Activity }
  * Renders the editable fields in the same order and paragraphs as the liturgy itself.
  * Fixed elements appear as quiet, non-editable rows so the sequence stays legible.
  */
-export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer, collab, locked = false }: Props) {
+export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer, collab, locked = false, assist }: Props) {
   const worship = template.blocks.filter((b) => !b.assignments && !b.cpp)
   const cpp = template.blocks.filter((b) => b.cpp)
   const assignments = template.blocks.filter((b) => b.assignments)
@@ -181,6 +187,8 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
               field={field}
               label={line.label}
               {...common}
+              unavailable={assist?.unavailable(line.field)}
+              note={assist?.note(line.field)}
               action={
                 <span className="flex min-w-0 items-center gap-2">
                   {tag(line.field)}
@@ -218,7 +226,6 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
 
   return (
     <>
-      <fieldset disabled={locked} className="contents">
       <section aria-labelledby="worship-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 id="worship-heading" className="text-base font-semibold">
@@ -227,20 +234,26 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
           <SongListStatus library={library} />
         </div>
         <p className="mt-1 text-sm text-muted">Songs from the SongList and Scripture passages, in service order.</p>
-        <div className="mt-5 divide-y divide-rule">
+        <fieldset disabled={locked} className="mt-5 divide-y divide-rule">
           {worship.map((block, i) => (
             <div key={i} className="py-5 first:pt-0 last:pb-0">
               {renderBlock(block, i)}
             </div>
           ))}
-        </div>
+        </fieldset>
       </section>
 
       <section aria-labelledby="assignments-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-        <h2 id="assignments-heading" className="text-base font-semibold">
-          Service assignments
-        </h2>
-        <div className="mt-5">{assignments.map(renderBlock)}</div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="assignments-heading" className="text-base font-semibold">
+            Service assignments
+          </h2>
+          {assist?.toolbar}
+        </div>
+        {/* Only the fields lock when finalized; Availability stays open. */}
+        <fieldset disabled={locked} className="mt-5">
+          {assignments.map(renderBlock)}
+        </fieldset>
       </section>
 
       {cpp.length > 0 && (
@@ -250,11 +263,11 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
           </h2>
           <p className="mt-1 text-sm text-muted">Second Sunday only. Added after the service assignments.</p>
           {/* The section heading stands in for the block's fixed title line. */}
-          <div className="mt-5">{cpp.map((b, i) => renderBlock({ ...b, lines: b.lines.filter((l) => l.type !== 'fixed') }, i))}</div>
+          <fieldset disabled={locked} className="mt-5">
+            {cpp.map((b, i) => renderBlock({ ...b, lines: b.lines.filter((l) => l.type !== 'fixed') }, i))}
+          </fieldset>
         </section>
       )}
-
-      </fieldset>
 
       {footer}
     </>

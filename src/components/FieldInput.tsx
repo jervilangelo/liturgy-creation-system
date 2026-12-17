@@ -13,13 +13,17 @@ interface Props {
   action?: ReactNode
   onChange: (value: string) => void
   onClear: () => void
+  /** List members declared unavailable for this date: shown, labelled and not selectable. */
+  unavailable?: ReadonlySet<string>
+  /** Shown under the field, e.g. a rotation suggestion or an availability conflict. */
+  note?: ReactNode
 }
 
 const controlBase =
   'h-11 w-full rounded-md border bg-surface text-[15px] text-ink transition-colors ' +
   'focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:text-sm '
 
-export function FieldInput({ field, label, value, invalid = false, action, onChange, onClear }: Props) {
+export function FieldInput({ field, label, value, invalid = false, action, onChange, onClear, unavailable, note }: Props) {
   const id = `field-${field.id}`
   const errorId = `${id}-error`
   const state = invalid ? 'border-danger ' : 'border-control hover:border-faint focus:border-accent '
@@ -76,8 +80,8 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
             >
               <option value="">Select…</option>
               {LISTS[field.list!].map((option) => (
-                <option key={option} value={option} className="text-ink">
-                  {option}
+                <option key={option} value={option} className="text-ink" disabled={unavailable?.has(option)}>
+                  {unavailable?.has(option) ? `${option} · Unavailable` : option}
                 </option>
               ))}
             </select>
@@ -90,6 +94,7 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
         )}
         {clearButton}
       </div>
+      {note}
       {invalid && (
         <p id={errorId} className="mt-1.5 text-[13px] text-danger">
           {field.kind === 'select' ? 'Choose an option.' : 'Required.'}
