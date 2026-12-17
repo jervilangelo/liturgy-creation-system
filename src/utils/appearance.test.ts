@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest'
 import { modeFrom, resolveMode } from './appearance'
 
-it('uses the OS for first visits and unrecognized preferences',()=>{
-  for(const raw of [null,'','auto','system']) {
-    expect(resolveMode(modeFrom(raw),true)).toBe('dark')
-    expect(resolveMode(modeFrom(raw),false)).toBe('light')
+it('defaults to light for first visits and unrecognized preferences',()=>{
+  for(const raw of [null,'','auto']) {
+    expect(modeFrom(raw)).toBe('light')
   }
+})
+it('follows the OS when System Default is selected',()=>{
+  expect(resolveMode(modeFrom('system'),true)).toBe('dark')
+  expect(resolveMode(modeFrom('system'),false)).toBe('light')
 })
 it('keeps explicit choices when the OS changes',()=>{
   for(const dark of [true,false]){

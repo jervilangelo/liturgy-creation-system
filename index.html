@@ -6,10 +6,10 @@
     <script>
       (() => {
         const root = document.documentElement
-        let mode = 'system'
+        let mode = 'light'
         try {
           const saved = localStorage.getItem('eccm.appearance')
-          if (saved === 'light' || saved === 'dark') mode = saved
+          if (saved === 'system' || saved === 'dark') mode = saved
           if (localStorage.getItem('eccm.paper') === 'true') root.dataset.paper = 'true'
         } catch { /* Private browsing may disable storage. */ }
         root.dataset.appearance = mode

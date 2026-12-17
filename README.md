@@ -7,7 +7,7 @@ A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the d
 
 ## Appearance
 
-Open Appearance on the sign-in screen or in any workspace header. System Default follows the device immediately. Light Mode and Dark Mode stay fixed until changed. Preferences are local to this browser, shared between tabs and retained across sign-out. When storage is blocked, changes last for the current page.
+Light Mode is the default. Open Appearance on the sign-in screen or in any workspace header to switch to Dark Mode or choose System Default to follow the device. Preferences are local to this browser, shared between tabs and retained across sign-out. When storage is blocked, changes last for the current page.
 
 In Study Area, open Reading settings and choose Paper Mode for a light reading surface with dark ink. This setting is independent of the app theme. Existing annotations keep their original colors, so black ink is easiest to see on paper. Poster downloads and study PDFs keep their document colors in either theme.
 

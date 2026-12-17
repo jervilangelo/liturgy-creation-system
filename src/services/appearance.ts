@@ -53,5 +53,5 @@ scheme.addEventListener('change',()=>{
 window.addEventListener('storage',event=>{
   if(event.key==='eccm.appearance')apply(modeFrom(event.newValue),paper())
   if(event.key==='eccm.paper')apply(current(),event.newValue==='true')
-  if(event.key===null)apply('system',false)
+  if(event.key===null)apply(modeFrom(null),false)
 })
