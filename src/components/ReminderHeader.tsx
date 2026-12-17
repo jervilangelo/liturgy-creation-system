@@ -130,7 +130,7 @@ export function ReminderHeader({
         }
       />
       {!!due.length && (
-        <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6 print:hidden">
+        <div className="reminder-banner mx-auto max-w-6xl px-4 pt-3 sm:px-6 print:hidden">
           <button
             onClick={show}
             className={

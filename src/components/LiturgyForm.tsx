@@ -59,6 +59,7 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
     return (
       <div
         key={id}
+        className="liturgy-field"
         onFocusCapture={() => collab?.setFocus(id, activity)}
         onBlurCapture={(e: FocusEvent<HTMLDivElement>) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) collab?.setFocus(null)

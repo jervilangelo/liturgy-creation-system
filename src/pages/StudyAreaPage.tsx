@@ -334,7 +334,7 @@ function Workspace() {
             <span role="status">
               {status === 'Saved' ? (
                 <>
-                  <Check size={13} />
+                  <Check size={13} className="text-success" />
                   Saved locally
                 </>
               ) : (
@@ -639,7 +639,7 @@ function Workspace() {
 export default function StudyAreaPage({ onSignOut }: { onSignOut: () => void }) {
   const { status } = useStudies()
   return (
-    <div className="study-page">
+    <div className="workspace study-page">
       <Header module="study" onSignOut={onSignOut} />
       {status === 'Opening' ? <LoadingScreen status="loading" /> : <Workspace />}
     </div>

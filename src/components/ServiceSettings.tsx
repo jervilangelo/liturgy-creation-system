@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react'
+import { BookOpen, CalendarDays, Check, Wine, Users, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react'
 import { TEMPLATE_ORDER, TEMPLATES } from '../config/templates'
 import type { TemplateId } from '../types/liturgy'
 import { addDays, detectTemplate, formatServiceDate, isSunday, weekdayName } from '../utils/dateUtils'
+
+const templateIcons = { regular: CalendarDays, communion: Wine, cpp: Users, creed: BookOpen }
 
 interface Props {
   date: string
@@ -68,13 +70,14 @@ export function ServiceSettings({ date, templateId, templateOverridden, onDateCh
         <legend className="mb-1.5 text-sm font-medium">Template</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {TEMPLATE_ORDER.map((id) => {
+            const Icon = templateIcons[id]
             const t = TEMPLATES[id]
             const checked = id === templateId
             return (
               <label
                 key={id}
                 className={
-                  'relative flex cursor-pointer flex-col rounded-md border px-3 py-2.5 transition-colors ' +
+                  'template-option relative flex cursor-pointer flex-col rounded-md border px-3 py-2.5 transition-colors ' +
                   'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40 ' +
                   (checked ? 'border-ink bg-surface' : 'border-line bg-ground hover:border-control')
                 }
@@ -87,6 +90,8 @@ export function ServiceSettings({ date, templateId, templateOverridden, onDateCh
                   onChange={() => onTemplateChange(id)}
                   className="sr-only"
                 />
+                <Icon className="template-icon" size={19} strokeWidth={1.75} aria-hidden="true" />
+                {checked && <Check className="template-check" size={19} strokeWidth={2.4} aria-hidden="true" />}
                 <span className="text-sm font-medium">{t.name}</span>
                 <span className="mt-0.5 text-xs text-muted">
                   {id === detected && sunday ? 'Matches this date' : t.description}

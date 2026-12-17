@@ -323,7 +323,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   )
 
   return (
-    <div className="min-h-dvh">
+    <div className="workspace review-page min-h-dvh">
       <Header onSignOut={() => { if (!dirty || window.confirm(leaveMessage)) onSignOut?.() }} module="review" />
 
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 print:hidden">

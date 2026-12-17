@@ -1,5 +1,6 @@
+import { formatServiceDate } from '../utils/dateUtils'
 import { Appearance } from './Appearance'
-import { Check, ChevronDown, LogOut } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardList, Check, ChevronDown, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
 
@@ -68,35 +69,65 @@ function ModuleSwitcher({ module }: { module: Module }) {
   )
 }
 
-export function Header({ onSignOut, status, module }: { onSignOut?: () => void; status?: ReactNode; module?: Module }) {
+const icons = { planning: CalendarDays, review: ClipboardList, study: BookOpen }
+
+function ModuleRail({ module, savedDate }: { module: Module; savedDate?: string }) {
   return (
-    <header className="app-header border-b border-line bg-ground print:hidden">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
-        <img
-          src={logoSrc}
-          alt="Evangelical Covenant Church Manila"
-          width={990}
-          height={830}
-          className="h-8 w-auto sm:h-10 shrink-0"
-        />
-        {module ? (
-          <ModuleSwitcher module={module} />
-        ) : (
-          <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
-        )}
-        <div className="ml-auto flex items-center gap-1">{status}<Appearance /></div>
-        {onSignOut && (
-          <button
-            type="button"
-            onClick={onSignOut}
-            aria-label="Sign out"
-            className="inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
-          >
-            <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Sign out</span>
-          </button>
-        )}
-      </div>
-    </header>
+    <div className="module-rail print:hidden">
+      <img src={logoSrc} width={990} height={830} alt="Evangelical Covenant Church Manila" />
+      <nav aria-label="Workspaces">
+        {MODULES.map(({ id, label }) => {
+          const Icon = icons[id]
+          return (
+            <button key={id} type="button" aria-current={module === id ? 'page' : undefined} onClick={() => navigate(id)}>
+              <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+              {label}
+            </button>
+          )
+        })}
+      </nav>
+      {savedDate && (
+        <div className="rail-record">
+          <p>Saved liturgy</p>
+          <time dateTime={savedDate}><CalendarDays size={16} aria-hidden="true" />{formatServiceDate(savedDate)}</time>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Header({ onSignOut, status, module, savedDate }: { savedDate?: string; onSignOut?: () => void; status?: ReactNode; module?: Module }) {
+  return (
+    <>
+      {module && <ModuleRail module={module} savedDate={savedDate} />}
+      <header className="app-header border-b border-line bg-ground print:hidden">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
+          <img
+            src={logoSrc}
+            alt="Evangelical Covenant Church Manila"
+            width={990}
+            height={830}
+            className="h-8 w-auto sm:h-10 shrink-0"
+          />
+          {module ? (
+            <ModuleSwitcher module={module} />
+          ) : (
+            <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
+          )}
+          <div className="ml-auto flex items-center gap-1">{status}<Appearance /></div>
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              className="inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
+            >
+              <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          )}
+        </div>
+      </header>
+    </>
   )
 }

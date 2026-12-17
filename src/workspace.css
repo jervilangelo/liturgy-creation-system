@@ -1,0 +1,259 @@
+/* Screen chrome only. Keep printed documents and rendered posters independent. */
+.module-rail { display: none }
+
+@media screen {
+  :root {
+    --color-ground: #f4f2ef;
+    --color-raised: #efedea;
+    --color-line: #dfdcd780;
+    --color-rule: #e9e6e2;
+    --color-control: #d5d1cb;
+    --color-ink: #211f1c;
+    --color-muted: #5d5953;
+    --color-placeholder: #6b665f;
+    --color-faint: #6b665f;
+    --color-primary: #e2ad43;
+    --color-primary-hover: #d9a034;
+    --color-on-primary: #2d1d00;
+    --color-accent: #855706;
+    --color-accent-soft: #fbf1dc;
+    --color-focus: #a86b06;
+    --color-study-ink: #28241f;
+    --color-study-secondary: #635f59;
+    --color-study-rule: #e6e1da;
+    --color-study-wash: #f2efeb;
+    --color-companion: #faf8f5;
+    --rail: #eeeae4eb;
+    --selected: #f5e2bd;
+    --toolbar-bg: #f8f6f3de;
+    --edge: #d7a245;
+    --card-shadow: 0 1px 3px #43331508;
+    --curve: cubic-bezier(.22,1,.36,1);
+    --segment-radius: 10px;
+    --segment-inset: 3px;
+  }
+  :root[data-theme=dark] {
+    --color-ground: #191a1c;
+    --color-raised: #313235;
+    --color-surface: #232427;
+    --color-elevated: #2b2c2f;
+    --color-input: #1c1d1f;
+    --color-line: #393a3d;
+    --color-rule: #38383b;
+    --color-control: #525357;
+    --color-ink: #f1efeb;
+    --color-muted: #c1bfba;
+    --color-faint: #aaa8a3;
+    --color-primary: #e4b253;
+    --color-primary-hover: #efc16b;
+    --color-on-primary: #291c04;
+    --color-accent: #f0c575;
+    --color-accent-soft: #42351f;
+    --color-focus: #efbc5b;
+    --color-on-accent: #291c04;
+    --color-study-ink: #eae7df;
+    --color-study-secondary: #c1bfba;
+    --color-study-rule: #38383b;
+    --color-study-wash: #303134;
+    --color-reading: #202123;
+    --color-companion: #27282a;
+    --rail: #212225ed;
+    --selected: #503e20;
+    --toolbar-bg: #232427ed;
+    --edge: #bf9140;
+    --card-shadow: 0 1px 4px #0001;
+  }
+  body { accent-color: var(--color-accent) }
+  .workspace { --gutter: clamp(14px, 1.25vw, 22px); --rail-width: clamp(190px,14.5vw,235px) }
+  .workspace.study-page { font-family: var(--font-sans) }
+  .workspace .app-header, .study-page.workspace > .app-header {
+    background: var(--toolbar-bg);
+    border-color: var(--color-rule);
+  }
+  .workspace .app-header > div { height: 58px; max-width: 1600px }
+  .app-header button > svg { stroke-width: 1.7 }
+  .workspace > main, .workspace > .reminder-banner {
+    max-width: 1600px;
+    padding-inline: var(--gutter);
+  }
+  .workspace > main { padding-block: var(--gutter) }
+  .planner > main { gap: var(--gutter) }
+  .workspace :is(section.bg-surface, .preview-card), main form.bg-surface {
+    border-radius: 15px;
+    box-shadow: var(--card-shadow);
+  }
+  .workspace h2:is(.text-base,.text-xl), dialog h2 {
+    font-size: 1.125rem;
+    font-weight: 620;
+    letter-spacing: -.026em;
+    line-height: 1.35;
+  }
+  :where(button,a,input,select,textarea).rounded-md, .appearance-trigger { border-radius: 8px }
+  :where(input,select,textarea,button).border-control {
+    box-shadow: 0 1px 2px #23180006;
+  }
+  :is(input,select,textarea).border-control:focus {
+    border-color: var(--edge);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--edge) 22%,transparent);
+  }
+  button.bg-primary { font-weight: 600; box-shadow: inset 0 1px #ffffff26, 0 1px 2px #291b0010 }
+  button.bg-primary:disabled { opacity: .56 }
+  button:disabled { cursor: not-allowed }
+  :is(dialog[open],.appearance-menu,.popover,[role=menu]) {
+    border-radius: 14px;
+    box-shadow: var(--shadow-float), 0 0 0 1px var(--color-line);
+  }
+  dialog::backdrop { background: #221c163d; backdrop-filter: blur(3px) }
+  .song-picker li:hover { background-color: var(--color-ground) }
+  .workspace .study-segments button[aria-pressed=true],
+  .review-page .bg-raised > button[aria-pressed=true],
+  :is([role=tablist],nav[aria-label=View]) [aria-selected=true] {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+    box-shadow: 0 1px 3px #33200c12;
+  }
+  .template-option {
+    min-height: 64px;
+    border-radius: 10px;
+    justify-content: center;
+    padding: 10px 30px 10px 44px;
+    background: color-mix(in srgb,var(--color-ground) 62%,var(--color-surface));
+    border-color: var(--color-control);
+    line-height: 1.3;
+  }
+  .template-option > span:first-of-type { font-weight: 590; line-height: 1.32 }
+  .template-icon,.template-check { position:absolute; top:50%; transform:translateY(-50%) }
+  .template-icon { left: 14px }
+  .template-check { right: 9px; padding: 3px; border-radius: 50%; background:var(--color-primary); color:var(--color-on-primary) }
+  .template-option:has(:checked) { border-color: var(--edge); background:var(--color-accent-soft) }
+  .template-option:has(:disabled) { cursor:default }
+  .template-option:hover:has(:enabled:not(:checked)) { border-color:var(--color-faint) }
+  .workspace .study-primary { background:var(--color-primary); color:var(--color-on-primary) }
+  .workspace.study-page .study-primary:hover:enabled { background:var(--color-primary-hover) }
+  .planner :is(label,legend).font-medium { font-weight: 580 }
+  .planner [aria-labelledby=worship-heading] { counter-reset: service-field }
+  .planner .liturgy-field { min-width: 0 }
+  .preview-card { overflow:clip }
+  .preview-card > div:first-child { background:color-mix(in srgb,var(--color-ground) 40%,var(--color-surface)) }
+  [role=tablist] {
+    padding: var(--segment-inset);
+    border-radius: var(--segment-radius);
+  }
+  [role=tablist] [role=tab] {
+    border-radius: calc(var(--segment-radius) - var(--segment-inset));
+  }
+  /* The two preview tabs share equal tracks. Keep the selection behind their labels. */
+  .preview-card [role=tablist] { position: relative; isolation: isolate }
+  .preview-card [role=tablist]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--segment-inset) auto var(--segment-inset) var(--segment-inset);
+    width: calc(50% - var(--segment-inset));
+    border-radius: calc(var(--segment-radius) - var(--segment-inset));
+    background: var(--color-accent-soft);
+    box-shadow: 0 1px 3px #21180015;
+  }
+  .preview-card [role=tablist]:has(#tab-poster[aria-selected=true])::before {
+    transform: translateX(100%);
+  }
+  .preview-card [role=tab] { display:flex; align-items:center; justify-content:center; gap:7px }
+  .preview-card [role=tab][aria-selected=true] { font-weight:600; background:transparent; box-shadow:none }
+  .preview-card [aria-label="Liturgy preview"] { font-size: 15px; line-height: 1.43; letter-spacing: -.012em }
+  .preview-card [role=tabpanel] { scrollbar-width:thin }
+  .preview-card > div:last-child button { min-height: 46px }
+  .planner [role=progressbar] > div { transition-timing-function:var(--curve) }
+  .planner [aria-labelledby=service-heading] [role=status] svg.text-success {
+    padding:2px; color:var(--color-surface); background:var(--color-success); border-radius:50%;
+  }
+}
+@media screen and (min-width: 640px) {
+  .planner [aria-labelledby=worship-heading] .liturgy-field {
+    position:relative;
+    padding-left: 46px;
+    counter-increment: service-field;
+  }
+  .planner [aria-labelledby=worship-heading] .liturgy-field::before {
+    content: counter(service-field);
+    position:absolute; left:0; top:0; width:34px; height:34px;
+    display:grid; place-items:center;
+    border-radius:50%;
+    font-size:14px; font-weight:580; font-variant-numeric:tabular-nums;
+    background:var(--color-ground);
+  }
+  .workspace .app-header h1 { font-size:20px }
+  .preview-card > div { padding-inline:clamp(18px,1.7vw,30px) }
+}
+@media screen and (min-width: 1024px) and (min-height: 544px) {
+  .planner { --toolbar-height:59px; --reminder-height:0px }
+  .planner:has(> .reminder-banner) { --reminder-height:3.5rem }
+  .preview-card {
+    top:var(--gutter);
+    height:calc(100dvh - var(--toolbar-height) - var(--reminder-height) - 2 * var(--gutter));
+    max-height:none;
+  }
+}
+@media screen and (min-width: 1200px) {
+  .workspace:has(> .module-rail) { padding-left:var(--rail-width) }
+  .module-rail {
+    position: fixed; inset: 0 auto 0 0; z-index:10;
+    width:var(--rail-width); padding:28px 12px 72px;
+    background:var(--rail); backdrop-filter:blur(16px);
+    display:flex; flex-direction:column; gap:28px;
+    border-right:1px solid var(--color-control);
+    overflow:auto; scrollbar-width:thin;
+  }
+  .module-rail img { width:106px; height:auto; align-self:center; flex-shrink:0 }
+  .module-rail nav { display:grid; gap:3px }
+  .module-rail button,.rail-record time {
+    display:flex; align-items:center; gap:10px; min-height:38px;
+    padding-inline:12px; font-size:14px; letter-spacing:-.015em; font-weight:500; border-radius:9px;
+  }
+  .module-rail button:hover { background:var(--color-surface) }
+  .module-rail button[aria-current] { background:var(--selected); font-weight:610 }
+  .rail-record { border-top:1px solid var(--color-control); padding-top:20px }
+  .rail-record p { padding-left:12px; font-size:12px; font-weight:600; color:var(--color-muted) }
+  .rail-record time { font-size:13px; gap:8px }
+  .module-rail + .app-header > div > img { display:none }
+  .module-rail + .app-header h1 { font-size:23px; letter-spacing:-.035em }
+  .module-rail + .app-header .presence {
+    position:fixed; left:10px; bottom:14px; z-index:12;
+  }
+  .presence .popover { top:auto; bottom:100%; left:0; margin-bottom:6px }
+  .presence > button { font-size:13px; gap:5px; padding:6px }
+  .workspace .app-header > div { height:64px }
+  .workspace .app-header h1 { line-height:1.2 }
+  .planner { --toolbar-height:65px }
+  .workspace .study-shell { max-width:1600px; padding-inline:var(--gutter) }
+}
+@media screen and (max-width: 639px) {
+  .workspace .app-header > div { height:54px }
+  dialog.song-picker[open] { border-radius:0 }
+  .preview-card [role=tab] { gap:5px; padding-inline:7px }
+  .planner .template-option { min-height:58px }
+  .workspace section.bg-surface { padding:15px }
+  .workspace [type=date], .workspace input[type=text], .workspace textarea { font-size:16px }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .preview-card [role=tablist]::before { transition:transform 190ms var(--curve) }
+  .template-check { animation:check-in 220ms cubic-bezier(.2,.9,.3,1.35) }
+  .workspace button:enabled { transition-timing-function:var(--curve) }
+  @keyframes check-in { from { scale:.75; opacity:0 } }
+}
+
+@media screen and (pointer:coarse) {
+  .module-rail button, .preview-card [role=tab], .app-header .appearance-trigger { min-height:44px }
+}
+@media screen and (prefers-reduced-transparency:reduce) {
+  .module-rail, .workspace .app-header, .workspace.study-page > .app-header {
+    background: var(--color-ground);
+    backdrop-filter:none;
+  }
+  dialog::backdrop { backdrop-filter:none }
+}
+@media screen and (forced-colors:active) {
+  [role=tab][aria-selected=true], .module-rail [aria-current], .template-option:has(:checked) {
+    outline:2px solid Highlight;
+    outline-offset:-2px;
+  }
+}

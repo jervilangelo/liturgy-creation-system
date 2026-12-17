@@ -1,8 +1,9 @@
 @import 'tailwindcss';
 @import './appearance.css';
+@import './workspace.css';
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --color-ground: #f4f4f2;
   --color-surface: #ffffff;

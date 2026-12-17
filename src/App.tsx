@@ -1,4 +1,4 @@
-import { Copy, Eye, PencilLine } from 'lucide-react'
+import { ClipboardList, Image, Copy, Eye, PencilLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { StartupStatus } from './components/LoadingScreen'
 import { useDraft } from './collab/useDraft'
@@ -197,10 +197,10 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
   }
 
   return (
-    <div className="min-h-dvh pb-24 lg:pb-0">
-      {module==='planning' && active ? <ReminderHeader name={editorName} onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} /> : <Header module={module} onSignOut={onSignOut}/>}
+    <div className="workspace planner min-h-dvh pb-24 lg:pb-0">
+      {module==='planning' && active ? <ReminderHeader savedDate={saved.record?.date} name={editorName} onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} /> : <Header module={module} onSignOut={onSignOut}/>}
 
-      <main className="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
+      <main className="mx-auto grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
           <ServiceSettings
             date={draft.date}
@@ -269,6 +269,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
                       (previewTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
                     }
                   >
+                    {tab === 'text' ? <ClipboardList aria-hidden="true" size={16} /> : <Image aria-hidden="true" size={16} />}
                     {label}
                   </button>
                 ))}

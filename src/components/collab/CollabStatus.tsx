@@ -36,7 +36,7 @@ export function PresenceIndicator({ collab, onChangeName }: { collab: Collab; on
   }, [open])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="presence relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
