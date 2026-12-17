@@ -1,6 +1,7 @@
 ﻿import { Check, ChevronDown, ExternalLink, RefreshCw, Search, X } from 'lucide-react'
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SongLibrary } from '../hooks/useSongLibrary'
+import { Bar, Skeleton } from './Skeleton'
 import { initialFilters, matchingSongs, sorts, usageLabels, type PickerSong, type Usage } from '../utils/songPicker'
 
 const dots: Record<Usage, string> = {
@@ -233,8 +234,21 @@ export function SongPicker({ label, library, selected, choose, close }: Props) {
               else rows[e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : index + (e.key === 'ArrowUp' ? -1 : 1)]?.focus()
             }}>
             {results.map((song, i) => <SongRow key={song.title + ':' + i} song={song} selected={song.title === selected} choose={choose} />)}
-            {!results.length && <li className="px-5 py-8 text-center text-sm text-muted">
-              {library.status === 'loading' ? 'Loading songs…' : library.status === 'error' ?
+            {!results.length && library.status === 'loading' && (
+              <li>
+                <Skeleton label="Loading songs…" className="px-5 py-4">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <span key={i} className="skeleton-group skeleton-row">
+                      <Bar w={`${58 - (i % 3) * 12}%`} />
+                      <Bar w="72%" h={9} />
+                      <Bar w="38%" h={9} />
+                    </span>
+                  ))}
+                </Skeleton>
+              </li>
+            )}
+            {!results.length && library.status !== 'loading' && <li className="px-5 py-8 text-center text-sm text-muted">
+              {library.status === 'error' ?
                 <button className={action} type="button" onClick={() => library.refresh({ force: true })}>Retry SongList</button> :
                 'No matching songs. Try another title or clear the filters.'}
             </li>}

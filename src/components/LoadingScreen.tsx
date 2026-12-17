@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
-import { LoaderCircle } from 'lucide-react'
 import { primaryButton } from './ActionButtons'
+import { Activity } from './Skeleton'
 
 export type StartupStatus = 'loading' | 'ready' | 'failed'
 
@@ -37,8 +37,8 @@ export function LoadingScreen({ status, session = false }: { status: StartupStat
             <button className={primaryButton} onClick={() => window.location.reload()}>Retry</button>
           </>
         ) : (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle aria-hidden="true" className="size-4 text-accent motion-safe:animate-spin" />
+          <p role="status" className="flex items-center gap-2.5">
+            <Activity className="text-[15px] text-muted" />
             {session ? 'Checking your session…' : 'Preparing your workspace…'}
           </p>
         )}

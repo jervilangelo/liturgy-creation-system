@@ -1,0 +1,268 @@
+/*
+ * Presentation polish shared by every module: motion, press feedback, dialogs, skeletons and
+ * the activity indicator. Loaded after the module styles. Presentation only.
+ */
+:root {
+  /* Emil Kowalski's curves: ease-out for anything that enters or responds, never ease-in. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --press: 120ms;
+  --hover: 150ms;
+  --popover: 180ms;
+  --sheet: 220ms;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Typography: San Francisco on Apple devices, Inter elsewhere. Numbers that change stay aligned. */
+body,
+.study-page {
+  font-family: var(--font-ui);
+  font-feature-settings: 'cv11', 'ss01';
+  text-rendering: optimizeLegibility;
+}
+:is(time, progress, [role='progressbar'], .tabular, [aria-live] small) {
+  font-variant-numeric: tabular-nums;
+}
+:is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* Press feedback: a quick, small scale on the controls people click, never on rows or cards. */
+:is(
+    .workspace button.min-h-11,
+    .workspace label.min-h-11,
+    .study-btn,
+    .study-primary,
+    .music-switch button,
+    .music-date button,
+    .pdf-controls :is(button, a),
+    .cpp-mode button,
+    .preview-card [role='tab'],
+    .app-header button,
+    dialog button
+  ):not(:disabled) {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--hover);
+  transition-timing-function: var(--ease-out);
+}
+:is(
+    .workspace button.min-h-11,
+    .workspace label.min-h-11,
+    .study-btn,
+    .study-primary,
+    .music-switch button,
+    .music-date button,
+    .pdf-controls :is(button, a),
+    .cpp-mode button,
+    .app-header button,
+    dialog button
+  ):not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: var(--press);
+}
+
+/* One gold for primary actions everywhere (the Study Area used the darker accent in light mode). */
+.workspace.study-page .study-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.workspace.study-page .study-primary:hover:enabled {
+  background-color: var(--color-primary-hover);
+}
+
+/* Dialogs and sheets: a short scale-and-fade from the centre; the backdrop fades with them. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(dialog[open]) {
+    animation: sheet-in var(--sheet) var(--ease-out);
+  }
+  :where(dialog[open])::backdrop {
+    animation: backdrop-in var(--sheet) var(--ease-out);
+  }
+  /* Popovers open from their trigger, above or below it. */
+  :where(.song-picker, [role='menu'], [role='listbox'].popover, .popover) {
+    animation: popover-in var(--popover) var(--ease-out);
+    transform-origin: top center;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/*
+ * Skeletons: shaped like the content they stand in for. They appear only after 180 ms, so a
+ * fast load shows nothing rather than a flash of grey.
+ */
+.skeleton {
+  display: grid;
+  gap: 10px;
+  opacity: 0;
+  animation: skeleton-show 0s 180ms forwards;
+}
+.skeleton-bar {
+  display: block;
+  height: 0.75em;
+  border-radius: 5px;
+  background: var(--color-skeleton, var(--color-raised));
+}
+.skeleton-bar.title {
+  height: 1.05em;
+}
+.skeleton-bar.block {
+  height: auto;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-bar {
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--color-surface) 55%, transparent) 50%,
+        transparent 70%
+      )
+      0 0 / 220% 100% no-repeat,
+      var(--color-skeleton, var(--color-raised));
+    animation: skeleton-sheen 1.6s ease-in-out infinite;
+  }
+}
+@keyframes skeleton-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skeleton-sheen {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+
+/* Grouped skeleton lines: a list row, or a block of schedule lines. */
+.skeleton-group {
+  display: grid;
+  gap: 7px;
+}
+.skeleton-row {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.skeleton-row:last-child {
+  border-bottom: 0;
+}
+.skeleton-text {
+  display: grid;
+  gap: 18px;
+}
+.passage-skeleton {
+  gap: 13px;
+  max-width: 68ch;
+  padding: clamp(20px, 3cqw, 36px) clamp(18px, 3cqw, 40px);
+}
+
+/* Activity indicator: the macOS spoked spinner, in the current text colour. */
+.activity {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  color: currentColor;
+}
+.activity i {
+  position: absolute;
+  left: calc(50% - 0.045em);
+  top: 0;
+  width: 0.09em;
+  min-width: 1.5px;
+  height: 0.28em;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: 50% 0.5em;
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity i {
+    animation: activity-fade 0.8s linear infinite;
+  }
+}
+@keyframes activity-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* Post-login screen: the logo breathes gently while the workspace prepares, then fades away. */
+.workspace-loading {
+  transition: opacity 240ms var(--ease-out), visibility 0s linear 240ms;
+}
+.workspace-loading:not(.invisible) {
+  transition-delay: 0s;
+}
+/* The logo's white wordmark runs past its black circle: a hairline outline keeps it legible on
+   light surfaces, as dark mode already does with a light one. The logo file is unchanged. */
+:root:not([data-theme='dark']) :is(.app-header, .module-rail, .workspace-loading, .login-appearance + div) img {
+  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.55));
+}
+.workspace-loading [role='status'] {
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: -0.005em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-loading:not(.invisible) img {
+    animation: logo-breathe 2.4s ease-in-out infinite;
+  }
+}
+@keyframes logo-breathe {
+  50% {
+    opacity: 0.78;
+  }
+}
+
+/* Sidebar, as in Finder and System Settings: a hairline edge, quiet icons, the selection in gold. */
+@media screen and (min-width: 1200px) {
+  .module-rail {
+    border-right-color: var(--color-line);
+  }
+  .module-rail .rail-record {
+    border-top-color: var(--color-line);
+  }
+  .module-rail button {
+    transition: background-color var(--hover) var(--ease-out), color var(--hover) var(--ease-out);
+  }
+  .module-rail button svg {
+    color: var(--color-muted);
+    transition: color var(--hover) var(--ease-out);
+  }
+  .module-rail button[aria-current] svg {
+    color: var(--color-accent);
+  }
+}
+.app-header :is(button, a) {
+  transition: background-color var(--hover) var(--ease-out), color var(--hover) var(--ease-out), transform var(--press) var(--ease-out);
+}
+
+/* Refresh icons spin only for people who have not asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+  }
+}

@@ -4,6 +4,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { ChordFile, ChordSheet } from '../../../shared/chords'
 import { driveFileUrl } from '../../../shared/chords'
 import { download } from '../../utils/worship'
+import { Bar, Skeleton } from '../Skeleton'
 import { loadPdf } from './pdf'
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
@@ -235,10 +236,9 @@ export function SheetViewer({
             </button>
           </div>
         ) : !ready ? (
-          <div className="pdf-message" role="status">
-            <span className="pdf-spinner" aria-hidden="true" />
-            Opening chord sheet…
-          </div>
+<Skeleton label="Opening chord sheet…" className="pdf-page-skeleton">
+                <Bar kind="block" h="100%" />
+              </Skeleton>
         ) : null}
         {pdf ? (
           <canvas ref={canvas} hidden={!docs || !!failed} aria-label={`${title}, page ${page}`} />

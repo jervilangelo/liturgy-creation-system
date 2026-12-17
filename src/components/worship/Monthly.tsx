@@ -8,6 +8,7 @@ import { heading, download, emptySchedule, scheduleText, lines, type Services } 
 import { ConfirmDialog } from '../ConfirmDialog'
 import { primaryButton, secondaryButton } from '../ActionButtons'
 import { schedulePng } from './poster'
+import { Bar, Skeleton } from '../Skeleton'
 import { SchedulePoster } from './SchedulePoster'
 
 type Conflict = Record<string, { draft: string | null; saved: string | null }>
@@ -135,7 +136,36 @@ export function Monthly({
         </button>
       </div>
     )
-  if (version === null) return <p role="status">Loading schedule…</p>
+  if (version === null)
+    return (
+      <Skeleton label="Loading schedule…" className="worship-grid" style={{ gap: 'var(--gutter)' }}>
+        <section className="music-card bg-surface">
+          <div className="music-bar">
+            <Bar kind="title" w="42%" />
+          </div>
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="music-row">
+              <Bar kind="title" w="36%" />
+              <Bar kind="block" h={40} />
+              <Bar kind="block" h={40} />
+              <Bar kind="block" h={40} />
+            </div>
+          ))}
+        </section>
+        <section className="music-card music-side bg-surface">
+          <div className="music-document skeleton-text">
+            <Bar w="48%" />
+            {Array.from({ length: 4 }, (_, i) => (
+              <span key={i} className="skeleton-group">
+                <Bar w="40%" />
+                <Bar w="56%" />
+                <Bar w="50%" />
+              </span>
+            ))}
+          </div>
+        </section>
+      </Skeleton>
+    )
   return (
     <div className="worship-grid">
       <section className="music-card bg-surface">

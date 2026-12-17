@@ -3,7 +3,7 @@
 @import './workspace.css';
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
 
   --color-ground: #f4f4f2;
   --color-surface: #ffffff;

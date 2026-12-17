@@ -22,11 +22,7 @@
     @media screen {
       color: var(--strong);
       min-height: 100dvh;
-      font-family:
-        system-ui,
-        -apple-system,
-        'Segoe UI',
-        sans-serif;
+      font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', system-ui, sans-serif);
       accent-color: var(--green);
       -webkit-font-smoothing: antialiased;
     }

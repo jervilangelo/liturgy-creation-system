@@ -5,6 +5,7 @@ import { buildPosterContent } from '../poster/content'
 import { drawPoster, exportPoster, loadPosterAssets, posterFileName, posterLayout, type PosterAssets } from '../poster/render'
 import type { FieldValues, LiturgyTemplate } from '../types/liturgy'
 import { secondaryButton } from './ActionButtons'
+import { Activity } from './Skeleton'
 
 interface Props {
   template: LiturgyTemplate
@@ -84,7 +85,8 @@ export default function PosterPreview({ template, date, values }: Props) {
           className="block size-full"
         />
         {!layout && (
-          <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/80">
+          <p className="absolute inset-0 flex items-center justify-center gap-2.5 px-6 text-center text-sm text-white/80">
+            {!error && <Activity />}
             {error ? `Poster unavailable: ${error}` : 'Preparing the poster…'}
           </p>
         )}

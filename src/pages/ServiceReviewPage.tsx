@@ -19,6 +19,7 @@ import type { ServiceReview } from '../types/serviceReview'
 import { CopyMOM } from '../components/service-review/CopyMOM'
 import { dateProblem, parseMOM } from '../utils/parseMOM'
 import { addDays, formatServiceDate, isSunday } from '../utils/dateUtils'
+import { Bar, Skeleton, TextLines } from '../components/Skeleton'
 import { finalizeProblems, restoreReview, lastCompletedSunday, newReview, reviewStamp, sameContent } from '../utils/serviceReview'
 
 type SaveKind = 'draft' | 'finalize' | 'changes'
@@ -252,7 +253,14 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
       )}
 
       <div className="px-3 py-4 sm:px-5 sm:py-5">
-        {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
+        {loading && (
+          <Skeleton label="Loading…" className="py-1">
+            <Bar kind="title" w="34%" />
+            <TextLines count={3} />
+            <Bar kind="title" w="28%" />
+            <TextLines count={2} last="48%" />
+          </Skeleton>
+        )}
         {!loading && error && (
           <div role="alert" className="text-sm text-danger">
             Could not load this review: {error}{' '}

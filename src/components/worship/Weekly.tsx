@@ -26,6 +26,7 @@ import { primaryButton, secondaryButton } from '../ActionButtons'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { bucket, loadPdf } from './pdf'
 import { SheetViewer } from './SheetViewer'
+import { Bar, Skeleton } from '../Skeleton'
 import { ChordPicker } from './ChordPicker'
 
 const db = supabase!
@@ -330,7 +331,34 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
         </p>
       )}
       {!songs ? (
-        !failure && <p role="status">Loading weekly worship…</p>
+        !failure && (
+          <Skeleton label="Loading weekly worship…" className="worship-grid weekly" style={{ gap: 'var(--gutter)' }}>
+            <section className="music-card bg-surface">
+              <div className="music-bar">
+                <Bar kind="title" w="38%" />
+              </div>
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="song-skeleton">
+                  <Bar w={14} />
+                  <div>
+                    <Bar w="30%" h={9} />
+                    <Bar w={`${64 - (i % 3) * 14}%`} />
+                  </div>
+                </div>
+              ))}
+            </section>
+            <section className="music-card music-side bg-surface">
+              <div className="music-bar">
+                <Bar kind="title" w="44%" />
+              </div>
+              <div className="pdf-scroll">
+                <span className="pdf-page-skeleton">
+                  <Bar kind="block" h="100%" />
+                </span>
+              </div>
+            </section>
+          </Skeleton>
+        )
       ) : !selected || !current ? (
         <section className="music-card bg-surface music-empty">
           <Music2 />
@@ -451,9 +479,10 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
             ) : current.kind === 'legacy' ? (
               <SheetViewer key={current.path} sheet={current.sheet} title={title} load={loadLegacy} inDrive={false} />
             ) : current.kind === 'loading' ? (
-              <div className="music-empty" role="status">
-                <span className="pdf-spinner" aria-hidden="true" />
-                <p>Reading the chord library…</p>
+              <div className="pdf-scroll">
+                <Skeleton label="Reading the chord library…" className="pdf-page-skeleton">
+                <Bar kind="block" h="100%" />
+              </Skeleton>
               </div>
             ) : current.kind === 'unavailable' ? (
               <div className="music-empty">

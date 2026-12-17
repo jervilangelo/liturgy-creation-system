@@ -38,6 +38,7 @@ import { Navigation } from '../components/study/Navigation'
 import { PreviousMinutes } from '../components/study/PreviousMinutes'
 import '../components/study/study.css'
 
+import { Bar, Skeleton, TextLines } from '../components/Skeleton'
 import type { Panel } from '../components/study/Commentary'
 const CommentaryPanel = lazy(() => import('../components/study/Commentary'))
 const StudyExport = lazy(() => import('../components/study/StudyExport'))
@@ -458,9 +459,11 @@ function Workspace() {
                 </button>
               </p>
             ) : !passage ? (
-              <p role="status" className="study-loading">
-                Opening passage…
-              </p>
+              <Skeleton label="Opening passage…" className="passage-skeleton">
+                <Bar kind="title" w="34%" h={30} />
+                <Bar w="18%" h={10} />
+                <TextLines count={6} last="44%" />
+              </Skeleton>
             ) : !study ? (
               <p className="my-6">Create a new study to continue.</p>
             ) : (

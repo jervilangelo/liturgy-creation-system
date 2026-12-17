@@ -5,6 +5,7 @@ import type { HistoryFilter, ServiceReviewRepository } from '../../services/serv
 import type { ReviewSummary } from '../../types/serviceReview'
 import { formatServiceDate } from '../../utils/dateUtils'
 import { secondaryButton } from '../ActionButtons'
+import { Bar, Skeleton } from '../Skeleton'
 import { reviewStamp } from '../../utils/serviceReview'
 
 const input =
@@ -132,7 +133,16 @@ export function ReviewHistory({ repo, onOpen, onStartup }: {
 
       <div aria-live="polite">
         {error && <p className="px-5 py-6 text-sm text-danger">Could not load the history: {error}</p>}
-        {!rows && !error && <p className="px-5 py-6 text-sm text-muted">Loading reviews…</p>}
+        {!rows && !error && (
+          <Skeleton label="Loading reviews…" className="px-5 py-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className="skeleton-group skeleton-row">
+                <Bar w={`${46 - (i % 3) * 8}%`} />
+                <Bar w="28%" h={9} />
+              </span>
+            ))}
+          </Skeleton>
+        )}
         {rows && rows.length === 0 && (
           <p className="px-5 py-8 text-sm text-muted">{filtered ? 'No reviews match these filters.' : 'No service reviews yet.'}</p>
         )}
