@@ -35,7 +35,8 @@ import { LoadingScreen } from '../components/LoadingScreen'
 import { primaryButton } from '../components/ActionButtons'
 import { PassageText } from '../components/scripture/PassageModal'
 import { Navigation } from '../components/study/Navigation'
-import { PreviousMinutes } from '../components/study/PreviousMinutes'
+import { MomDisclosure, MomPane } from '../components/study/MomPane'
+import { useWide } from '../hooks/useWide'
 import '../components/study/study.css'
 
 import { Bar, Skeleton, TextLines } from '../components/Skeleton'
@@ -43,7 +44,8 @@ import type { Panel } from '../components/study/Commentary'
 const CommentaryPanel = lazy(() => import('../components/study/Commentary'))
 const StudyExport = lazy(() => import('../components/study/StudyExport'))
 const Annotations = lazy(() => import('../components/study/Annotations'))
-const tabs = ['Reader', 'Personal Notes', 'Previous MOM', 'My Studies'] as const
+// Previous MOM is its own pane beside the Scripture (MomPane), not a tab.
+const tabs = ['Reader', 'Personal Notes', 'My Studies'] as const
 type Tab = (typeof tabs)[number] | 'Commentary'
 const stamp = (ms: number) =>
   new Date(ms).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -234,6 +236,7 @@ function Workspace() {
     }
   })
   const [focus, setFocus] = useState(false)
+  const wide = useWide()
   const [confirm, setConfirm] = useState<{ study: Study; notes: boolean }>()
   const reader = useRef<HTMLDivElement>(null)
   const paper = usePaper()
@@ -413,17 +416,22 @@ function Workspace() {
           </p>
         )}
         {!focus && (
-          <nav aria-label="Study panels" className="study-segments mobile-segments grid grid-cols-4 lg:hidden">
+          <nav aria-label="Study panels" className="study-segments mobile-segments grid grid-cols-3 lg:hidden">
             {tabs.map((name, i) => (
               <button key={name} aria-pressed={tab === name} className="study-btn" onClick={() => setTab(name)}>
-                {['Reader', 'Notes', 'MOM', 'Studies'][i]}
+                {['Reader', 'Notes', 'Studies'][i]}
               </button>
             ))}
           </nav>
         )}
         <div
-          className={'study-board grid grid-cols-1 ' + (sidebar ? 'lg:grid-cols-[minmax(0,1fr)_var(--side)]' : '')}
-          style={{ '--side': 'min(' + side + 'px, 42vw)' } as CSSProperties}
+          className="study-board has-split grid grid-cols-1"
+          style={
+            {
+              '--side': 'min(' + side + 'px, 42vw)',
+              '--cols': ['minmax(0,1fr)', wide && !focus && 'auto', sidebar && 'var(--side)'].filter(Boolean).join(' '),
+            } as CSSProperties
+          }
         >
           <div ref={reader} className={'study-reader study-card ' + (sidebar ? 'max-lg:hidden' : '')}>
             <Navigation key={reference} reference={reference} go={go}>
@@ -528,6 +536,8 @@ function Workspace() {
               </>
             )}
           </div>
+          {wide && !focus && <MomPane />}
+          {!wide && !focus && tab === 'Reader' && <MomDisclosure />}
           {sidebar && (
             <aside className={'study-panel study-card text-sm'}>
               <div className="study-segments panel-switch max-lg:hidden">
@@ -538,7 +548,7 @@ function Workspace() {
                     className="study-btn"
                     onClick={() => setTab(name)}
                   >
-                    {['Notes', 'Previous MOM', 'My Studies'][i]}
+                    {['Notes', 'My Studies'][i]}
                   </button>
                 ))}
               </div>
@@ -601,8 +611,7 @@ function Workspace() {
                     remove={(s) => setConfirm({ study: s, notes: false })}
                   />
                 )}
-                {tab === 'Previous MOM' && <PreviousMinutes />}
-                {tab !== 'Previous MOM' && tab !== 'Commentary' && (
+                {tab !== 'Commentary' && (
                   <p className="mt-3 text-xs leading-5 text-muted">
                     Local to this browser profile. Anyone using this profile can see these studies. Clearing
                     browser data can permanently erase them.

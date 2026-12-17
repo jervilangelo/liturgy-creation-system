@@ -1,0 +1,139 @@
+/* Previous MOM beside the Scripture. Unlayered, so the split outranks the board's one-column utility. */
+@media screen and (min-width: 1024px) {
+  .study-board.has-split {
+    grid-template-columns: var(--cols);
+  }
+}
+@media screen {
+  .study-mom {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid var(--rule);
+    background: var(--panel);
+  }
+  .study-mom:not(.is-collapsed) {
+    animation: mom-in 200ms var(--ease-out, ease-out);
+  }
+  .study-mom.is-collapsed {
+    width: 52px;
+    align-items: center;
+    padding-top: 12px;
+  }
+  .mom-expand {
+    display: grid !important;
+    justify-items: center;
+    gap: 4px;
+    width: 42px;
+    padding-block: 10px !important;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--secondary);
+  }
+  .mom-expand:hover {
+    color: var(--strong);
+  }
+  .mom-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 10px 10px var(--gap);
+    border-bottom: 1px solid var(--rule);
+  }
+  .mom-head h2 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--strong);
+  }
+  /* The minutes scroll on their own, beside the Scripture. */
+  .mom-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px var(--gap) 24px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scroll) transparent;
+  }
+  /* A hairline handle on the pane's edge: drag, double-click to reset, or use the arrow keys. */
+  .mom-resize {
+    position: absolute;
+    inset: 0 auto 0 -4px;
+    z-index: 2;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .mom-resize::after {
+    content: '';
+    position: absolute;
+    inset: 0 3px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background-color 150ms ease-out;
+  }
+  .mom-resize:hover::after,
+  .mom-resize:active::after,
+  .mom-resize:focus-visible::after {
+    background: var(--color-accent);
+  }
+  .mom-resize:focus-visible {
+    outline: none;
+  }
+
+  /* Smaller screens: a disclosure under the Scripture. */
+  .mom-disclosure {
+    border-top: 1px solid var(--rule);
+    background: var(--panel);
+  }
+  .mom-disclosure summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 var(--gap);
+    cursor: pointer;
+    list-style: none;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--strong);
+  }
+  .mom-disclosure summary::-webkit-details-marker {
+    display: none;
+  }
+  .mom-disclosure summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+  .mom-chevron {
+    margin-left: auto;
+    color: var(--secondary);
+    transition: transform 200ms var(--ease-out, ease-out);
+  }
+  .mom-disclosure[open] .mom-chevron {
+    transform: rotate(180deg);
+  }
+  .mom-disclosure .mom-content {
+    max-height: 70dvh;
+    border-top: 1px solid var(--rule);
+  }
+  @keyframes mom-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .study-mom:not(.is-collapsed),
+    .mom-chevron {
+      animation: none;
+      transition: none;
+    }
+  }
+}
