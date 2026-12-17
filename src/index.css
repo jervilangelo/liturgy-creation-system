@@ -56,6 +56,25 @@
   body {
     @apply bg-ground text-ink font-sans antialiased;
   }
+  @media screen {
+    body {
+      isolation: isolate;
+    }
+    body::before, .workspace-loading::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: url('./BG_Liturgy.png') right center / cover no-repeat;
+    }
+    /* Keep the watermark darker than the page without inverting the artwork. */
+    :root[data-theme='dark'] :is(body, .workspace-loading)::before {
+      background-color: var(--color-ground);
+      background-blend-mode: luminosity;
+      filter: brightness(0.3) contrast(2);
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
