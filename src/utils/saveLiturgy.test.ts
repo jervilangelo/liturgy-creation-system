@@ -110,3 +110,39 @@ describe('buildSavedLiturgy', () => {
     expect(updated.reconciliation).toEqual([])
   })
 })
+
+describe('CPP song modes', () => {
+  const cpp = (extra: object) => draft('2026-12-13', 'cpp', extra)
+  const combos = [
+    ['two new songs', { cppSong1Mode: 'new', cppSong1: 'Wonderful, Merciful Saviour', cppSong2Mode: 'new', cppSong2: 'Brand-New Hymn' }],
+    ['two reintroduced songs', {}],
+    ['new then reintroduced', { cppSong1Mode: 'new', cppSong1: 'Wonderful, Merciful Saviour' }],
+    ['reintroduced then new', { cppSong2Mode: 'new', cppSong2: 'Brand-New Hymn' }],
+  ] as const
+  it.each(combos)('saves %s, with typed titles exactly as entered', (_, extra) => {
+    const d = cpp(extra)
+    expect(missingFields(TEMPLATES.cpp, d.values, known)).toEqual([])
+    const saved = buildSavedLiturgy(d, TEMPLATES.cpp, library, null)
+    expect(saved.songs.cppSong1).toBe(d.values.cppSong1)
+    expect(saved.songs.cppSong2).toBe(d.values.cppSong2)
+    expect(saved.songs.cppSong1Mode).toBe(d.values.cppSong1Mode)
+    for (const title of ['Wonderful, Merciful Saviour', 'Brand-New Hymn'])
+      if ((Object.values(extra) as string[]).includes(title)) {
+        expect(saved.text).toContain(title)
+        // Not in the SongList: no Last Sung update, and not reported as a failure.
+        expect(saved.sheetSongs).not.toContain(title)
+      }
+  })
+  it('updates Last Sung for a new song already in the SongList, under its SongList title', () => {
+    const saved = buildSavedLiturgy(cpp({ cppSong1Mode: 'new', cppSong1: 's7' }), TEMPLATES.cpp, library, null)
+    expect(saved.sheetSongs).toContain('S7')
+  })
+  it('still requires a title, and still checks reintroduced songs against the SongList', () => {
+    expect(missingFields(TEMPLATES.cpp, cpp({ cppSong1Mode: 'new', cppSong1: ' ' }).values, known)).toEqual(['cppSong1'])
+    expect(missingFields(TEMPLATES.cpp, cpp({ cppSong1: 'Not Listed' }).values, known)).toEqual(['cppSong1'])
+  })
+  it('keeps the mode only for templates that have CPP songs', () => {
+    const saved = buildSavedLiturgy(draft('2026-12-20', 'regular', { cppSong1Mode: 'new' }), TEMPLATES.regular, library, null)
+    expect(saved.songs).not.toHaveProperty('cppSong1Mode')
+  })
+})

@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FIELDS } from '../config/templates'
+import { isNewSong } from '../utils/fieldValues'
 import { supabase } from '../lib/supabase'
 import type { FieldId, FieldValues, LiturgyDraft, TemplateId } from '../types/liturgy'
 import { detectTemplate, todayIn, upcomingSunday } from '../utils/dateUtils'
@@ -344,7 +345,9 @@ export function useSharedDraft(editorName: string | null) {
       update((s) => localEdit(s, id, value))
       const old = timers.current.get(id)
       if (old) window.clearTimeout(old)
-      if (FIELDS[id]?.kind === 'text' && value !== '') {
+      // Typed text (passages, names, a new CPP song title) is sent after a pause, not per keystroke.
+      const typed = FIELDS[id]?.kind === 'text' || (!!stateRef.current && isNewSong(id, stateRef.current.values as FieldValues))
+      if (typed && value !== '') {
         timers.current.set(
           id,
           window.setTimeout(() => {

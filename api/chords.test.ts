@@ -106,13 +106,16 @@ it('reports Drive failures without exposing details', async () => {
 it('names uploads after the SongList title and refuses duplicates and unknown songs', async () => {
   const { POST } = await api()
   const start = (body: object) => POST(request('', { method: 'POST', body: JSON.stringify(body) }))
-  expect((await start({ title: 'NOT A SONG', size: 10 })).status).toBe(422)
   expect((await start({ title: 'AMAZING GRACE', size: 10 })).status).toBe(409)
   expect((await start({ title: 'BE THOU MY VISION', size: 99 * 1024 * 1024 })).status).toBe(413)
   const ok = await start({ title: 'be thou my vision', size: 10 })
   expect(await ok.json()).toEqual({ session: SESSION, chunk: 4 * 1024 * 1024 })
   const create = drive.mock.calls.find(([u, i]) => String(u).includes('/upload/') && i?.method === 'POST')!
   expect(JSON.parse(String(create[1].body))).toEqual({ name: 'Be Thou My Vision.pdf', mimeType: 'application/pdf', parents: [ROOT] })
+  // A new CPP song that is not in the SongList keeps its title exactly as typed.
+  await start({ title: 'Wonderful, Merciful Saviour', size: 10 })
+  const created = drive.mock.calls.filter(([u, i]) => String(u).includes('/upload/') && i?.method === 'POST').at(-1)!
+  expect(JSON.parse(String(created[1].body)).name).toBe('Wonderful, Merciful Saviour.pdf')
 })
 
 it('relays chunks only to Drive upload sessions and returns the finished file', async () => {

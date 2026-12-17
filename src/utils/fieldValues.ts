@@ -12,3 +12,13 @@ export function resolvedValue(id: FieldId, values: FieldValues): string {
 }
 
 export const isGuestPreacher = (values: FieldValues) => (values.preacher ?? '').trim() === GUEST_PREACHER
+
+/** The mode field of a CPP song that can be a new song typed in rather than a SongList choice. */
+export const songModeField = (id: FieldId): FieldId | undefined =>
+  id === 'cppSong1' ? 'cppSong1Mode' : id === 'cppSong2' ? 'cppSong2Mode' : undefined
+
+/** A new CPP song: its title is kept exactly as typed and need not be in the SongList. */
+export function isNewSong(id: FieldId, values: FieldValues): boolean {
+  const mode = songModeField(id)
+  return !!mode && values[mode] === 'new'
+}

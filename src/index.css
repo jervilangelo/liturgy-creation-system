@@ -198,3 +198,56 @@ html:has(.workspace-loading:not(.invisible)) {
   flex: none;
   overflow: visible;
 }
+
+/* CPP songs: New Song / Reintroduced Song, a compact segmented control above the field. */
+.cpp-mode {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--color-raised);
+}
+.cpp-mode button {
+  height: 28px;
+  padding-inline: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.cpp-mode button:hover:enabled {
+  color: var(--color-ink);
+}
+.cpp-mode button[aria-checked='true'] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+.cpp-mode button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.cpp-swap {
+  animation: cpp-swap 0.16s ease-out;
+}
+@keyframes cpp-swap {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+@media (pointer: coarse) {
+  .cpp-mode button {
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cpp-swap {
+    animation: none;
+  }
+}

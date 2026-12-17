@@ -97,22 +97,21 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return invalid()
   }
-  // The file takes the song's SongList title, so only real songs can be named.
+  // A SongList song is named by its SongList title; a new CPP song keeps the title as typed.
   const sheets = sheetsConfig(request)
   if (!sheets) return json({ error: 'SongList is not configured on this server.' }, 503)
-  let official: string | undefined
+  let name: string
   try {
     const key = normalizeTitle(title)
-    official = (await readSongs(sheets)).find((s) => normalizeTitle(s.title) === key)?.title
-    if (!official && key === normalizeTitle(COMMUNION_SONG)) official = COMMUNION_SONG
+    const official = (await readSongs(sheets)).find((s) => normalizeTitle(s.title) === key)?.title ?? (key === normalizeTitle(COMMUNION_SONG) ? COMMUNION_SONG : null)
+    name = official ? displaySongTitle(official) : title.trim()
   } catch {
     return json({ error: 'Could not check the SongList. Retry shortly.' }, 502)
   }
-  if (!official) return json({ error: 'This song is not in the SongList.' }, 422)
   const drive = driveConfig(request)
   if (!drive) return unconfigured()
   try {
-    const session = await startChordUpload(drive, { title: displaySongTitle(official), size, replace })
+    const session = await startChordUpload(drive, { title: name, size, replace })
     return json({ session, chunk: CHUNK })
   } catch (error) {
     return failure(error)

@@ -37,6 +37,8 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
   exhortation: { id: 'exhortation', formLabel: 'Exhortation', kind: 'select', list: 'exhortation' },
   cppSong1: { id: 'cppSong1', formLabel: 'Congregational Singing', hint: 'CPP Song 1', kind: 'song' },
   cppSong2: { id: 'cppSong2', formLabel: 'Congregational Singing', hint: 'CPP Song 2', kind: 'song' },
+  cppSong1Mode: { id: 'cppSong1Mode', formLabel: 'CPP Song 1 type', kind: 'select' },
+  cppSong2Mode: { id: 'cppSong2Mode', formLabel: 'CPP Song 2 type', kind: 'select' },
 }
 
 const field = (label: string, id: FieldId): TemplateLine => ({ type: 'field', label, field: id })

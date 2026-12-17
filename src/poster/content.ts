@@ -2,7 +2,7 @@ import { displaySongTitle } from '../../shared/songs'
 import { FIELDS, templateFields } from '../config/templates'
 import type { FieldId, FieldValues, LiturgyTemplate } from '../types/liturgy'
 import { formatServiceDate } from '../utils/dateUtils'
-import { resolvedValue } from '../utils/fieldValues'
+import { resolvedValue, isNewSong } from '../utils/fieldValues'
 
 export type PosterItem = { kind: 'line'; text: string } | { kind: 'bullet'; text: string } | { kind: 'gap' }
 
@@ -21,7 +21,7 @@ export function buildPosterContent(template: LiturgyTemplate, date: string, valu
   const has = new Set(templateFields(template))
   const value = (id: FieldId) => {
     const raw = resolvedValue(id, values)
-    return raw && FIELDS[id].kind === 'song' ? displaySongTitle(raw) : raw
+    return raw && FIELDS[id].kind === 'song' && !isNewSong(id, values) ? displaySongTitle(raw) : raw
   }
   const items: PosterItem[] = []
   const line = (text: string) => items.push({ kind: 'line', text })

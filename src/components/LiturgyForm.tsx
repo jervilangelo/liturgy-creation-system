@@ -1,11 +1,11 @@
-import type { FocusEvent, ReactNode } from 'react'
+import { useRef, type FocusEvent, type ReactNode } from 'react'
 import type { Activity } from '../collab/useSharedDraft'
 import type { Conflict } from '../collab/draftState'
 import { ConflictNotice } from './collab/CollabStatus'
 import { FIELDS } from '../config/templates'
 import type { SongLibrary } from '../hooks/useSongLibrary'
 import type { FieldId, FieldValues, LiturgyTemplate, TemplateBlock } from '../types/liturgy'
-import { isGuestPreacher } from '../utils/fieldValues'
+import { isGuestPreacher, isNewSong, songModeField } from '../utils/fieldValues'
 import { FieldInput } from './FieldInput'
 import { ScriptureViewer } from './scripture/ScriptureViewer'
 import { SongListStatus } from './SongListStatus'
@@ -80,6 +80,43 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
   }
   const tag = (id: FieldId) => <ActivityTag people={collab?.activityByField[id]} />
 
+  // CPP songs: each field remembers its other mode's input, so switching back restores it.
+  const stash = useRef<Record<string, string>>({})
+  const setMode = (id: FieldId, next: 'new' | '') => {
+    const modeId = songModeField(id)!
+    const current = isNewSong(id, values) ? 'new' : ''
+    if (current === next) return
+    stash.current[id + current] = values[id] ?? ''
+    if (next) onChange(modeId, next)
+    else onClear(modeId)
+    const restored = stash.current[id + next] ?? ''
+    if (restored !== (values[id] ?? '')) {
+      if (restored) onChange(id, restored)
+      else onClear(id)
+    }
+  }
+  const modeSwitch = (id: FieldId, hint?: string) => (
+    <div role="radiogroup" aria-label={`${hint ?? 'Song'} type`} className="cpp-mode">
+      {(
+        [
+          ['', 'Reintroduced Song'],
+          ['new', 'New Song'],
+        ] as const
+      ).map(([mode, label]) => (
+        <button
+          key={label}
+          type="button"
+          role="radio"
+          aria-checked={(isNewSong(id, values) ? 'new' : '') === mode}
+          disabled={locked}
+          onClick={() => setMode(id, mode)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+
   const renderBlock = (block: TemplateBlock, key: number) => (
     <div key={key} className="space-y-4">
       {block.lines.map((line, i) => {
@@ -102,10 +139,29 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
           onChange: (v: string) => onChange(line.field, v),
           onClear: () => onClear(line.field),
         }
+        if (field.kind === 'song' && songModeField(line.field) && isNewSong(line.field, values)) {
+          return live(
+            line.field,
+            'editing',
+            <>
+              {modeSwitch(line.field, field.hint)}
+              <div className="cpp-swap" key="new">
+                <FieldInput
+                  field={{ ...field, kind: 'text', placeholder: 'Enter new song title...' }}
+                  label={line.label}
+                  action={tag(line.field)}
+                  {...common}
+                />
+              </div>
+            </>,
+          )
+        }
         return field.kind === 'song' ? (
           live(
             line.field,
             'selecting a song',
+            <>
+            {songModeField(line.field) && modeSwitch(line.field, field.hint)}
             <SongSelect
               id={`field-${line.field}`}
               label={line.label}
@@ -113,7 +169,8 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
               library={library}
               action={tag(line.field)}
               {...common}
-            />,
+            />
+            </>,
           )
         ) : (
           <div key={line.field}>

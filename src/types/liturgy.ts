@@ -24,6 +24,9 @@ export type FieldId =
   | 'guestPreacher'
   | 'cppSong1'
   | 'cppSong2'
+  /** 'new' when the CPP song is typed in; otherwise it is chosen from the SongList. */
+  | 'cppSong1Mode'
+  | 'cppSong2Mode'
 
 export type ListId =
   | 'serviceLeader'
