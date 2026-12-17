@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays, Music2 } from 'lucide-react'
 import { Header } from '../components/Header'
+import { ModuleLoading } from '../components/ModuleLoading'
+import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
 import { Toast } from '../components/Toast'
 import { Weekly } from '../components/worship/Weekly'
 import { Monthly } from '../components/worship/Monthly'
@@ -17,6 +19,9 @@ export default function WorshipPage({ onSignOut }: { onSignOut: () => void }) {
   const [dirty, setDirty] = useState(false)
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' }>()
   const timer = useRef<number>(undefined)
+  const [shown, setShown] = useState(false)
+  const markShown = useCallback(() => setShown(true), [])
+  const entry = useModuleEntry(shown ? 'ready' : 'loading')
   useEffect(() => () => window.clearTimeout(timer.current), [])
   function notify(message: string, error = false) {
     window.clearTimeout(timer.current)
@@ -53,13 +58,14 @@ export default function WorshipPage({ onSignOut }: { onSignOut: () => void }) {
     choose(weekly ? addDays(date, 7 * n) : monthStep(month, n))
   }
   return (
-    <div className="workspace worship min-h-dvh">
+    <div className="workspace worship min-h-dvh" data-module={entry.attr}>
       <Header
         module="worship"
         onSignOut={() => {
           if (!dirty || window.confirm(leave)) onSignOut()
         }}
       />
+      <ModuleLoading state={entry.state} {...MODULE_COPY.worship} />
       <main className="mx-auto">
         <div className="music-tools">
           <div className="music-switch" role="group" aria-label="Worship view">
@@ -91,10 +97,10 @@ export default function WorshipPage({ onSignOut }: { onSignOut: () => void }) {
             </button>
           </div>
         </div>
-        {weekly && <Weekly key={date} date={date} notify={notify} />}
+        {weekly && <Weekly key={date} date={date} notify={notify} onReady={markShown} />}
         {(!weekly || dirty) && (
           <div hidden={weekly}>
-            <Monthly key={month} month={month} dirty={dirty} setDirty={setDirty} notify={notify} />
+            <Monthly key={month} month={month} dirty={dirty} setDirty={setDirty} notify={notify} onReady={markShown} />
           </div>
         )}
       </main>

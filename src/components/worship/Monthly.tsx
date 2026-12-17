@@ -18,11 +18,14 @@ export function Monthly({
   dirty,
   setDirty,
   notify,
+  onReady,
 }: {
   month: string
   dirty: boolean
   setDirty: (v: boolean) => void
   notify: (msg: string, error?: boolean) => void
+  /** Called once the first schedule (or its error) is on screen. */
+  onReady?: () => void
 }) {
   const [rows, setRows] = useState<Services>(() => emptySchedule(month))
   const [version, setVersion] = useState<number | null>(null)
@@ -32,6 +35,10 @@ export function Monthly({
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState<'clear' | 'reload' | Conflict | null>(null)
   const [attempt, reload] = useState(0)
+  const shown = version !== null || loadingError
+  useEffect(() => {
+    if (shown) onReady?.()
+  }, [shown, onReady])
   const first = month + '-01'
   const text = scheduleText(rows)
   const onVersion = useEffectEvent((incoming: number) => {

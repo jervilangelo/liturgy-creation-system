@@ -1,6 +1,7 @@
 import { ClipboardList, Image, Copy, Eye, PencilLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import type { StartupStatus } from './components/LoadingScreen'
+import { ModuleLoading } from './components/ModuleLoading'
+import { MODULE_COPY, useModuleEntry } from './components/moduleEntry'
 import { useDraft } from './collab/useDraft'
 import type { Module } from './lib/router'
 import { useEditorName } from './collab/identity'
@@ -40,11 +41,10 @@ const PosterPreview = lazy(() => import('./components/PosterPreview'))
 const AvailabilitySheet = lazy(() => import('./components/rotation/AvailabilitySheet').then((m) => ({ default: m.AvailabilitySheet })))
 const isRole = (id: string): id is Role => id === 'serviceLeader' || id === 'scriptureReader'
 
-export default function App({ onSignOut, module, active = true, onStartup }: {
+export default function App({ onSignOut, module, active = true }: {
   onSignOut?: () => void
   module?: Module
   active?: boolean
-  onStartup?: (status: StartupStatus) => void
 }) {
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [nameDialog, setNameDialog] = useState(false)
@@ -64,9 +64,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
   const waitingForDraft = collab && !collab.ready
   const failed = (waitingForDraft && collab.saveError) || saved.loadError || library.status === 'error'
   const loading = waitingForDraft || saved.loading || library.status === 'loading'
-  useEffect(() => {
-    onStartup?.(failed ? 'failed' : loading ? 'loading' : 'ready')
-  }, [onStartup, failed, loading])
+  const entry = useModuleEntry(failed ? 'failed' : loading ? 'loading' : 'ready')
 
   const [saveOpen, setSaveOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -249,8 +247,9 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
   }
 
   return (
-    <div className="workspace planner min-h-dvh pb-24 lg:pb-0">
+    <div className="workspace planner min-h-dvh pb-24 lg:pb-0" data-module={entry.attr}>
       {module==='planning' && active ? <ReminderHeader savedDate={saved.record?.date} name={editorName} onSignOut={onSignOut} module={module} status={collab && <PresenceIndicator collab={collab} onChangeName={() => setNameDialog(true)} />} /> : <Header module={module} onSignOut={onSignOut}/>}
+      <ModuleLoading state={entry.state} {...MODULE_COPY.planning} />
 
       <main className="mx-auto grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className={`space-y-4 ${mobileView === 'edit' ? '' : 'hidden'} lg:block`}>
@@ -481,7 +480,7 @@ export default function App({ onSignOut, module, active = true, onStartup }: {
       {collab && (
         <EditorNameDialog
           key={editorName ?? 'new'}
-          open={active && (!editorName || nameDialog)}
+          open={active && entry.state === 'ready' && (!editorName || nameDialog)}
           current={editorName}
           onSave={(n) => {
             setEditorName(n)

@@ -99,7 +99,12 @@ function AddChord({ label, className, disabled, onFile }: { label: string; class
   )
 }
 
-export function Weekly({ date, notify }: { date: string; notify: (message: string, error?: boolean) => void }) {
+export function Weekly({ date, notify, onReady }: {
+  date: string
+  notify: (message: string, error?: boolean) => void
+  /** Called once the service's songs (or the error) are on screen. */
+  onReady?: () => void
+}) {
   const library = useSongLibrary()
   const chords = useChordLibrary()
   const [songs, setSongs] = useState<Song[]>()
@@ -107,6 +112,10 @@ export function Weekly({ date, notify }: { date: string; notify: (message: strin
   const [links, setLinks] = useState<Record<string, Link>>({})
   const [failure, setFailure] = useState('')
   const [attempt, retry] = useState(0)
+  const shown = !!songs || !!failure
+  useEffect(() => {
+    if (shown) onReady?.()
+  }, [shown, onReady])
   const [upload, setUpload] = useState<{ key: string; progress: number } | null>(null)
   const [replacement, setReplacement] = useState<{ file: File; song: Song; target: string | null; name: string } | null>(null)
   const [picking, setPicking] = useState(false)

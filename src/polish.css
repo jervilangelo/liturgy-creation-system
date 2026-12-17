@@ -266,3 +266,99 @@ body,
     animation: none;
   }
 }
+
+/* Module loading: shown in the workspace beside the sidebar and under the header, until the
+   module's data, fonts and layout are ready. Content waits hidden (still laid out, so sizes are
+   measured) and fades in once. Fast opens never show the indicator: it appears after a beat. */
+.workspace[data-module='preparing'] > :not(.app-header, .module-rail, .module-loading) {
+  visibility: hidden;
+}
+html:has(.workspace[data-module='preparing']:not([hidden] *)) {
+  overflow: hidden;
+}
+.workspace[data-module='revealed'] > :not(.app-header, .module-rail, .module-loading) {
+  animation: module-reveal 220ms var(--ease-out);
+}
+.module-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: calc(64px + 1.5rem) 1.5rem 3rem;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+@media screen and (min-width: 1200px) {
+  .workspace:has(> .module-rail) > .module-loading {
+    left: var(--rail-width);
+  }
+}
+.module-loading.is-done {
+  opacity: 0;
+}
+.module-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 22rem;
+  pointer-events: auto;
+  animation: module-loading-in 280ms var(--ease-out) 160ms both;
+}
+.module-loading.is-continued .module-loading-card {
+  animation: none;
+}
+/* Ready before the indicator appeared: it never does. */
+.module-loading.is-done .module-loading-card {
+  animation-play-state: paused;
+}
+.module-loading-spinner {
+  margin-bottom: 18px;
+  font-size: 24px;
+  color: color-mix(in srgb, var(--color-accent) 72%, var(--color-muted));
+}
+.module-loading-title {
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+}
+.module-loading-detail {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: -0.003em;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.module-loading-link {
+  color: var(--color-accent);
+  font-weight: 560;
+}
+.module-loading-link:hover {
+  color: var(--color-ink);
+}
+@keyframes module-loading-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes module-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-loading,
+  .module-loading-card,
+  .workspace[data-module='revealed'] > * {
+    transition: none;
+    animation: none;
+  }
+  .module-loading-card {
+    animation: module-loading-in 1ms 160ms both;
+  }
+}

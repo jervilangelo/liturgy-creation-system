@@ -21,6 +21,8 @@ import { Header } from '../components/Header'
 import { Toast } from '../components/Toast'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Activity } from '../components/Skeleton'
+import { ModuleLoading } from '../components/ModuleLoading'
+import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
 import { useSongLibrary } from '../hooks/useSongLibrary'
 import { setNavigationGuard } from '../lib/router'
 import { addDays, detectTemplate, isSunday, upcomingSunday } from '../utils/dateUtils'
@@ -29,7 +31,7 @@ import { PageSvg } from '../bulletin/PageSvg'
 import { Properties } from '../bulletin/Properties'
 import { Sidebar } from '../bulletin/Sidebar'
 import { TABS, type Tab } from '../bulletin/tabs'
-import { loadFonts, type Fonts } from '../bulletin/fonts'
+import { loadedFonts, loadFonts, type Fonts } from '../bulletin/fonts'
 import { approximate } from '../bulletin/layout'
 import { contentPages, impose, readingSpreads } from '../bulletin/imposition'
 import { pageNumbers, textOf, uid, type BulletinDoc, type Element, type TemplateId } from '../bulletin/model'
@@ -69,7 +71,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
   const [date, setDate] = useState(() => upcomingSunday())
   const [templateId, setTemplateId] = useState<TemplateId>(() => suggestTemplate(detectTemplate(upcomingSunday())))
   const { doc, change, reset, undo, redo, canUndo, canRedo } = useDocument()
-  const [fonts, setFonts] = useState<Fonts | null>(null)
+  const [fonts, setFonts] = useState<Fonts | null>(loadedFonts)
   const [fontError, setFontError] = useState(false)
   const [meta, setMeta] = useState<SavedBulletin | null>(null)
   const [gathered, setGathered] = useState<Gathered | null>(null)
@@ -95,6 +97,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
   const [previous, setPrevious] = useState<Awaited<ReturnType<typeof bulletinRepository.list>> | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const [stageSize, setStageSize] = useState({ w: 900, h: 700 })
+  const [measured, setMeasured] = useState(false)
   const loaded = useRef<BulletinDoc | null>(null)
   const timer = useRef<number>(undefined)
 
@@ -106,12 +109,15 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
   const find = useCallback((t: string) => library.find(t), [library])
 
   useEffect(() => {
-    loadFonts().then(setFonts, () => setFontError(true))
+    if (!loadedFonts()) loadFonts().then(setFonts, () => setFontError(true))
   }, [])
   useEffect(() => {
     const el = stage.current
     if (!el) return
-    const ro = new ResizeObserver(([e]) => setStageSize({ w: e.contentRect.width, h: e.contentRect.height }))
+    const ro = new ResizeObserver(([e]) => {
+      setStageSize({ w: e.contentRect.width, h: e.contentRect.height })
+      setMeasured(true)
+    })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -334,9 +340,39 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
     return t && t.type === 'text' ? textOf(t) : ''
   })()
 
+  // The editor stays hidden until the document, its fonts and the measured canvas are ready, so
+  // the page never appears blank, mis-sized or set in a fallback font.
+  const entry = useModuleEntry(
+    templateId === 'communion' || (doc && page && fonts && measured)
+      ? 'ready'
+      : (status === 'failed' && !doc) || (fontError && !fonts)
+        ? 'failed'
+        : 'loading',
+  )
+  const opening = !doc
+    ? fonts
+      ? 'Loading service information.'
+      : MODULE_COPY.bulletin.detail
+    : !fonts
+      ? 'Loading fonts.'
+      : 'Finalizing your workspace.'
+
   return (
-    <div className="workspace bulletin-module min-h-dvh">
+    <div className="workspace bulletin-module min-h-dvh" data-module={entry.attr}>
       <Header module="bulletin" onSignOut={onSignOut} />
+      <ModuleLoading
+        state={entry.state}
+        title={MODULE_COPY.bulletin.title}
+        detail={opening}
+        error={fontError && !fonts ? 'The bulletin fonts could not be loaded. Check your connection and try again.' : error || undefined}
+        onRetry={() => {
+          if (fontError && !fonts) {
+            setFontError(false)
+            loadFonts().then(setFonts, () => setFontError(true))
+          }
+          if (status === 'failed') setAttempt((n) => n + 1)
+        }}
+      />
       <div className="bulletin-toolbar" role="toolbar" aria-label="Bulletin">
         <div className="tb-group">
           <button type="button" aria-label="Previous Sunday" onClick={() => step(-1)}>

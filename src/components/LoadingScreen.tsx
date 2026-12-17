@@ -39,7 +39,7 @@ export function LoadingScreen({ status, session = false }: { status: StartupStat
         ) : (
           <p role="status" className="flex items-center gap-2.5">
             <Activity className="text-[15px] text-muted" />
-            {session ? 'Checking your session…' : 'Preparing your workspace…'}
+            {session ? 'Restoring your session…' : 'Preparing your workspace…'}
           </p>
         )}
       </div>

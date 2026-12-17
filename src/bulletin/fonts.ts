@@ -28,6 +28,10 @@ export interface Fonts {
 }
 
 let loading: Promise<Fonts> | null = null
+let loaded: Fonts | null = null
+
+/** The fonts if they are already loaded this session, so a reopened editor need not wait. */
+export const loadedFonts = () => loaded
 
 /** Loads, registers and prepares measurement once per session. Never falls back to Georgia or Times. */
 export function loadFonts(): Promise<Fonts> {
@@ -71,7 +75,7 @@ export function loadFonts(): Promise<Fonts> {
       }
       return unit * size
     }
-    return { bytes, measure }
+    return (loaded = { bytes, measure })
   })()
   loading.catch(() => (loading = null))
   return loading

@@ -1,30 +1,25 @@
 ﻿import type { Session } from '@supabase/supabase-js'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
-import { LoadingScreen, type StartupStatus } from './components/LoadingScreen'
+import { LoadingScreen } from './components/LoadingScreen'
+import { ModuleShell } from './components/ModuleLoading'
 import { LoginPage } from './components/LoginPage'
-import { useModule } from './lib/router'
+import { useModule, type Module } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
 
-const WorshipPage = lazy(() => import('./pages/WorshipPage').catch(() => ({
-  default: () => <LoadingScreen status="failed" />,
-})))
-
-const BulletinPage = lazy(() => import('./pages/BulletinPage').catch(() => ({
-  default: () => <LoadingScreen status="failed" />,
-})))
-
-const StudyAreaPage = lazy(() => import('./pages/StudyAreaPage').catch(() => ({
-  default: () => <LoadingScreen status="failed" />,
-})))
-
-const ServiceReviewPage = lazy(() => import('./pages/ServiceReviewPage').catch(() => ({
-  default: function ReviewUnavailable({ onStartup }: { onStartup?: (status: StartupStatus) => void }) {
-    useEffect(() => onStartup?.('failed'), [onStartup])
-    return onStartup ? <></> : <LoadingScreen status="failed" />
-  },
-})))
+// A module whose code cannot be downloaded says so inside its own frame, with Try Again.
+const failedShell = (module: Module) => ({
+  default: ({ onSignOut }: { onSignOut?: () => void }) => <ModuleShell module={module} onSignOut={onSignOut} failed />,
+})
+const loadWorship = () => import('./pages/WorshipPage')
+const loadBulletin = () => import('./pages/BulletinPage')
+const loadStudy = () => import('./pages/StudyAreaPage')
+const loadReview = () => import('./pages/ServiceReviewPage')
+const WorshipPage = lazy(() => loadWorship().catch(() => failedShell('worship')))
+const BulletinPage = lazy(() => loadBulletin().catch(() => failedShell('bulletin')))
+const StudyAreaPage = lazy(() => loadStudy().catch(() => failedShell('study')))
+const ServiceReviewPage = lazy(() => loadReview().catch(() => failedShell('review')))
 
 /** Production restores the stored session before deciding whether to show sign-in. */
 export default function Root() {
@@ -60,43 +55,39 @@ export default function Root() {
 
 function Workspace() {
   const module = useModule()
-  const reviewing = module === 'review'
-  const studying = module === 'study'
-  const worship = module === 'worship'
-  const bulletin = module === 'bulletin'
-  const independent = studying || worship || bulletin
+  const independent = module === 'study' || module === 'worship' || module === 'bulletin'
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
-  const [planning, setPlanning] = useState<StartupStatus>('loading')
-  const [review, setReview] = useState<StartupStatus>(reviewing ? 'loading' : 'ready')
-  // Stop reporting after initial entry so later refreshes use inline feedback.
-  const started = independent || planning === 'ready' && (!reviewing || review === 'ready')
-  const failed = planning === 'failed' || (reviewing && review === 'failed')
   const onSignOut = () => void signOut()
+
+  // Fetch the other modules' code while the app is idle, so switching to them is quick.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500))
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout
+    const id = idle(() => {
+      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin]) void load().catch(() => {})
+    })
+    return () => cancel(id)
+  }, [])
 
   return (
     <>
-      <LoadingScreen status={started ? 'ready' : failed ? 'failed' : 'loading'} />
-      <div inert={!started} aria-hidden={!started}>
-        {/* Keep planning mounted to preserve the draft and live connection across modules. */}
-        {planningMounted && <div hidden={reviewing || independent}>
-          <App onSignOut={onSignOut} module="planning" active={started && module === 'planning'} onStartup={started ? undefined : setPlanning} />
-        </div>}
-        {worship && <Suspense fallback={<LoadingScreen status="loading" />}>
-          <WorshipPage onSignOut={onSignOut} />
-        </Suspense>}
-        {bulletin && <Suspense fallback={<LoadingScreen status="loading" />}>
-          <BulletinPage onSignOut={onSignOut} />
-        </Suspense>}
-        {studying && <Suspense fallback={<LoadingScreen status="loading" />}>
-          <StudyAreaPage onSignOut={onSignOut} />
-        </Suspense>}
-        {reviewing && (
-          <Suspense fallback={<p role="status" className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">Loading Service Review...</p>}>
-            <ServiceReviewPage onSignOut={onSignOut} onStartup={started ? undefined : setReview} />
-          </Suspense>
-        )}
-      </div>
+      {/* Keep planning mounted to preserve the draft and live connection across modules. */}
+      {planningMounted && <div hidden={module !== 'planning'}>
+        <App onSignOut={onSignOut} module="planning" active={module === 'planning'} />
+      </div>}
+      {module === 'worship' && <Suspense fallback={<ModuleShell module="worship" onSignOut={onSignOut} className="worship" />}>
+        <WorshipPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'bulletin' && <Suspense fallback={<ModuleShell module="bulletin" onSignOut={onSignOut} className="bulletin-module" />}>
+        <BulletinPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'study' && <Suspense fallback={<ModuleShell module="study" onSignOut={onSignOut} className="study-page" />}>
+        <StudyAreaPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'review' && <Suspense fallback={<ModuleShell module="review" onSignOut={onSignOut} className="review-page" />}>
+        <ServiceReviewPage onSignOut={onSignOut} />
+      </Suspense>}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { setPaper, usePaper } from '../services/appearance'
-import { lazy, Suspense, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
 import {
   PenLine,
   Type,
@@ -31,7 +31,8 @@ import {
 } from '../services/studies'
 import { Header } from '../components/Header'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { LoadingScreen } from '../components/LoadingScreen'
+import { ModuleLoading } from '../components/ModuleLoading'
+import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
 import { primaryButton } from '../components/ActionButtons'
 import { PassageText } from '../components/scripture/PassageModal'
 import { Navigation } from '../components/study/Navigation'
@@ -210,7 +211,7 @@ function Library({
   )
 }
 
-function Workspace() {
+function Workspace({ onReady }: { onReady: () => void }) {
   const { items, current, status } = useStudies()
   const active = items.find((s) => s.id === current)
   const [edition, setEdition] = useState<Edition>(preference)
@@ -220,6 +221,10 @@ function Workspace() {
   const [passage, setPassage] = useState<Passage>()
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
+  const opened = !!passage || !!error
+  useEffect(() => {
+    if (opened) onReady()
+  }, [opened, onReady])
   const [tab, setTab] = useState<Tab>(() =>
     matchMedia('(min-width: 1024px)').matches ? 'Personal Notes' : 'Reader',
   )
@@ -650,10 +655,14 @@ function Workspace() {
 
 export default function StudyAreaPage({ onSignOut }: { onSignOut: () => void }) {
   const { status } = useStudies()
+  const [opened, setOpened] = useState(false)
+  const onReady = useCallback(() => setOpened(true), [])
+  const entry = useModuleEntry(opened ? 'ready' : 'loading')
   return (
-    <div className="workspace study-page">
+    <div className="workspace study-page" data-module={entry.attr}>
       <Header module="study" onSignOut={onSignOut} />
-      {status === 'Opening' ? <LoadingScreen status="loading" /> : <Workspace />}
+      <ModuleLoading state={entry.state} {...MODULE_COPY.study} />
+      {status !== 'Opening' && <Workspace onReady={onReady} />}
     </div>
   )
 }

@@ -1,0 +1,27 @@
+import { useState } from 'react'
+import type { Module } from '../lib/router'
+
+export type ModuleState = 'loading' | 'ready' | 'failed'
+
+/** What each module is waiting for while it opens. */
+export const MODULE_COPY: Record<Module, { title: string; detail: string }> = {
+  planning: { title: 'Preparing your workspace…', detail: 'Loading liturgy templates and song library.' },
+  worship: { title: 'Preparing your worship workspace…', detail: 'Retrieving songs and chord information.' },
+  bulletin: { title: 'Preparing your document…', detail: 'Loading templates, fonts, and service information.' },
+  review: { title: 'Preparing your workspace…', detail: 'Retrieving service records and meeting minutes.' },
+  study: { title: 'Preparing your study workspace…', detail: 'Restoring your Scripture, notes, and preferences.' },
+}
+
+/**
+ * Holds a module's content back until it is first ready, then keeps it shown: later reloads
+ * inside the module use its own inline feedback. `attr` goes on the workspace as data-module.
+ */
+export function useModuleEntry(state: ModuleState) {
+  const [readyAtOnce] = useState(state === 'ready')
+  const [entered, setEntered] = useState(readyAtOnce)
+  if (state === 'ready' && !entered) setEntered(true)
+  return {
+    state: entered ? ('ready' as const) : state,
+    attr: entered ? (readyAtOnce ? undefined : 'revealed') : 'preparing',
+  }
+}

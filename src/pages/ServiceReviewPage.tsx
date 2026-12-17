@@ -5,7 +5,8 @@ import { useEditorName } from '../collab/identity'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Header } from '../components/Header'
-import type { StartupStatus } from '../components/LoadingScreen'
+import { ModuleLoading } from '../components/ModuleLoading'
+import { MODULE_COPY, useModuleEntry, type ModuleState } from '../components/moduleEntry'
 import { EditorNameDialog } from '../components/collab/EditorNameDialog'
 import { MeetingMinutes } from '../components/service-review/MeetingMinutes'
 import { MeetingMinutesEditor } from '../components/service-review/MeetingMinutesEditor'
@@ -88,12 +89,11 @@ function PreviousReviewDialog({ review, onClose }: { review: ServiceReview; onCl
   )
 }
 
-export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?: () => void; onStartup?: (status: StartupStatus) => void }) {
+export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => void }) {
   const [{ date, view }, setRoute] = useState(initialState)
   const { review, liturgy, previous, loading, error, reload, save, repo } = useServiceReview(date)
-  useEffect(() => {
-    if (view === 'review') onStartup?.(error ? 'failed' : loading ? 'loading' : 'ready')
-  }, [view, onStartup, error, loading])
+  const [history, setHistory] = useState<ModuleState>('loading')
+  const entry = useModuleEntry(view === 'review' ? (error ? 'failed' : loading ? 'loading' : 'ready') : history)
 
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [editing, setEditing] = useState<ServiceReview | null>(null)
@@ -331,8 +331,14 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
   )
 
   return (
-    <div className="workspace review-page min-h-dvh">
+    <div className="workspace review-page min-h-dvh" data-module={entry.attr}>
       <Header onSignOut={() => { if (!dirty || window.confirm(leaveMessage)) onSignOut?.() }} module="review" />
+      <ModuleLoading
+        state={entry.state}
+        {...MODULE_COPY.review}
+        error={error ? 'Could not load this review: ' + error : undefined}
+        onRetry={view === 'review' ? reload : () => window.location.reload()}
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 print:hidden">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -378,7 +384,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
 
         {view === 'history' ? (
           <div className="mt-5">
-            <ReviewHistory onStartup={onStartup} repo={repo} onOpen={(d) => go({ date: d, view: 'review' })} />
+            <ReviewHistory onStartup={entry.state === 'ready' ? undefined : setHistory} repo={repo} onOpen={(d) => go({ date: d, view: 'review' })} />
           </div>
         ) : (
           <>
@@ -491,7 +497,7 @@ export default function ServiceReviewPage({ onSignOut, onStartup }: { onSignOut?
         </button>
       </ConfirmDialog>
       {/* Opened straight on Service Review: ask for a name here too (it labels who saved). */}
-      <EditorNameDialog open={!onStartup && !editorName} current={editorName} onSave={setEditorName} />
+      <EditorNameDialog open={entry.state === 'ready' && !editorName} current={editorName} onSave={setEditorName} />
       <Toast message={showPrevious ? null : toast?.message ?? null} tone={toast?.tone} />
     </div>
   )
