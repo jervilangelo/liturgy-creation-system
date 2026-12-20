@@ -267,7 +267,9 @@
 .nav-toggle, .rail-scrim, .module-rail > .rail-signout { display:none }
 @media screen {
   /* Notches, the Dynamic Island and home indicators (the page uses viewport-fit=cover). */
-  .workspace > .app-header { padding-top: env(safe-area-inset-top) }
+  /* The header's menus (modules, appearance, reminders) drop over the module below, so the header
+     sits above module content, which can form its own layers (sticky bars, blurred toolbars). */
+  .workspace > .app-header { position: relative; z-index: 30; padding-top: env(safe-area-inset-top) }
 }
 @media screen and (max-width: 1199.98px) {
   .workspace { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right) }

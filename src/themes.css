@@ -119,6 +119,11 @@
       backdrop-filter: blur(28px) saturate(180%);
       -webkit-backdrop-filter: blur(28px) saturate(180%);
     }
+    /* Menus inside the header can only blur the header itself (it is its own layer), so they get a
+       near-solid sheet: what lies beneath never reads through. */
+    :root[data-ui-theme='glass'] .app-header :is([role='menu'], .appearance-menu, .popover) {
+      background: linear-gradient(var(--color-surface), var(--color-surface)), var(--color-ground) !important;
+    }
     /* Segmented controls: a frosted track with a lifted, specular selection. */
     :root[data-ui-theme='glass'] :is(.music-switch, .preview-card [role='tablist'], .cpp-mode, .pdf-group, .tb-group) {
       background: color-mix(in srgb, var(--color-raised) 62%, transparent);
