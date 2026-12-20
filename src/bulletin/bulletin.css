@@ -740,47 +740,148 @@
     visibility: hidden;
   }
 
+  .tb-main {
+    display: contents;
+  }
+  .panel-scrim {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    /* Selected elements drag instead of scrolling the desk; handles get finger-sized targets. */
+    .element-box.is-selected {
+      touch-action: none;
+    }
+    .handle::after {
+      content: '';
+      position: absolute;
+      inset: -14px;
+    }
+  }
+
+  /* Tablets in portrait and phones: the page keeps the whole desk; the tool and property panels
+     slide over it and close from the backdrop. The document itself never changes. */
   @media (max-width: 1100px) {
     .bulletin-workspace,
     .bulletin-workspace.no-left,
     .bulletin-workspace.no-right {
+      position: relative;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .bulletin-side,
+    .bulletin-props {
+      position: absolute;
+      z-index: 6;
+      top: 8px;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      width: min(360px, calc(100% - 44px));
+      border: 1px solid var(--color-line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+      animation: panel-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
     }
     .bulletin-side {
-      max-height: 38dvh;
-      border-right: 0;
-      border-bottom: 1px solid var(--color-line);
+      left: 8px;
+      --panel-from: -16px;
     }
     .bulletin-props {
-      max-height: 34dvh;
-      border-left: 0;
-      border-top: 1px solid var(--color-line);
+      right: 8px;
+      --panel-from: 16px;
+      overflow-y: auto;
     }
-    .bulletin-module {
-      height: auto;
-      min-height: 100dvh;
-      overflow: visible;
+    .panel-scrim {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: #0b0b0f2e;
+      animation: panel-scrim-in 200ms ease-out;
     }
-    .bulletin-workspace {
-      min-height: 80dvh;
+    .stage-tools {
+      z-index: 4;
+    }
+    .stage-tools button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    /* One row of controls that scrolls sideways; Save, Download PDF and Print stay in view. */
+    .bulletin-toolbar {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+    .tb-main {
+      display: flex;
+      flex: 1 1 100%;
+      min-width: 0;
+      gap: 8px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      scroll-padding-inline: 4px;
+    }
+    .tb-main::-webkit-scrollbar {
+      display: none;
+    }
+    .tb-main > .tb-group {
+      flex-shrink: 0;
     }
     .tb-end {
       margin-left: 0;
-      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1 1 100%;
+      justify-content: flex-end;
+    }
+    @keyframes panel-in {
+      from {
+        opacity: 0;
+        transform: translateX(var(--panel-from));
+      }
+    }
+    @keyframes panel-scrim-in {
+      from {
+        opacity: 0;
+      }
     }
   }
   @media (max-width: 640px) {
     .bulletin-toolbar {
-      padding: 8px 10px;
-    }
-    .tb-group {
-      max-width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
+      padding: 6px 8px;
     }
     .tb-template .soon {
       display: none;
+    }
+    .tb-end {
+      gap: 6px;
+    }
+    .tb-end .tb-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .tb-end .tb-long {
+      display: none;
+    }
+    .tb-end .tb-status {
+      display: block;
+      flex: 1 1 0;
+      margin-right: auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  @media (pointer: coarse) {
+    .tb-group button,
+    .tb-group input,
+    .tb-end button {
+      min-height: 40px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bulletin-side,
+    .bulletin-props,
+    .panel-scrim {
+      animation: none;
     }
   }
 }

@@ -910,3 +910,17 @@
     .chapter-heading h1 span, .reader-prose sup { color: #3c6455; }
   }
 }
+
+/* Small phones: tighter edges so the passage name keeps its room beside the chapter arrows. */
+@media screen and (max-width: 374px) {
+  .passage-nav > div:first-child .study-btn {
+    padding-inline: 6px;
+  }
+  .passage-nav > div:first-child .study-btn[aria-label$='chapter'] {
+    min-width: 38px;
+  }
+  /* The translation stays readable; only its chevron goes. */
+  .passage-nav > div:first-child span.study-btn svg {
+    display: none;
+  }
+}

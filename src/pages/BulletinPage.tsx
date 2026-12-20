@@ -23,6 +23,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Activity } from '../components/Skeleton'
 import { ModuleLoading } from '../components/ModuleLoading'
 import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
+import { compactQuery, useCompact } from '../bulletin/useCompact'
 import { useSongLibrary } from '../hooks/useSongLibrary'
 import { setNavigationGuard } from '../lib/router'
 import { addDays, detectTemplate, isSunday, upcomingSunday } from '../utils/dateUtils'
@@ -82,8 +83,10 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('pages')
-  const [left, setLeft] = useState(true)
-  const [right, setRight] = useState(true)
+  // Below 1100px the tools and properties slide over the page instead of sitting beside it.
+  const compact = useCompact()
+  const [left, setLeft] = useState(() => !compactQuery.matches)
+  const [right, setRight] = useState(() => !compactQuery.matches)
   const [zoom, setZoom] = useState<number | 'page' | 'width'>('page')
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' }>()
   const [issues, setIssues] = useState<{ list: Issue[]; then: () => void } | null>(null)
@@ -374,6 +377,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
         }}
       />
       <div className="bulletin-toolbar" role="toolbar" aria-label="Bulletin">
+        <div className="tb-main">
         <div className="tb-group">
           <button type="button" aria-label="Previous Sunday" onClick={() => step(-1)}>
             <ChevronLeft size={17} />
@@ -461,6 +465,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
             </button>
           ))}
         </div>
+        </div>
         <div className="tb-end">
           <span className={'tb-status is-' + status} role="status">
             {status === 'saving' && <Activity />}
@@ -472,7 +477,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
           </button>
           <div className="tb-menu">
             <button type="button" className="tb-btn is-primary" disabled={!doc || !!busy} onClick={() => setExportMenu((o) => !o)} aria-expanded={exportMenu}>
-              <Download size={15} /> Download PDF
+              <Download size={15} aria-hidden="true" /> <span className="tb-long">Download </span>PDF
             </button>
             {exportMenu && (
               <div className="tb-popover" role="menu">
@@ -487,8 +492,8 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
               </div>
             )}
           </div>
-          <button type="button" className="tb-btn" disabled={!doc || !!busy} onClick={() => setPrintOpen(true)}>
-            <Printer size={15} /> Print
+          <button type="button" className="tb-btn" disabled={!doc || !!busy} onClick={() => setPrintOpen(true)} aria-label="Print">
+            <Printer size={15} aria-hidden="true" /> <span className="tb-long">Print</span>
           </button>
         </div>
       </div>
@@ -513,6 +518,9 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
       )}
 
       <div className={'bulletin-workspace' + (left ? '' : ' no-left') + (right && view === 'edit' ? '' : ' no-right')}>
+        {compact && (left || (right && view === 'edit')) && (
+          <button type="button" className="panel-scrim" aria-label="Close panels" tabIndex={-1} onClick={() => (setLeft(false), setRight(false))} />
+        )}
         {left && doc && (
           <aside className="bulletin-side" aria-label="Tools">
             <nav className="side-tabs" aria-label="Tool panels">
@@ -527,7 +535,7 @@ export default function BulletinPage({ onSignOut }: { onSignOut: () => void }) {
               tab={tab}
               doc={doc}
               pageIndex={Math.min(pageIndex, doc.pages.length - 1)}
-              setPageIndex={(i) => (setPageIndex(i), setSelected(null), setView('edit'))}
+              setPageIndex={(i) => (setPageIndex(i), setSelected(null), setView('edit'), compact && setLeft(false))}
               numbers={numbers}
               where={where}
               measure={measure}

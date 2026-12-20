@@ -64,6 +64,19 @@
         -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
       }
     }
+    /* Below 1200px the drawer floats as an iPadOS-style glass sheet, clear of the screen edges. */
+    @media (max-width: 1199.98px) {
+      :root[data-ui-theme='glass'] .module-rail {
+        inset: max(8px, env(safe-area-inset-top)) auto max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        padding: 18px 12px 14px;
+        border: 1px solid var(--glass-edge);
+        border-radius: 22px;
+        background: var(--rail);
+        box-shadow: var(--glass-shine), var(--shadow-float);
+        backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+      }
+    }
     /* The toolbar floats as a rounded glass bar beside the sidebar. The blur lives on a pseudo-element
        behind it: a filter on the header itself would become the containing block for the live-status
        indicator it positions over the sidebar. */

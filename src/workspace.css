@@ -64,7 +64,7 @@
     --card-shadow: 0 1px 4px #0001;
   }
   body { accent-color: var(--color-accent) }
-  .workspace { --gutter: clamp(14px, 1.25vw, 22px); --rail-width: clamp(190px,14.5vw,235px) }
+  .workspace { --gutter: clamp(14px, 1.25vw, 22px); --rail-width: clamp(218px,14.5vw,235px) }
   .workspace.study-page { font-family: var(--font-sans) }
   .workspace .app-header, .study-page.workspace > .app-header {
     background: var(--toolbar-bg);
@@ -210,7 +210,7 @@
   }
   .module-rail img { width:106px; height:auto; align-self:center; flex-shrink:0 }
   .module-rail nav { display:grid; gap:3px }
-  .module-rail button,.rail-record time {
+  .module-rail button,.rail-record time { white-space:nowrap;
     display:flex; align-items:center; gap:10px; min-height:38px;
     padding-inline:12px; font-size:14px; letter-spacing:-.015em; font-weight:500; border-radius:9px;
   }
@@ -261,4 +261,64 @@
     outline:2px solid Highlight;
     outline-offset:-2px;
   }
+}
+
+/* Navigation below 1200px: the sidebar becomes a drawer opened from the header's menu button. */
+.nav-toggle, .rail-scrim, .module-rail > .rail-signout { display:none }
+@media screen {
+  /* Notches, the Dynamic Island and home indicators (the page uses viewport-fit=cover). */
+  .workspace > .app-header { padding-top: env(safe-area-inset-top) }
+}
+@media screen and (max-width: 1199.98px) {
+  .workspace { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right) }
+}
+@media screen and (max-width: 1199.98px) {
+  .nav-toggle {
+    display:inline-grid; place-items:center; flex-shrink:0;
+    width:44px; height:44px; margin-left:-8px; border-radius:10px;
+    color:var(--color-ink);
+  }
+  .nav-toggle:hover { background:var(--color-raised) }
+  .module-rail {
+    display:flex; flex-direction:column; gap:22px;
+    position:fixed; z-index:40; inset:0 auto 0 0;
+    width:min(300px, 84vw);
+    padding: calc(18px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    background:var(--color-surface);
+    border-right:1px solid var(--color-line);
+    box-shadow:var(--shadow-float);
+    overflow-y:auto; overscroll-behavior:contain;
+    transform:translateX(-104%); visibility:hidden;
+    transition:transform 240ms cubic-bezier(.32,.72,0,1), visibility 0s linear 240ms;
+  }
+  .module-rail.is-open { transform:none; visibility:visible; transition:transform 340ms cubic-bezier(.32,.72,0,1) }
+  .module-rail img { width:96px; height:auto; align-self:flex-start; margin-left:8px; flex-shrink:0 }
+  .module-rail nav { display:grid; gap:2px }
+  .module-rail nav button, .rail-signout, .rail-record time {
+    display:flex; align-items:center; gap:12px; width:100%; min-height:44px;
+    padding-inline:12px; border-radius:10px;
+    font-size:16px; font-weight:500; letter-spacing:-.012em; text-align:left;
+  }
+  .module-rail nav button svg, .rail-signout svg { color:var(--color-muted); flex-shrink:0 }
+  .module-rail nav button:hover, .rail-signout:hover { background:var(--color-raised) }
+  .module-rail nav button[aria-current] { background:var(--color-accent-soft); font-weight:600 }
+  .module-rail nav button[aria-current] svg { color:var(--color-accent) }
+  .rail-record { border-top:1px solid var(--color-line); padding-top:16px }
+  .rail-record p { padding-left:12px; font-size:12px; font-weight:600; color:var(--color-muted) }
+  .rail-record time { font-size:15px; min-height:36px }
+  .rail-scrim {
+    display:block; position:fixed; inset:0; z-index:39;
+    background:#0b0b0f47; cursor:default;
+    animation:scrim-in 240ms ease-out;
+  }
+  html:has(.module-rail.is-open) { overflow:hidden }
+  @keyframes scrim-in { from { opacity:0 } }
+}
+/* Phones: an iOS-style bar (menu, title, actions); the logo and Sign out move into the drawer. */
+@media screen and (max-width: 639.98px) {
+  .module-rail ~ .app-header .header-logo, .module-rail ~ .app-header .header-signout { display:none }
+  .module-rail > .rail-signout { display:flex; margin-top:auto; color:var(--color-muted) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-rail, .module-rail.is-open, .rail-scrim { transition:none; animation:none }
 }

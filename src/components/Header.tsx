@@ -1,7 +1,7 @@
 import { formatServiceDate } from '../utils/dateUtils'
 import { Appearance } from './Appearance'
-import { BookOpen, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LogOut } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LogOut, PanelLeft } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
 
 const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
@@ -73,43 +73,102 @@ function ModuleSwitcher({ module }: { module: Module }) {
 
 const icons = { planning: CalendarDays, worship: Music2, bulletin: Newspaper, review: ClipboardList, study: BookOpen }
 
-function ModuleRail({ module, savedDate }: { module: Module; savedDate?: string }) {
+/** The sidebar on wide screens; below 1200px the same sidebar opens as a drawer from the menu button. */
+function ModuleRail({ module, savedDate, open, onClose, onSignOut }: {
+  module: Module
+  savedDate?: string
+  open: boolean
+  onClose: () => void
+  onSignOut?: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    ref.current?.querySelector<HTMLElement>('[aria-current]')?.focus()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [open, onClose])
   return (
-    <div className="module-rail print:hidden">
-      <img src={logoSrc} width={990} height={830} alt="Evangelical Covenant Church Manila" />
-      <nav aria-label="Workspaces">
-        {MODULES.map(({ id, label }) => {
-          const Icon = icons[id]
-          return (
-            <button key={id} type="button" aria-current={module === id ? 'page' : undefined} onClick={() => navigate(id)}>
-              <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
-              {label}
-            </button>
-          )
-        })}
-      </nav>
-      {savedDate && (
-        <div className="rail-record">
-          <p>Saved liturgy</p>
-          <time dateTime={savedDate}><CalendarDays size={16} aria-hidden="true" />{formatServiceDate(savedDate)}</time>
-        </div>
-      )}
-    </div>
+    <>
+      <div ref={ref} id="module-rail" className={'module-rail print:hidden' + (open ? ' is-open' : '')}>
+        <img src={logoSrc} width={990} height={830} alt="Evangelical Covenant Church Manila" />
+        <nav aria-label="Workspaces">
+          {MODULES.map(({ id, label }) => {
+            const Icon = icons[id]
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={module === id ? 'page' : undefined}
+                onClick={() => {
+                  onClose()
+                  navigate(id)
+                }}
+              >
+                <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+                {label}
+              </button>
+            )
+          })}
+        </nav>
+        {savedDate && (
+          <div className="rail-record">
+            <p>Saved liturgy</p>
+            <time dateTime={savedDate}><CalendarDays size={16} aria-hidden="true" />{formatServiceDate(savedDate)}</time>
+          </div>
+        )}
+        {onSignOut && (
+          <button type="button" className="rail-signout" onClick={onSignOut}>
+            <LogOut aria-hidden="true" size={18} strokeWidth={1.75} />
+            Sign out
+          </button>
+        )}
+      </div>
+      {open && <button type="button" className="rail-scrim" aria-label="Close navigation" tabIndex={-1} onClick={onClose} />}
+    </>
   )
 }
 
 export function Header({ onSignOut, status, module, savedDate }: { savedDate?: string; onSignOut?: () => void; status?: ReactNode; module?: Module }) {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const toggle = useRef<HTMLButtonElement>(null)
   return (
     <>
-      {module && <ModuleRail module={module} savedDate={savedDate} />}
+      {module && (
+        <ModuleRail
+          module={module}
+          savedDate={savedDate}
+          open={open}
+          onSignOut={onSignOut}
+          onClose={() => {
+            close()
+            toggle.current?.focus()
+          }}
+        />
+      )}
       <header className="app-header border-b border-line bg-ground print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6">
+          {module && (
+            <button
+              ref={toggle}
+              type="button"
+              className="nav-toggle"
+              aria-label="Show workspaces"
+              aria-controls="module-rail"
+              aria-expanded={open}
+              onClick={() => setOpen(true)}
+            >
+              <PanelLeft aria-hidden="true" size={20} strokeWidth={1.75} />
+            </button>
+          )}
           <img
             src={logoSrc}
             alt="Evangelical Covenant Church Manila"
             width={990}
             height={830}
-            className="h-8 w-auto sm:h-10 shrink-0"
+            className="header-logo h-8 w-auto sm:h-10 shrink-0"
           />
           {module ? (
             <ModuleSwitcher module={module} />
@@ -122,7 +181,7 @@ export function Header({ onSignOut, status, module, savedDate }: { savedDate?: s
               type="button"
               onClick={onSignOut}
               aria-label="Sign out"
-              className="inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
+              className="header-signout inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
             >
               <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">Sign out</span>

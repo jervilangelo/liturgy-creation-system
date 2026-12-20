@@ -346,8 +346,8 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
             <h2 className="text-xl font-semibold tracking-tight">Service Review</h2>
             <p className="mt-1 text-sm text-muted">Review previous worship services and planning discussions.</p>
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+          <div className="flex w-full items-center gap-2 max-[374px]:gap-1.5 sm:w-auto">
+            <div className="flex min-w-0 flex-1 items-center gap-2 max-[374px]:gap-1.5 sm:flex-none">
               <button type="button" onClick={() => go({ date: addDays(date, -7), view: 'review' })} aria-label="Previous week" className={stepButton}>
                 <ChevronLeft className="size-4" strokeWidth={1.75} />
               </button>
@@ -359,7 +359,7 @@ export default function ServiceReviewPage({ onSignOut }: { onSignOut?: () => voi
                 type="date"
                 value={date}
                 onChange={(e) => e.target.value && go({ date: e.target.value, view: 'review' })}
-                className="h-11 min-w-0 flex-1 rounded-md border border-control bg-surface px-3 text-[15px] tabular-nums hover:border-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:flex-none sm:text-sm"
+                className="h-11 min-w-0 flex-1 rounded-md border border-control bg-surface px-3 max-[374px]:px-2 text-[15px] tabular-nums hover:border-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:h-10 sm:flex-none sm:text-sm"
               />
               <button type="button" onClick={() => go({ date: addDays(date, 7), view: 'review' })} aria-label="Next week" className={stepButton}>
                 <ChevronRight className="size-4" strokeWidth={1.75} />
