@@ -414,3 +414,7 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
 }
 /* Sign-in footer: the private-use notice, clear of the home indicator. */
 .login-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)) }
+
+/* Live presence: a soft halo in the dot's own color; the sidebar row layout is in workspace.css. */
+.presence-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent) }
+.presence-rail { display: none }

@@ -63,6 +63,12 @@
         backdrop-filter: blur(var(--glass-blur)) saturate(170%);
         -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
       }
+      /* The presence row stays inside the floating sidebar: its inset, border and padding. */
+      :root[data-ui-theme='glass'] .module-rail + .app-header .presence {
+        left: 23px;
+        bottom: 23px;
+        width: calc(var(--rail-width) - 40px);
+      }
     }
     /* Below 1200px the drawer floats as an iPadOS-style glass sheet, clear of the screen edges. */
     @media (max-width: 1199.98px) {

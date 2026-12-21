@@ -1,5 +1,5 @@
 import { Check, CircleAlert, CloudOff, RefreshCw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { initials } from '../../collab/identity'
 import type { Collab } from '../../collab/useSharedDraft'
 
@@ -8,6 +8,13 @@ const dot: Record<Collab['connection'], string> = {
   live: 'bg-success',
   reconnecting: 'bg-[#c58a12]',
   offline: 'bg-danger',
+}
+/** The same states as CSS colors, for the halo around the dot. */
+const dotColor: Record<Collab['connection'], string> = {
+  connecting: 'var(--color-faint)',
+  live: 'var(--color-success)',
+  reconnecting: '#c58a12',
+  offline: 'var(--color-danger)',
 }
 const label: Record<Collab['connection'], string> = {
   connecting: 'Connecting…',
@@ -44,14 +51,27 @@ export function PresenceIndicator({ collab, onChangeName }: { collab: Collab; on
         aria-haspopup="true"
         className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md px-1 sm:h-9 sm:gap-2 sm:px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
       >
-        <span aria-hidden="true" className={`size-2 rounded-full ${dot[collab.connection]}`} />
-        <span className="font-medium text-ink max-[480px]:sr-only">{label[collab.connection]}</span>
+        <span aria-hidden="true" className={`presence-dot size-2 shrink-0 rounded-full ${dot[collab.connection]}`} style={{ '--dot': dotColor[collab.connection] } as CSSProperties} />
+        <span className="presence-inline font-medium text-ink max-[480px]:sr-only">{label[collab.connection]}</span>
         {collab.connection === 'live' && (
-          <span className="hidden tabular-nums sm:inline">
+          <span className="presence-inline hidden tabular-nums sm:inline">
             · {count} {count === 1 ? 'editor' : 'editors'} online
           </span>
         )}
-        {collab.connection === 'live' && <span className="tabular-nums sm:hidden">· {count}</span>}
+        {collab.connection === 'live' && <span className="presence-inline tabular-nums sm:hidden">· {count}</span>}
+        {/* The sidebar footer row (wide screens): state over the count, then who is here. */}
+        <span className="presence-rail presence-text">
+          <span className="presence-state">{label[collab.connection]}</span>
+          {collab.connection === 'live' && <span className="presence-count">{count} {count === 1 ? 'editor' : 'editors'} online</span>}
+        </span>
+        {collab.connection === 'live' && count > 0 && (
+          <span className="presence-rail presence-avatars" aria-hidden="true">
+            {collab.editors.slice(0, 3).map((e) => (
+              <span key={e.session} title={e.name}>{initials(e.name)}</span>
+            ))}
+            {count > 3 && <span>+{count - 3}</span>}
+          </span>
+        )}
       </button>
       {open && (
         <div className="popover absolute right-0 top-full max-h-[70dvh] overflow-y-auto z-30 mt-1 w-64 rounded-md border border-line bg-surface p-2 shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
