@@ -412,3 +412,5 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
 }
+/* Sign-in footer: the private-use notice, clear of the home indicator. */
+.login-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)) }
