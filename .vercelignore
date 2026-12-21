@@ -6,3 +6,6 @@ supabase/.branches
 .taste-skill
 node_modules
 dist
+
+# Tests are not functions (Vercel counts every file in api/).
+api/*.test.ts
