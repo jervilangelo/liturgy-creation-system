@@ -1,0 +1,3 @@
+# ECCM Workspace is a private ministry workspace. It is not for indexing or automated collection.
+User-agent: *
+Disallow: /

@@ -12,6 +12,7 @@ export const MODULE_COPY: Record<Module, { title: string; detail: string }> = {
   review: { title: 'Preparing your workspace…', detail: 'Retrieving service records and meeting minutes.' },
   study: { title: 'Preparing your study workspace…', detail: 'Restoring your Scripture, notes, and preferences.' },
   kids: { title: 'Preparing your ministry workspace…', detail: 'Loading schedules, teaching resources, and budget information.' },
+  resources: { title: 'Preparing your resources…', detail: 'Retrieving ministry documents, meeting rooms, and shared links.' },
 }
 
 /**

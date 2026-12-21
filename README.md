@@ -11,9 +11,20 @@ The workspace holds these modules:
 - **Service Review**
 - **Study Area**
 - **Kids Ministry**, still in progress
+- **Resources**
 - **Miscellaneous**, for bulletin publishing
 
 Each module keeps its own name inside the workspace.
+
+## Private software
+
+ECCM Workspace is **proprietary software, not an open-source project**. It is for authorized internal ministry use by ECC Manila. See [LICENSE](LICENSE).
+
+- Copying, redistributing or republishing the application or its source code is prohibited without written permission. So is any commercial use.
+- Automated scraping, crawling and extraction of application data are prohibited.
+- Being able to open the application, or to see this source code, doesn't grant permission to reuse the code.
+- Third-party dependencies, fonts and other assets keep their own licenses. LICENSE lists them.
+- Search engines are asked not to index the site, through obots.txt, a robots meta tag and an X-Robots-Tag header. These requests only discourage well-behaved crawlers. The real protection is sign-in: every module and every /api/* endpoint requires the planning account.
 
 - **Production:** https://eccm-workspace.vercel.app. Sign in with the shared planning account. The previous address, https://eccm-liturgy.vercel.app, serves the same deployment.
 - **Prototype (no sign-in; can't reach any saved records or write to the sheet):** https://jervilangelo.github.io/liturgy-creation-system/
@@ -231,6 +242,20 @@ Tables (migration `20261222090000_kids_ministry.sql`, planning account only thro
 **Access:** the existing service account (`liturgy-sheets@…`, keyless Workload Identity Federation) reads the workbook, as checked with a read-only token. It needs **Editor** on the spreadsheet for writes. No new Google project or credential is used.
 
 **Later:** the Pasay outreach schedule is linked, not merged. It can become its own section using the same reader.
+
+## Resources
+
+A read-only directory of the ministry's shared links, at /resources. It covers service planning sheets, the meeting room, worship references, Kids Ministry folders, the Canva bulletin template, sermon recordings and the church website. It is grouped by category, and you can search it by name, description, category or type.
+- **Opening a resource:** the whole row opens the resource in a new tab, and the link button beside it copies the URL. The app doesn't embed or read the documents. Each one keeps its own Google or Canva sharing, so some need an account that has been given access.
+- **Where the links live:** the links are internal ministry information, and this repository is public. They are therefore kept in the server-only environment variable RESOURCES_DIRECTORY, not in the code or the browser bundle.
+- **Who can read them:** GET /api/resources returns them only to the signed-in planning account. It is rate-limited and its responses are never cached. The Kids Ministry notice takes its spreadsheet link from the same endpoint.
+- **Format:** the variable holds a JSON list of { "id", "title", "description", "category", "kind", "url" }.
+  - kind is one of sheets, docs, drive, meet, canva or website.
+  - category is one of the categories in shared/resources.ts, which sets their order on the page.
+  - Links must use https and match their kind's host.
+  - Tracking parameters such as bclid and utm_* are removed, but sheet tabs (gid) and anchors are kept.
+  - The Kids Ministry notice looks for the id kids-schedule.
+- **Changing the directory:** run ercel env rm RESOURCES_DIRECTORY production, then ercel env add RESOURCES_DIRECTORY production and paste the updated JSON. Do the same for preview, then redeploy. An invalid list makes the page say the directory is unavailable, and the server logs the reason.
 
 ## Study Area
 
@@ -490,7 +515,7 @@ A temporary named range ECCM_LITURGY_SYNC serializes application writes across i
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
-- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
+- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), `RESOURCES_DIRECTORY` (the Resources links; see [Resources](#resources)), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
 
 Apart from the Drive refresh token and client secret, which are server-only, no secret is needed at runtime: the publishable key is public by design, and Sheets access is keyless.
 

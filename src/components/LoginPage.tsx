@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { signIn } from '../services/auth'
 import { primaryButton } from './ActionButtons'
 import { BrandLogo } from './BrandLogo'
-import { ORGANIZATION } from '../config/brand'
+import { APP_NAME, ORGANIZATION } from '../config/brand'
 
 const inputClass =
   'h-11 w-full rounded-md border border-control bg-surface px-3 text-[15px] text-ink transition-colors sm:h-10 sm:text-sm ' +
@@ -30,7 +30,6 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
           <h1><BrandLogo variant="stacked" className="login-brand" /></h1>
-          <p className="mt-3 text-sm text-muted">Ministry planning and coordination for {ORGANIZATION}</p>
         </div>
 
         <form
@@ -90,6 +89,10 @@ export function LoginPage() {
             {busy ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
+        <p className="mx-auto mt-6 max-w-[34ch] text-center text-xs leading-relaxed text-muted">
+          {APP_NAME} is a private ministry workspace intended for authorized {ORGANIZATION} personnel. Unauthorized access,
+          redistribution, and automated data collection are prohibited.
+        </p>
       </div>
     </main>
   )

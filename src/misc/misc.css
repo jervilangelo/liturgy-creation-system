@@ -43,7 +43,7 @@
   .misc-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 13px; align-items: center }
   .misc-facts dt { color: var(--color-muted) }
   .misc-facts dd { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; min-width: 0 }
-  .misc-icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--color-muted) }
+  .misc-icon-btn { display: inline-grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; color: var(--color-muted) }
   .misc-icon-btn:hover { background: var(--color-raised); color: var(--color-ink) }
 
   .misc-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start }

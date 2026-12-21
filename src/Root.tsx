@@ -1,4 +1,9 @@
-﻿import type { Session } from '@supabase/supabase-js'
+/*
+ * ECCM Workspace
+ * Copyright (c) 2026. All rights reserved.
+ * Proprietary software intended for authorized internal use by ECC Manila. Unauthorized copying,
+ * redistribution, scraping, automated data extraction, and commercial use are prohibited.
+ */import type { Session } from '@supabase/supabase-js'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import { LoadingScreen } from './components/LoadingScreen'
@@ -18,6 +23,7 @@ const loadBulletin = () => import('./pages/BulletinPage')
 const loadStudy = () => import('./pages/StudyAreaPage')
 const loadReview = () => import('./pages/ServiceReviewPage')
 const loadMisc = () => import('./pages/MiscellaneousPage')
+const loadResources = () => import('./pages/ResourcesPage')
 // Kids Ministry is a work in progress: its notice loads in place of the workspace until it is ready.
 const loadKids = () => (KIDS_MINISTRY_AVAILABLE ? import('./pages/KidsMinistryPage') : import('./pages/KidsComingSoon'))
 const WorshipPage = lazy(() => loadWorship().catch(() => failedShell('worship')))
@@ -25,6 +31,7 @@ const BulletinPage = lazy(() => loadBulletin().catch(() => failedShell('bulletin
 const StudyAreaPage = lazy(() => loadStudy().catch(() => failedShell('study')))
 const MiscellaneousPage = lazy(() => loadMisc().catch(() => failedShell('misc')))
 const KidsMinistryPage = lazy(() => loadKids().catch(() => failedShell('kids')))
+const ResourcesPage = lazy(() => loadResources().catch(() => failedShell('resources')))
 const ServiceReviewPage = lazy(() => loadReview().catch(() => failedShell('review')))
 
 /** Production restores the stored session before deciding whether to show sign-in. */
@@ -61,7 +68,7 @@ export default function Root() {
 
 function Workspace() {
   const module = useModule()
-  const independent = module === 'study' || module === 'worship' || module === 'bulletin' || module === 'misc' || module === 'kids'
+  const independent = module === 'study' || module === 'worship' || module === 'bulletin' || module === 'misc' || module === 'kids' || module === 'resources'
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
   const onSignOut = () => void signOut()
@@ -71,7 +78,7 @@ function Workspace() {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500))
     const cancel = window.cancelIdleCallback ?? window.clearTimeout
     const id = idle(() => {
-      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin, loadMisc, loadKids]) void load().catch(() => {})
+      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin, loadMisc, loadKids, loadResources]) void load().catch(() => {})
     })
     return () => cancel(id)
   }, [])
@@ -93,6 +100,9 @@ function Workspace() {
       </Suspense>}
       {module === 'kids' && <Suspense fallback={<ModuleShell module="kids" onSignOut={onSignOut} className="kids-page" />}>
         <KidsMinistryPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'resources' && <Suspense fallback={<ModuleShell module="resources" onSignOut={onSignOut} className="resources-page" />}>
+        <ResourcesPage onSignOut={onSignOut} />
       </Suspense>}
       {module === 'study' && <Suspense fallback={<ModuleShell module="study" onSignOut={onSignOut} className="study-page" />}>
         <StudyAreaPage onSignOut={onSignOut} />

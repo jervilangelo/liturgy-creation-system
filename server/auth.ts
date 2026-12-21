@@ -1,4 +1,9 @@
-import { createHash } from 'node:crypto'
+/*
+ * ECCM Workspace
+ * Copyright (c) 2026. All rights reserved.
+ * Proprietary software intended for authorized internal use by ECC Manila. Unauthorized copying,
+ * redistribution, scraping, automated data extraction, and commercial use are prohibited.
+ */import { createHash } from 'node:crypto'
 
 /**
  * Authorizes a request by its Supabase session token. The token is checked with Supabase

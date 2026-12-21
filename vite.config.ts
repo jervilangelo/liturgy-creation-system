@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/liturgy-creation-system/',
   plugins: [react(), tailwindcss()],
+  // Keep /*! and @license comments: the ECCM Workspace notice and third-party license headers.
+  build: { rolldownOptions: { output: { comments: { legal: true } } } },
   test: {
     environment: 'node',
   },

@@ -394,3 +394,21 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
     animation: module-loading-in 1ms 160ms both;
   }
 }
+
+/* Phones: comfortable 44 px touch targets (Apple HIG, WCAG 2.5.5) for compact controls. Controls in
+   toolbars and forms grow; small inline actions get a larger invisible hit area so nothing moves. */
+@media screen and (max-width: 639.98px) {
+  .app-header .appearance-trigger, .login-appearance .appearance-trigger { min-width: 44px; min-height: 44px }
+  .login-appearance + div form button[aria-pressed] { width: 44px; height: 44px; right: 0 }
+  .bulletin-toolbar .tb-group > button, .bulletin-toolbar .tb-group > input,
+  .bulletin-toolbar .tb-btn, .bulletin-toolbar .tb-template { min-height: 44px }
+  .bulletin-toolbar .tb-group > button, .bulletin-toolbar .tb-btn, .workspace .music-date > button { min-width: 44px }
+  .review-page [role='tab'] { min-height: 44px }
+  .study-page details label:has(> input[type='checkbox']) { min-height: 44px }
+  .study-page details input[type='range'] { height: 44px }
+  .misc-icon-btn, .misc-link, .review-page button.text-accent { position: relative }
+  .misc-icon-btn::after, .misc-link::after, .review-page button.text-accent::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}

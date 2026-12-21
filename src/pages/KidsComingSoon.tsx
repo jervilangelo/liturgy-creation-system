@@ -1,13 +1,22 @@
 import { ArrowLeft, Blocks, ExternalLink } from 'lucide-react'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { Header } from '../components/Header'
+import { useEffect, useState } from 'react'
 import { navigate } from '../lib/router'
+import { loadResources } from '../resources/api'
 
-/** The ministry's live spreadsheet, used until the module is ready. Opening it needs Google access to the sheet. */
-const SPREADSHEET = 'https://docs.google.com/spreadsheets/d/1MR3YNLHeV09KYyP2T-vlZjEUu0T_i0-ACAvc60mfc-s/edit?gid=177638066#gid=177638066'
-
-/** Shown in place of Kids Ministry while it is a work in progress. Loads no data. */
+/** Shown in place of Kids Ministry while it is a work in progress. Loads only its spreadsheet link. */
 export default function KidsComingSoon({ onSignOut }: { onSignOut: () => void }) {
+  // The spreadsheet link comes from the signed-in Resources directory, never the public bundle.
+  // Opening it needs Google access to the sheet. Until it arrives, the button opens Resources.
+  const [spreadsheet, setSpreadsheet] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    loadResources().then((list) => live && setSpreadsheet(list.find((r) => r.id === 'kids-schedule')?.url ?? null), () => {})
+    return () => {
+      live = false
+    }
+  }, [])
   return (
     <div className="workspace min-h-dvh">
       <Header module="kids" onSignOut={onSignOut} />
@@ -26,9 +35,15 @@ export default function KidsComingSoon({ onSignOut }: { onSignOut: () => void })
             module is ready. Until then, keep using the Kids Ministry Google Spreadsheet.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <a className={primaryButton} href={SPREADSHEET} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden="true" size={16} /> Open Kids Ministry Spreadsheet
-            </a>
+            {spreadsheet ? (
+              <a className={primaryButton} href={spreadsheet} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" size={16} /> Open Kids Ministry Spreadsheet
+              </a>
+            ) : (
+              <button type="button" className={primaryButton} onClick={() => navigate('resources')}>
+                <ExternalLink aria-hidden="true" size={16} /> Open Kids Ministry Spreadsheet
+              </button>
+            )}
             <button type="button" className={secondaryButton} onClick={() => navigate('planning')}>
               <ArrowLeft aria-hidden="true" size={16} /> Back to Liturgy Planning
             </button>

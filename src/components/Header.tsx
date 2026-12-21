@@ -1,6 +1,6 @@
 import { formatServiceDate } from '../utils/dateUtils'
 import { Appearance } from './Appearance'
-import { Blocks, BookOpen, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LayoutGrid, LogOut, PanelLeft } from 'lucide-react'
+import { Blocks, BookOpen, LibraryBig, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LayoutGrid, LogOut, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
 import { APP_NAME } from '../config/brand'
@@ -13,6 +13,7 @@ const MODULES: { id: Module; label: string }[] = [
   { id: 'review', label: 'Service Review' },
   { id: 'study', label: 'Study Area' },
   { id: 'kids', label: 'Kids Ministry' },
+  { id: 'resources', label: 'Resources' },
   { id: 'misc', label: 'Miscellaneous' },
 ]
 
@@ -73,7 +74,7 @@ function ModuleSwitcher({ module }: { module: Module }) {
   )
 }
 
-const icons = { planning: CalendarDays, worship: Music2, bulletin: Newspaper, review: ClipboardList, study: BookOpen, kids: Blocks, misc: LayoutGrid }
+const icons = { planning: CalendarDays, worship: Music2, bulletin: Newspaper, review: ClipboardList, study: BookOpen, kids: Blocks, resources: LibraryBig, misc: LayoutGrid }
 
 /** The sidebar on wide screens; below 1200px the same sidebar opens as a drawer from the menu button. */
 function ModuleRail({ module, savedDate, open, onClose, onSignOut }: {

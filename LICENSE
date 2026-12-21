@@ -1,0 +1,31 @@
+ECCM Workspace — Proprietary Software
+
+Copyright © 2026 ECCM Workspace and its respective copyright holder. All rights reserved.
+
+This software is proprietary and intended exclusively for authorized internal use by ECC Manila.
+
+Unauthorized access, copying, reproduction, modification, redistribution, republication,
+commercial exploitation, automated scraping, crawling, harvesting, or extraction of application
+data is prohibited without prior written permission from the copyright holder.
+
+No permission or license to use, distribute, or create derivative works from this proprietary
+software is granted except through explicit written authorization. Being able to view this
+source code, or having access to the application, does not grant any such permission.
+
+The software is provided for authorized internal ministry operations.
+
+Third-party components
+----------------------
+
+Third-party libraries, dependencies, and assets remain subject to their respective licenses,
+and nothing in this notice claims ownership of them. In particular:
+
+- npm dependencies listed in package.json are distributed under their own licenses, found in
+  each package.
+- Lora (src/poster/fonts/), Arimo and Charis SIL (src/bulletin/fonts/) are licensed under the
+  SIL Open Font License 1.1; see src/poster/fonts/OFL.txt, src/bulletin/fonts/Arimo-OFL.txt and
+  src/bulletin/fonts/CharisSIL-OFL.txt.
+- Inter is provided by the @fontsource-variable/inter package under the SIL Open Font License 1.1.
+- The ECC Manila logo and church materials belong to Evangelical Covenant Church Manila.
+- Scripture quotations from the ESV® Bible are copyright © 2001 by Crossway, used under the
+  terms of the ESV API.
