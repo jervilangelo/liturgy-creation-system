@@ -4,6 +4,7 @@ import { batchUpdate, kidsConfig, KidsError, readWorkbook, type KidsConfig } fro
 import { rateLimit } from '../server/rateLimit.js'
 import {
   ConflictError,
+  KIDS_MINISTRY_AVAILABLE,
   isHttpUrl,
   KIDS_SHEETS,
   longDate,
@@ -42,7 +43,13 @@ type History = {
   created_at: string
 }
 
+/** While the module is a work in progress, production answers nothing. */
+const unavailable = () =>
+  !KIDS_MINISTRY_AVAILABLE && process.env.VERCEL_ENV === 'production' ? json({ error: 'Kids Ministry is a work in progress.', code: 'unavailable' }, 503) : null
+
 export async function GET(request: Request) {
+  const closed = unavailable()
+  if (closed) return closed
   const limit = rateLimit(request, 'kids-read', 40)
   if (!limit.ok) return json({ error: 'Too many refreshes. Retry in a minute.' }, 429)
   const auth = await authorize(request)
@@ -74,6 +81,8 @@ function payload(k: KidsConfig, book: Awaited<ReturnType<typeof readWorkbook>>) 
 }
 
 export async function POST(request: Request) {
+  const closed = unavailable()
+  if (closed) return closed
   const limit = rateLimit(request, 'kids-write', 30)
   if (!limit.ok) return json({ error: 'Too many requests. Retry in a minute.' }, 429)
   const auth = await authorize(request)

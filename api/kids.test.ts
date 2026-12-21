@@ -115,6 +115,14 @@ const post = async (body: unknown) =>
 const cancel = { kind: 'cancel', id: 'L:25', reason: 'Conference', reschedule: true, assign: 'date' }
 const opId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
+it('answers nothing in production while the module is a work in progress', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production')
+  vi.stubEnv('KIDS_MINISTRY_SPREADSHEET_ID', LIVE)
+  expect((await get()).status).toBe(503)
+  expect((await post({ action: 'preview', op: cancel })).status).toBe(503)
+  expect(batches).toEqual([])
+})
+
 it('requires sign-in', async () => {
   expect((await get(false)).status).toBe(401)
 })
@@ -139,7 +147,8 @@ it('is read-only when a preview build points at the live spreadsheet', async () 
   expect(batches).toEqual([])
   vi.stubEnv('VERCEL_ENV', 'production')
   vi.stubEnv('KIDS_MINISTRY_SPREADSHEET_ID', ID)
-  expect((await post({ action: 'apply', id: opId(1), hash: 'x', op: cancel })).status).toBe(403)
+  // Production never writes to a sheet that is not the live one (closed entirely while in progress).
+  expect([403, 503]).toContain((await post({ action: 'apply', id: opId(1), hash: 'x', op: cancel })).status)
 })
 
 it('previews without writing, then applies the same plan and records undo data', async () => {

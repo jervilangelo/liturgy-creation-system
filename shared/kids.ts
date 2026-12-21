@@ -29,6 +29,11 @@ export const KIDS_SHEETS = {
   minutes: 'Minutes',
   pasay: 'Kids Outreach-Pasay Bible Study',
 } as const
+/**
+ * Work in progress: while false, the module opens a notice instead of its workspace and the
+ * production API refuses every request, so nothing reads or changes the live spreadsheet.
+ */
+export const KIDS_MINISTRY_AVAILABLE = false
 export const KIDS_LIVE_SPREADSHEET = '1MR3YNLHeV09KYyP2T-vlZjEUu0T_i0-ACAvc60mfc-s'
 
 /* ── Sheets cell shapes (the subset requested) ─────────────────────────────── */

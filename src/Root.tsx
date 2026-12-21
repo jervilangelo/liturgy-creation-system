@@ -4,6 +4,7 @@ import App from './App'
 import { LoadingScreen } from './components/LoadingScreen'
 import { ModuleShell } from './components/ModuleLoading'
 import { LoginPage } from './components/LoginPage'
+import { KIDS_MINISTRY_AVAILABLE } from '../shared/kids'
 import { useModule, type Module } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
@@ -17,7 +18,8 @@ const loadBulletin = () => import('./pages/BulletinPage')
 const loadStudy = () => import('./pages/StudyAreaPage')
 const loadReview = () => import('./pages/ServiceReviewPage')
 const loadMisc = () => import('./pages/MiscellaneousPage')
-const loadKids = () => import('./pages/KidsMinistryPage')
+// Kids Ministry is a work in progress: its notice loads in place of the workspace until it is ready.
+const loadKids = () => (KIDS_MINISTRY_AVAILABLE ? import('./pages/KidsMinistryPage') : import('./pages/KidsComingSoon'))
 const WorshipPage = lazy(() => loadWorship().catch(() => failedShell('worship')))
 const BulletinPage = lazy(() => loadBulletin().catch(() => failedShell('bulletin')))
 const StudyAreaPage = lazy(() => loadStudy().catch(() => failedShell('study')))
