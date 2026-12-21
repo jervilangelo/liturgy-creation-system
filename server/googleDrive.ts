@@ -13,8 +13,8 @@ import { googleAuth, googleToken, type GoogleAuth } from './googleSheets.js'
  */
 export const CHORD_FOLDER_ID = '124i25uF3bwmAB_6yBJ_Z_ayBfzhoy4-t'
 const SCOPE = 'https://www.googleapis.com/auth/drive'
-const API = 'https://www.googleapis.com/drive/v3'
-const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files'
+export const API = 'https://www.googleapis.com/drive/v3'
+export const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files'
 const FOLDER = 'application/vnd.google-apps.folder'
 const FILE_FIELDS = 'id,name,mimeType,createdTime,modifiedTime,size,parents,trashed'
 
@@ -70,7 +70,7 @@ async function token(auth: DriveConfig['auth']): Promise<string> {
   return data.access_token
 }
 
-async function driveFetch(config: DriveConfig, url: string, init: RequestInit = {}, timeout = 20_000): Promise<Response> {
+export async function driveFetch(config: DriveConfig, url: string, init: RequestInit = {}, timeout = 20_000): Promise<Response> {
   const res = await fetch(url, {
     ...init,
     headers: { ...init.headers, authorization: `Bearer ${await token(config.auth)}` },

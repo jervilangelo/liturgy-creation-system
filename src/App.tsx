@@ -27,7 +27,7 @@ import { LISTS } from './config/assignments'
 import { ROLE_LABEL, isUnavailable, type Role } from './utils/rotation'
 import { LiturgyConflictError, type SavedLiturgy } from './services/liturgyRepository'
 import { copyText } from './utils/clipboard'
-import { formatServiceDate } from './utils/dateUtils'
+import { formatServiceDate, isSunday } from './utils/dateUtils'
 import { completion, formatLiturgy, renderLiturgy } from './utils/formatLiturgy'
 import { buildSavedLiturgy, missingFields } from './utils/saveLiturgy'
 import { resolvedValue } from './utils/fieldValues'
@@ -65,6 +65,14 @@ export default function App({ onSignOut, module, active = true }: {
   const failed = (waitingForDraft && collab.saveError) || saved.loadError || library.status === 'error'
   const loading = waitingForDraft || saved.loading || library.status === 'loading'
   const entry = useModuleEntry(failed ? 'failed' : loading ? 'loading' : 'ready')
+  // Another module can open a given Sunday here (Miscellaneous → Open Liturgy Planning).
+  useEffect(() => {
+    if (!active) return
+    const date = new URLSearchParams(window.location.search).get('date')
+    if (!date) return
+    window.history.replaceState(null, '', window.location.pathname)
+    if (isSunday(date)) setDate(date)
+  }, [active, setDate])
 
   const [saveOpen, setSaveOpen] = useState(false)
   const [saving, setSaving] = useState(false)

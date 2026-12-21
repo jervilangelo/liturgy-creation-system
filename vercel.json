@@ -45,6 +45,8 @@
     { "source": "/worship-planning/(.*)", "destination": "/index.html" },
     { "source": "/bulletin", "destination": "/index.html" },
     { "source": "/bulletin/(.*)", "destination": "/index.html" },
+    { "source": "/miscellaneous", "destination": "/index.html" },
+    { "source": "/miscellaneous/(.*)", "destination": "/index.html" },
     { "source": "/study-area", "destination": "/index.html" },
     { "source": "/study-area/(.*)", "destination": "/index.html" },
     {

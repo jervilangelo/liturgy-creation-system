@@ -136,6 +136,15 @@ Open **Bulletin** from the sidebar, or go to `/bulletin`. It replaces the weekly
 
 Apply `20261217140000_bulletins.sql`. It adds the `bulletins`, `bulletin_defaults` and `song_lyrics` tables, all restricted to the planning account. Until it is applied, bulletins, defaults and lyrics are kept on the device that made them, and the module says so.
 
+## Miscellaneous: Bulletin Publishing
+
+`/miscellaneous` publishes the weekly bulletin to its two permanent Google Drive files, whose links never change:
+
+- **ECCM Website Bulletin** (`GOOGLE_DRIVE_WEBSITE_BULLETIN_FILE_ID`, PNG): the front page shown on ecc-manila.org. Generated from the nearest upcoming *locked* liturgy with the Bulletin module's own template and export (2480 px wide), or uploaded manually.
+- **Digital QR Bulletin** (`GOOGLE_DRIVE_DIGITAL_BULLETIN_FILE_ID`, PDF): the complete bulletin behind the printed QR code, uploaded manually and published byte for byte.
+
+Publishing replaces each file's content with a resumable Drive `files.update` (like *Manage versions → Upload new version*), through `api/publish.ts`, after an explicit confirmation. The file ID, name, folder and sharing never change, and no file is created. The server checks the liturgy version and lock again, refuses an older Sunday than the one already published, allows one publication per destination at a time, checks the file signature, and records success in `bulletin_publications` only after Drive returns the same SHA-256. The existing Drive identity (service account) is reused; both files must be shared with it as Editor.
+
 ## Study Area
 
 Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.

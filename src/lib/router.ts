@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
  * Minimal path routing for the modules (no router dependency). Vercel rewrites
  * /service-review to the app, so direct visits and refreshes work.
  */
-export const ROUTES = { planning: '/', worship: '/worship-planning', bulletin: '/bulletin', review: '/service-review', study: '/study-area' } as const
+export const ROUTES = { planning: '/', worship: '/worship-planning', bulletin: '/bulletin', review: '/service-review', study: '/study-area', misc: '/miscellaneous' } as const
 export type Module = keyof typeof ROUTES
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -13,6 +13,7 @@ export function currentModule(pathname = window.location.pathname): Module {
   const path = pathname.slice(base.length).replace(/\/+$/, '')
   if (path === ROUTES.worship) return 'worship'
   if (path === ROUTES.bulletin) return 'bulletin'
+  if (path === ROUTES.misc) return 'misc'
   return path === ROUTES.study ? 'study' : path === ROUTES.review ? 'review' : 'planning'
 }
 

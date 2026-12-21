@@ -54,6 +54,35 @@ export type Database = {
         Update: { document?: Json; source?: Json; version?: number; template_version?: number; updated_by?: string | null }
         Relationships: []
       }
+      bulletin_publications: {
+        Row: {
+          id: string
+          destination: string
+          service_date: string
+          bulletin_type: string
+          status: string
+          source: string
+          mime_type: string
+          file_name: string | null
+          file_size: number
+          page_count: number | null
+          content_sha256: string
+          liturgy_version: number | null
+          liturgy_locked: boolean
+          drive_file_id: string
+          drive_revision_id: string | null
+          drive_modified_at: string | null
+          upload_session: string | null
+          permission_ids: Json | null
+          error: string | null
+          published_by: string | null
+          started_at: string
+          completed_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       bulletin_defaults: {
         Row: { key: string; value: Json; updated_by: string | null; updated_at: string }
         Insert: { key: string; value: Json; updated_by?: string | null }

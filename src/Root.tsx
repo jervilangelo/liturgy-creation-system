@@ -16,9 +16,11 @@ const loadWorship = () => import('./pages/WorshipPage')
 const loadBulletin = () => import('./pages/BulletinPage')
 const loadStudy = () => import('./pages/StudyAreaPage')
 const loadReview = () => import('./pages/ServiceReviewPage')
+const loadMisc = () => import('./pages/MiscellaneousPage')
 const WorshipPage = lazy(() => loadWorship().catch(() => failedShell('worship')))
 const BulletinPage = lazy(() => loadBulletin().catch(() => failedShell('bulletin')))
 const StudyAreaPage = lazy(() => loadStudy().catch(() => failedShell('study')))
+const MiscellaneousPage = lazy(() => loadMisc().catch(() => failedShell('misc')))
 const ServiceReviewPage = lazy(() => loadReview().catch(() => failedShell('review')))
 
 /** Production restores the stored session before deciding whether to show sign-in. */
@@ -55,7 +57,7 @@ export default function Root() {
 
 function Workspace() {
   const module = useModule()
-  const independent = module === 'study' || module === 'worship' || module === 'bulletin'
+  const independent = module === 'study' || module === 'worship' || module === 'bulletin' || module === 'misc'
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
   const onSignOut = () => void signOut()
@@ -65,7 +67,7 @@ function Workspace() {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500))
     const cancel = window.cancelIdleCallback ?? window.clearTimeout
     const id = idle(() => {
-      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin]) void load().catch(() => {})
+      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin, loadMisc]) void load().catch(() => {})
     })
     return () => cancel(id)
   }, [])
@@ -81,6 +83,9 @@ function Workspace() {
       </Suspense>}
       {module === 'bulletin' && <Suspense fallback={<ModuleShell module="bulletin" onSignOut={onSignOut} className="bulletin-module" />}>
         <BulletinPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'misc' && <Suspense fallback={<ModuleShell module="misc" onSignOut={onSignOut} className="misc-page" />}>
+        <MiscellaneousPage onSignOut={onSignOut} />
       </Suspense>}
       {module === 'study' && <Suspense fallback={<ModuleShell module="study" onSignOut={onSignOut} className="study-page" />}>
         <StudyAreaPage onSignOut={onSignOut} />
