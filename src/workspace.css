@@ -208,7 +208,7 @@
     border-right:1px solid var(--color-control);
     overflow:auto; scrollbar-width:thin;
   }
-  .module-rail img { width:106px; height:auto; align-self:center; flex-shrink:0 }
+  .module-rail .rail-brand { align-self:flex-start; margin-left:8px; max-width:calc(100% - 8px) }
   .module-rail nav { display:grid; gap:3px }
   .module-rail button,.rail-record time { white-space:nowrap;
     display:flex; align-items:center; gap:10px; min-height:38px;
@@ -219,7 +219,7 @@
   .rail-record { border-top:1px solid var(--color-control); padding-top:20px }
   .rail-record p { padding-left:12px; font-size:12px; font-weight:600; color:var(--color-muted) }
   .rail-record time { font-size:13px; gap:8px }
-  .module-rail + .app-header > div > img { display:none }
+  .module-rail + .app-header .header-logo { display:none }
   .module-rail + .app-header h1 { font-size:23px; letter-spacing:-.035em }
   .module-rail + .app-header .presence {
     position:fixed; left:10px; bottom:14px; z-index:12;
@@ -294,7 +294,7 @@
     transition:transform 240ms cubic-bezier(.32,.72,0,1), visibility 0s linear 240ms;
   }
   .module-rail.is-open { transform:none; visibility:visible; transition:transform 340ms cubic-bezier(.32,.72,0,1) }
-  .module-rail img { width:96px; height:auto; align-self:flex-start; margin-left:8px; flex-shrink:0 }
+  .module-rail .rail-brand { align-self:flex-start; margin-left:8px; max-width:calc(100% - 8px) }
   .module-rail nav { display:grid; gap:2px }
   .module-rail nav button, .rail-signout, .rail-record time {
     display:flex; align-items:center; gap:12px; width:100%; min-height:44px;

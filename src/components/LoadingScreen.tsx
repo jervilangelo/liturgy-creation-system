@@ -1,6 +1,7 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { primaryButton } from './ActionButtons'
 import { Activity } from './Skeleton'
+import { BrandLogo } from './BrandLogo'
 
 export type StartupStatus = 'loading' | 'ready' | 'failed'
 
@@ -21,13 +22,8 @@ export function LoadingScreen({ status, session = false }: { status: StartupStat
       className={`workspace-loading fixed inset-0 z-50 grid h-dvh place-items-center overflow-y-auto bg-ground text-center ${done ? 'invisible opacity-0' : ''}`}
     >
       <div className="flex flex-col items-center gap-5 pt-10 motion-safe:animate-[workspace-in_180ms_ease-out]">
-        <img
-          src={`${import.meta.env.BASE_URL}img/logo.png`}
-          alt="Evangelical Covenant Church Manila"
-          width={990}
-          height={830}
-          className="h-20 w-auto"
-        />
+        <BrandLogo variant="stacked" className="loading-brand" />
+
         {failed ? (
           <>
             <p role="alert" className="max-w-xs text-sm text-muted">

@@ -3,8 +3,8 @@ import { Appearance } from './Appearance'
 import { Blocks, BookOpen, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LayoutGrid, LogOut, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
-
-const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
+import { APP_NAME } from '../config/brand'
+import { BrandLogo } from './BrandLogo'
 
 const MODULES: { id: Module; label: string }[] = [
   { id: 'planning', label: 'Liturgy Planning' },
@@ -94,7 +94,7 @@ function ModuleRail({ module, savedDate, open, onClose, onSignOut }: {
   return (
     <>
       <div ref={ref} id="module-rail" className={'module-rail print:hidden' + (open ? ' is-open' : '')}>
-        <img src={logoSrc} width={990} height={830} alt="Evangelical Covenant Church Manila" />
+        <BrandLogo variant="sidebar" className="rail-brand" />
         <nav aria-label="Workspaces">
           {MODULES.map(({ id, label }) => {
             const Icon = icons[id]
@@ -165,17 +165,12 @@ export function Header({ onSignOut, status, module, savedDate }: { savedDate?: s
               <PanelLeft aria-hidden="true" size={20} strokeWidth={1.75} />
             </button>
           )}
-          <img
-            src={logoSrc}
-            alt="Evangelical Covenant Church Manila"
-            width={990}
-            height={830}
-            className="header-logo h-8 w-auto sm:h-10 shrink-0"
-          />
+          <BrandLogo variant="sidebar" className="header-logo shrink-0" />
+
           {module ? (
             <ModuleSwitcher module={module} />
           ) : (
-            <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">Liturgy Planning</h1>
+            <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">{APP_NAME}</h1>
           )}
           <div className="ml-auto flex items-center gap-1">{status}<Appearance /></div>
           {onSignOut && (

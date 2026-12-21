@@ -50,7 +50,7 @@
 
 ## Phase 4 — Production integration ✅
 
-- [x] Vercel hosting at https://eccm-liturgy.vercel.app (Hobby plan, Singapore functions), deploying automatically from `main`
+- [x] Vercel hosting at https://eccm-workspace.vercel.app, previously https://eccm-liturgy.vercel.app (Hobby plan, Singapore functions), deploying automatically from `main`
 - [x] Supabase project in Singapore (free plan): `liturgies` table migration, one liturgy per date, version-based conflict detection, row-level security for the planning account only
 - [x] One shared account (`eccmplanning`) signing in with a username; public sign-up off; no reset or registration screens; logout; persistent sessions on several devices at once
 - [x] Provisioning and password-rotation script that signs out every device on change

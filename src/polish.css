@@ -216,10 +216,42 @@ body,
 .workspace-loading:not(.invisible) {
   transition-delay: 0s;
 }
-/* The logo's white wordmark runs past its black circle: a hairline outline keeps it legible on
-   light surfaces, as dark mode already does with a light one. The logo file is unchanged. */
-:root:not([data-theme='dark']) :is(.app-header, .module-rail, .workspace-loading, .login-appearance + div) img {
-  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.55));
+/* ECCM Workspace lockup (src/components/BrandLogo.tsx). The artwork is used as supplied: no
+   filters, and object-fit keeps its proportions when a narrow container scales it down. Dark
+   appearances show the variant whose logo sits on the warm-white plate. */
+.brand-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  line-height: 0;
+}
+.brand-logo img {
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+  user-select: none;
+}
+:root[data-theme='dark'] .brand-logo .brand-on-light,
+:root:not([data-theme='dark']) .brand-logo .brand-on-dark {
+  display: none;
+}
+.brand-sidebar img {
+  height: 32px;
+}
+.brand-stacked img {
+  height: 160px;
+  object-position: center;
+}
+@media (max-height: 560px) {
+  .brand-stacked img {
+    height: 112px;
+  }
+}
+/* Between phone and desktop widths the header shows the lockup, a hairline, then the module. */
+.app-header .header-logo {
+  padding-right: 12px;
+  border-right: 1px solid var(--color-line);
 }
 .workspace-loading [role='status'] {
   color: var(--color-muted);

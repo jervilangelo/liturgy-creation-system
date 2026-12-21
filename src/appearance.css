@@ -155,9 +155,6 @@
   }
   :root[data-theme=dark] mark {color:var(--color-notice-ink);background:var(--color-notice-bg)}
   :root[data-theme=dark] ::selection {color:var(--color-ink);background:#385f51}
-  :root[data-theme=dark] :is(.app-header,.module-rail,.workspace-loading,.login-appearance + div) img {
-    filter:drop-shadow(0 0 1px #fff7);
-  }
   :root[data-theme=dark] input:-webkit-autofill {
     -webkit-text-fill-color:var(--color-ink);
     box-shadow:inset 0 0 0 64px var(--color-input);

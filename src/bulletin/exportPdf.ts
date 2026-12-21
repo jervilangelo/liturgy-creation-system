@@ -6,6 +6,7 @@ import { fitText } from './layout'
 import { pageNumbers, type BulletinDoc, type Page } from './model'
 import { FOLIO_BASELINE } from './PageSvg'
 import { FOLIO_BLUE } from './templates'
+import { APP_NAME } from '../config/brand'
 
 export type ExportMode = 'booklet' | 'reading'
 export const fileName = (date: string, mode: ExportMode) => `ECCM-Bulletin-${date}${mode === 'reading' ? '-Reading' : ''}.pdf`
@@ -31,7 +32,7 @@ export async function exportPdf(doc: BulletinDoc, mode: ExportMode): Promise<Uin
   const pdf: Doc = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
   pdf.setTitle(`ECCM Bulletin ${doc.serviceDate}`)
-  pdf.setCreator('ECC Manila Liturgy Planning')
+  pdf.setCreator(APP_NAME)
   const embedded = new Map<FontKey, PDFFont>()
   const font = async (k: FontKey) => {
     if (!embedded.has(k)) embedded.set(k, await pdf.embedFont(fonts.bytes[k].slice(0), { subset: true }))

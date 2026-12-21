@@ -1,17 +1,47 @@
-# Liturgy Planning
+# ECCM Workspace
 
-A web app for preparing the Sunday worship liturgy at ECC Manila. You pick the date, choose songs from the church's live SongList, fill in the passages and people, and copy the finished liturgy straight into the group chat. Saving a finalized liturgy also updates each song's **Last Sung** date in the Google Sheet.
+**ECCM Workspace — A centralized ministry planning and coordination platform for ECC Manila.**
 
-- **Production:** https://eccm-liturgy.vercel.app. Sign in with the shared planning account.
+ECCM Workspace brings the church's ministry workflows into one shared workspace. Instead of keeping track of several separate spreadsheets, documents and manual steps, the people who serve in each ministry plan, prepare and coordinate in one place, working from the same records. It supports the people serving; it doesn't replace them or the way they serve.
+
+The workspace holds these modules:
+- **Liturgy Planning**
+- **Worship Planning**
+- **Bulletin**
+- **Service Review**
+- **Study Area**
+- **Kids Ministry**, still in progress
+- **Miscellaneous**, for bulletin publishing
+
+Each module keeps its own name inside the workspace.
+
+- **Production:** https://eccm-workspace.vercel.app. Sign in with the shared planning account. The previous address, https://eccm-liturgy.vercel.app, serves the same deployment.
 - **Prototype (no sign-in; can't reach any saved records or write to the sheet):** https://jervilangelo.github.io/liturgy-creation-system/
 
+## Branding
+
+- **Name and description:** `src/config/brand.ts` holds the app name ("ECCM Workspace"), the organization, the description and the production URL. `index.html` and `public/site.webmanifest` repeat them, because browsers and link crawlers read those files before any script runs. Change all three together.
+- **Logo artwork:** the official brand package (`ECCM-Workspace-Brand/`) is kept on the maintainer's machine and isn't committed. The app uses only these copies from it:
+
+| Place | File |
+| --- | --- |
+| Sidebar, drawer and tablet header (32 px tall) | `public/brand/sidebar-header_on-light@2x/@3x.png` and `…_on-dark@2x/@3x.png` |
+| Sign-in and startup screens | `public/brand/login-logo_on-light@2x.png` and `…_on-dark@2x.png` |
+| Browser tab | `public/favicon.ico` (16, 32 and 48 px) and `public/brand/favicon-32.png` |
+| iOS home screen | `public/brand/apple-touch-icon.png` |
+| Installed app | `public/site.webmanifest` with `public/brand/pwa-icon-*` and `pwa-maskable-*` |
+
+- **Light and dark:** `BrandLogo` (`src/components/BrandLogo.tsx`) renders both variants and the appearance shows one. On dark surfaces the logo always sits on its warm-white plate, as the brand guidelines require.
+- **The church logo in documents:** posters and the bulletin still draw the official ECC Manila logo from `public/img/logo.png` and `src/bulletin/assets/`. They are church documents, not app branding.
 ## Appearance
 
 Light Mode is the default. Open Appearance on the sign-in screen or in any workspace header to switch to Dark Mode or choose System Default to follow the device. Preferences are local to this browser, shared between tabs and retained across sign-out. When storage is blocked, changes last for the current page.
 
 In Study Area, open Reading settings and choose Paper Mode for a light reading surface with dark ink. This setting is independent of the app theme. Existing annotations keep their original colors, so black ink is easiest to see on paper. Poster downloads and study PDFs keep their document colors in either theme.
 
-## What it does
+## Liturgy Planning
+
+Prepares the Sunday worship liturgy. You pick the date, choose songs from the church's live SongList, fill in the passages and people, and copy the finished liturgy straight into the group chat. Saving a finalized liturgy also updates each song's **Last Sung** date in the Google Sheet.
 
 - **Picks the template from the date**, using the Asia/Manila calendar:
   - first Sunday → **Communion**
@@ -358,7 +388,7 @@ Browser (React + Vite)
 
 | Piece | Where |
 | --- | --- |
-| Hosting | Vercel project `eccm-liturgy` (Hobby). Deploys from `main` automatically. Preview deployments use the **test copy** of the sheet. |
+| Hosting | Vercel project `eccm-liturgy` (Hobby), served at https://eccm-workspace.vercel.app and https://eccm-liturgy.vercel.app. Deploys from `main` automatically. Preview deployments use the **test copy** of the sheet. |
 | Database and sign-in | Supabase project `eccm-liturgy` (`hbngctdiofzqcrniumdr`), Singapore, Free plan. Public sign-up is turned off. |
 | Song library | Google Sheet "ECCM SONG LISTS", table **SongList** on the tab **Song List**. It stays the only song library; Supabase stores only liturgies and the song titles chosen for them. |
 | Google access | Google Cloud project `eccm-liturgy-planning`. Only the Sheets, IAM, STS and IAM Credentials APIs are enabled, and billing is off. The service account has **no project roles and no key**. Only the Vercel project `eccm-liturgy` can act as it, and it can only open sheets shared with it. |

@@ -3,8 +3,8 @@ import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { signIn } from '../services/auth'
 import { primaryButton } from './ActionButtons'
-
-const logoSrc = `${import.meta.env.BASE_URL}img/logo.png`
+import { BrandLogo } from './BrandLogo'
+import { ORGANIZATION } from '../config/brand'
 
 const inputClass =
   'h-11 w-full rounded-md border border-control bg-surface px-3 text-[15px] text-ink transition-colors sm:h-10 sm:text-sm ' +
@@ -29,8 +29,8 @@ export function LoginPage() {
       <div className="login-appearance"><Appearance /></div>
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
-          <img src={logoSrc} alt="Evangelical Covenant Church Manila" width={990} height={830} className="h-20 w-auto" />
-          <h1 className="mt-4 text-xl font-semibold tracking-tight">Liturgy Planning</h1>
+          <h1><BrandLogo variant="stacked" className="login-brand" /></h1>
+          <p className="mt-3 text-sm text-muted">Ministry planning and coordination for {ORGANIZATION}</p>
         </div>
 
         <form
