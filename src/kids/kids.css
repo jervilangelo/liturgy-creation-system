@@ -1,0 +1,419 @@
+/* Kids Ministry: the app's own tokens and materials, so every theme and appearance applies. */
+@media screen {
+  .kids-main { width: 100%; max-width: 72rem; margin-inline: auto; padding: 20px 16px 96px }
+  @media (min-width: 640px) { .kids-main { padding: 24px 24px 64px } }
+
+  .kids-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px }
+  .kids-head h2 { font-size: 1.375rem; font-weight: 650; letter-spacing: -0.03em }
+  .kids-head p { margin-top: 2px; color: var(--color-muted); font-size: 14px }
+  .kids-sync {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 10px; border-radius: 12px;
+    background: var(--color-surface); border: 1px solid var(--color-line); box-shadow: var(--card-shadow); color: var(--color-success); font-size: 13px;
+  }
+  .kids-sync > span { display: grid; color: var(--color-ink); font-weight: 560; line-height: 1.25 }
+  .kids-sync small { color: var(--color-muted); font-weight: 400; font-size: 11.5px }
+  .kids-sync.is-error { color: var(--color-danger) }
+  .kids-sync.is-external { color: var(--color-accent) }
+  .kids-sync button { margin-left: 4px; font-weight: 600; color: var(--color-accent); font-size: 13px }
+  .kids-sync .activity { color: var(--color-muted) }
+
+  .kids-tabs {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 18px 0 16px; padding: 3px; border-radius: 12px;
+    background: var(--color-raised); max-width: 640px;
+  }
+  .kids-tabs button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 4px 10px; border-radius: 9px;
+    font-size: 13.5px; font-weight: 520; color: var(--color-muted); white-space: nowrap;
+    transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  .kids-tabs button:hover { color: var(--color-ink) }
+  .kids-tabs button[aria-selected='true'] { background: var(--color-surface); color: var(--color-ink); font-weight: 600; box-shadow: 0 1px 3px #0000001f }
+  .kids-tabs svg { flex-shrink: 0; stroke-width: 1.75 }
+
+  .kids-section, .kids-budget, .kids-resources { display: grid; gap: 14px }
+  .kids-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px }
+  .kids-toolbar-end { display: flex; flex-wrap: wrap; gap: 8px }
+  .kids-month { display: flex; align-items: center; gap: 4px }
+  .kids-month-input { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 10px; cursor: pointer }
+  .kids-month-input:hover { background: var(--color-raised) }
+  .kids-month-input span { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.02em; min-width: 9.5ch; text-align: center }
+  .kids-month-input input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; font-size: 16px }
+  .kids-month-input:focus-within { outline: 2px solid var(--color-focus); outline-offset: 1px }
+
+  .kids-icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; color: var(--color-muted) }
+  .kids-icon-btn:hover:not(:disabled) { background: var(--color-raised); color: var(--color-ink) }
+  .kids-icon-btn:disabled { opacity: 0.45 }
+  .kids-chip-btn {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--color-control);
+    font-size: 13px; font-weight: 560; color: var(--color-ink); background: var(--color-surface); width: fit-content;
+  }
+  .kids-chip-btn:hover:not(:disabled) { background: var(--color-raised) }
+  .kids-chip-btn:disabled { color: var(--color-faint); border-color: var(--color-line) }
+
+  .kids-filters { display: flex; flex-wrap: wrap; gap: 8px }
+  .kids-filters.is-tight { flex-wrap: nowrap }
+  .kids-search {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-height: 40px; padding: 0 12px; border-radius: 10px;
+    background: var(--color-surface); border: 1px solid var(--color-control); color: var(--color-muted);
+  }
+  .kids-search input { flex: 1; min-width: 0; background: transparent; color: var(--color-ink); font-size: 14px; outline: none }
+  .kids-search:focus-within { border-color: var(--color-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, transparent) }
+  .kids-select, .kids-field select, .kids-field input, .kids-field textarea, .kids-tasks input, .kids-tasks select, .kids-link-row input {
+    min-height: 40px; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--color-control); background: var(--color-input, var(--color-surface));
+    color: var(--color-ink); font-size: 14px; width: 100%; min-width: 0;
+  }
+  .kids-select { width: auto; max-width: 100% }
+  .kids-field textarea { resize: vertical; line-height: 1.45 }
+  :is(.kids-select, .kids-field select, .kids-field input, .kids-field textarea, .kids-tasks input, .kids-tasks select, .kids-link-row input):focus-visible {
+    outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, transparent);
+  }
+  .kids-field input[type='date'] { height: 40px }
+  .kids-field input[readonly] { background: var(--color-raised); color: var(--color-muted) }
+
+  .kids-banner {
+    display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
+    background: var(--color-accent-soft); color: var(--color-ink);
+  }
+  .kids-banner > svg { flex-shrink: 0; margin-top: 2px }
+  .kids-banner > span { flex: 1; min-width: 0 }
+  .kids-banner.is-error { background: color-mix(in srgb, var(--color-danger) 11%, var(--color-surface)) }
+  .kids-banner.is-error > svg { color: var(--color-danger) }
+  .kids-banner.is-warn > svg { color: var(--color-accent) }
+  .kids-banner button { font-weight: 600; color: var(--color-accent) }
+  .kids-banner ul { width: 100%; margin: 2px 0 0 18px; list-style: disc }
+  .kids-muted { color: var(--color-muted) }
+  .kids-small { font-size: 12.5px; line-height: 1.45 }
+  .kids-needs { color: var(--color-danger); font-weight: 560; font-style: normal }
+  .kids-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 620; background: var(--color-raised); color: var(--color-muted); width: fit-content }
+  .kids-pill.is-warn { background: var(--color-accent-soft); color: var(--color-accent) }
+  .kids-count { margin-left: 2px; color: var(--color-muted); font-weight: 500 }
+  .kids-spin { animation: kids-spin 0.9s linear infinite }
+  @keyframes kids-spin { to { transform: rotate(360deg) } }
+
+  .kids-empty {
+    display: flex; gap: 12px; align-items: flex-start; padding: 22px 18px; border-radius: 16px; border: 1px dashed var(--color-control);
+    color: var(--color-muted); font-size: 13.5px; line-height: 1.5;
+  }
+  .kids-empty strong { display: block; color: var(--color-ink); font-weight: 600 }
+  .kids-empty svg { flex-shrink: 0; margin-top: 1px; color: var(--color-accent) }
+
+  /* Schedule: a table on wide screens, cards below 1024px. */
+  .kids-table { border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); box-shadow: var(--card-shadow) }
+  .kids-thead, .kids-row {
+    display: grid; align-items: center; column-gap: 14px; padding: 10px 16px;
+    grid-template-columns: 78px minmax(0, 2.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 118px 148px;
+  }
+  .kids-thead { min-height: 38px; color: var(--color-muted); font-size: 11.5px; font-weight: 620; letter-spacing: 0.03em; text-transform: uppercase; border-bottom: 1px solid var(--color-line) }
+  .kids-row { min-height: 62px; font-size: 13.5px; border-bottom: 1px solid var(--color-rule) }
+  .kids-row:last-child { border-bottom: 0 }
+  .kids-row:hover { background: color-mix(in srgb, var(--color-raised) 45%, transparent) }
+  .kids-row.is-cancelled, .kids-row.is-break, .kids-row.is-special { background: color-mix(in srgb, var(--color-raised) 40%, transparent) }
+  .kids-cell-date { display: grid; line-height: 1.2; font-variant-numeric: tabular-nums }
+  .kids-cell-date strong { font-weight: 620 }
+  .kids-cell-date small { color: var(--color-muted); font-size: 11.5px }
+  .kids-cell-lesson { display: grid; min-width: 0; line-height: 1.3 }
+  .kids-cell-lesson strong { font-weight: 620 }
+  .kids-title { color: var(--color-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px }
+  .kids-cell-person, .kids-cell-food { min-width: 0; overflow-wrap: anywhere }
+  .kids-cell-actions { display: flex; justify-content: flex-end; gap: 2px }
+  .kids-row.is-cancelled .kids-cell-lesson strong { color: var(--color-muted) }
+
+  .kids-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--color-muted); white-space: nowrap }
+  .kids-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0 }
+  .kids-status.is-upcoming { color: var(--color-accent) }
+  .kids-status.is-completed { color: var(--color-success) }
+  .kids-status.is-cancelled { color: var(--color-danger) }
+  .kids-status.is-past::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor }
+
+  .kids-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; min-width: 34px; padding: 0 8px;
+    border-radius: 9px; color: var(--color-muted); font-size: 12.5px; font-weight: 560;
+  }
+  .kids-action:hover:not(:disabled) { background: var(--color-raised); color: var(--color-ink) }
+  .kids-action:disabled { opacity: 0.4; cursor: not-allowed }
+  .kids-table .kids-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+
+  .kids-pop-anchor { position: relative }
+  .kids-popover {
+    position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); width: min(320px, calc(100vw - 32px)); display: grid; gap: 2px; padding: 8px;
+    border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-elevated, var(--color-surface));
+    box-shadow: 0 14px 34px #0000002a; animation: kids-pop 150ms ease-out;
+  }
+  @keyframes kids-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98) } }
+  .kids-popover-title { padding: 4px 8px 6px; font-size: 12px; font-weight: 620; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.03em }
+  .kids-link {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 10px; color: var(--color-ink); font-size: 13.5px; text-decoration: none;
+  }
+  .kids-link:hover { background: var(--color-raised) }
+  .kids-link > svg:first-child { color: var(--color-accent); flex-shrink: 0 }
+  .kids-link > span { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3 }
+  .kids-link small { color: var(--color-muted); font-size: 11.5px }
+  .kids-link-out { color: var(--color-faint); flex-shrink: 0 }
+  .kids-link-list { display: grid; gap: 2px }
+
+  .kids-disclosure { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); box-shadow: var(--card-shadow) }
+  .kids-disclosure.is-flat { border: 0; box-shadow: none; background: transparent; margin-top: 8px }
+  .kids-disclosure > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 0 16px; cursor: pointer; font-weight: 600; font-size: 14px; list-style: none }
+  .kids-disclosure.is-flat > summary { padding: 0; min-height: 40px; font-size: 13px; color: var(--color-accent) }
+  .kids-disclosure > summary::-webkit-details-marker { display: none }
+  .kids-disclosure > summary > svg:first-child { color: var(--color-muted); transition: transform 160ms ease-out }
+  .kids-disclosure[open] > summary > svg:first-child { transform: rotate(180deg) }
+  .kids-unscheduled, .kids-history { display: grid; padding: 0 8px 8px }
+  .kids-unscheduled li, .kids-history li {
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px; border-top: 1px solid var(--color-rule); font-size: 13.5px;
+  }
+  .kids-unscheduled li > span:first-child, .kids-history li > div { flex: 1; min-width: 0 }
+  .kids-history small { display: block; color: var(--color-muted); font-size: 12px }
+
+  /* Dialogs: centred on wide screens, a bottom sheet on phones. */
+  .kids-dialog {
+    margin: auto; padding: 0; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 0; border-radius: 18px; overflow: hidden;
+    background: var(--color-surface); color: var(--color-ink); box-shadow: 0 24px 60px #0000003d;
+  }
+  .kids-dialog.is-wide { width: min(760px, calc(100% - 32px)) }
+  .kids-dialog::backdrop { background: #0000004d }
+  .kids-dialog[open] { animation: kids-dialog-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1) }
+  @keyframes kids-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985) } }
+  .kids-dialog-inner { display: flex; flex-direction: column; max-height: calc(100dvh - 32px) }
+  .kids-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 8px }
+  .kids-dialog h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.02em }
+  .kids-dialog header p { margin-top: 2px; color: var(--color-muted); font-size: 13px; line-height: 1.4 }
+  .kids-dialog-body { display: grid; gap: 14px; padding: 8px 20px 16px; overflow-y: auto; overscroll-behavior: contain }
+  .kids-dialog footer {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-raised) 35%, var(--color-surface));
+  }
+  @media (max-width: 639.98px) {
+    .kids-dialog, .kids-dialog.is-wide { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 18px 18px 0 0 }
+    .kids-dialog-inner { max-height: 92dvh }
+    .kids-dialog[open] { animation-name: kids-sheet-in }
+    @keyframes kids-sheet-in { from { transform: translateY(24px); opacity: 0 } }
+    .kids-dialog footer > * { flex: 1 1 auto }
+  }
+
+  .kids-form { display: grid; gap: 12px }
+  .kids-field { display: grid; gap: 5px; min-width: 0 }
+  .kids-field > span:first-child { font-size: 12.5px; font-weight: 600; color: var(--color-muted) }
+  .kids-field small { color: var(--color-muted); font-size: 12px }
+  .kids-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .kids-field-row.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .kids-field-row.is-narrow-first { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr) }
+  .kids-check { display: flex; align-items: center; gap: 10px; align-self: end; min-height: 40px }
+  .kids-check input { width: 18px; height: 18px; accent-color: var(--color-primary) }
+  .kids-check span { font-size: 13.5px }
+  .kids-radio { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 12px }
+  .kids-radio legend { padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--color-muted) }
+  .kids-radio label { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 13.5px }
+  .kids-radio input { width: 17px; height: 17px; accent-color: var(--color-primary) }
+  .kids-radio small { color: var(--color-muted) }
+  .kids-switch { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--color-raised); cursor: pointer }
+  .kids-switch input { appearance: none; flex-shrink: 0; width: 42px; height: 26px; border-radius: 999px; background: var(--color-control); position: relative; transition: background-color 160ms ease-out; margin-top: 1px }
+  .kids-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0000004d; transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1) }
+  .kids-switch input:checked { background: var(--color-primary) }
+  .kids-switch input:checked::after { transform: translateX(16px) }
+  .kids-switch input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px }
+  .kids-switch span { display: grid; gap: 2px; font-size: 13.5px }
+  .kids-switch small { color: var(--color-muted); font-size: 12.5px; line-height: 1.4 }
+  .kids-links-editor { display: grid; gap: 6px; min-width: 0 }
+  .kids-links-editor legend { font-size: 12.5px; font-weight: 600; color: var(--color-muted); margin-bottom: 5px }
+  .kids-link-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) 36px; gap: 6px; align-items: center }
+  .kids-conflict { display: grid; gap: 6px; width: 100%; margin-top: 4px; font-size: 13px }
+  .kids-conflict dt { font-weight: 600; text-transform: capitalize }
+  .kids-conflict dd { color: var(--color-muted) }
+  .kids-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 6px }
+  .kids-segment { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 11px; background: var(--color-raised) }
+  .kids-segment button { min-height: 36px; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 520; color: var(--color-muted) }
+  .kids-segment button[aria-checked='true'] { background: var(--color-surface); color: var(--color-ink); font-weight: 600; box-shadow: 0 1px 3px #0000001f }
+
+  /* Rescheduling preview */
+  .kids-preview { display: grid; gap: 10px; padding-top: 4px; border-top: 1px solid var(--color-line) }
+  .kids-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 10px }
+  .kids-preview-head h3 { font-size: 14px; font-weight: 650 }
+  .kids-preview-head span { font-size: 12.5px }
+  .kids-changes { display: grid; border: 1px solid var(--color-line); border-radius: 12px; overflow: hidden }
+  .kids-changes li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--color-rule); font-size: 13px }
+  .kids-changes li:first-child { border-top: 0 }
+  .kids-change-kind { font-size: 11px; font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase; color: var(--color-muted) }
+  .kids-changes li.is-inserted .kids-change-kind, .kids-changes li.is-unscheduled .kids-change-kind { color: var(--color-danger) }
+  .kids-changes li.is-moved .kids-change-kind, .kids-changes li.is-new-date .kids-change-kind { color: var(--color-accent) }
+  .kids-change-main { display: grid; min-width: 0; line-height: 1.3 }
+  .kids-change-title { color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px }
+  .kids-change-people { font-size: 12.5px }
+  .kids-change-people em { color: var(--color-danger); font-style: normal; font-weight: 560 }
+  .kids-change-dates { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap }
+  .kids-change-dates del { color: var(--color-muted) }
+  .kids-change-dates ins { text-decoration: none; font-weight: 650; padding: 2px 7px; border-radius: 7px; background: var(--color-accent-soft); color: var(--color-ink) }
+  .kids-change-dates ins.is-new { box-shadow: inset 0 0 0 1.5px var(--color-primary) }
+
+  /* Cards */
+  .kids-card { display: grid; gap: 10px; align-content: start; padding: 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); box-shadow: var(--card-shadow); min-width: 0 }
+  .kids-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px }
+  .kids-card-head h3 { font-size: 15.5px; font-weight: 640; letter-spacing: -0.015em }
+  .kids-subhead { margin-top: 8px; font-size: 13px; font-weight: 650; color: var(--color-muted) }
+  .kids-resources { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
+  .kids-resources .kids-tracker { grid-column: 1 / -1 }
+  .kids-lesson-title { font-size: 14px; line-height: 1.45 }
+  .kids-shared-group { display: grid; gap: 2px; padding-top: 6px }
+  .kids-shared-group h4 { font-size: 13px; font-weight: 620 }
+  .kids-resource-index { display: grid; max-height: 260px; overflow-y: auto }
+  .kids-resource-index button { display: grid; width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px; font-size: 13px; line-height: 1.35 }
+  .kids-resource-index button:hover, .kids-resource-index button[aria-current] { background: var(--color-raised) }
+  .kids-resource-index span { color: var(--color-muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .kids-progress { height: 6px; border-radius: 999px; background: var(--color-raised); overflow: hidden }
+  .kids-progress span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width 300ms ease-out }
+  .kids-tasks { display: grid; gap: 6px }
+  .kids-tasks li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 44px; gap: 8px; align-items: center }
+  .kids-task-name { font-size: 13.5px; font-weight: 560 }
+  .kids-task-save { padding: 0; min-width: 40px }
+  .kids-task-error { grid-column: 1 / -1; display: flex; gap: 6px; align-items: flex-start; color: var(--color-danger); font-size: 12.5px }
+
+  /* Poster */
+  .kids-poster { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start }
+  .kids-poster-stage { position: sticky; top: 16px; display: grid; place-items: center; min-height: 240px }
+  .kids-poster-canvas {
+    display: block; width: min(100%, calc(100dvh - 260px)); min-width: 280px; aspect-ratio: 1; border-radius: 10px; background: #f7f1e4;
+    box-shadow: 0 0 0 1px var(--color-line), 0 18px 42px #00000024;
+  }
+  .kids-poster-wait { display: flex; align-items: center; gap: 10px; min-height: 120px; justify-content: center; color: var(--color-muted); font-size: 13.5px }
+  .kids-poster-controls { display: grid; gap: 12px; align-content: start }
+  .kids-poster-actions { display: grid; gap: 8px }
+  .kids-poster-controls input[type='range'] { padding: 0; min-height: 28px; border: 0; background: transparent; accent-color: var(--color-primary); box-shadow: none }
+
+  /* Budget */
+  .kids-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px }
+  .kids-stat { display: grid; gap: 2px; align-content: start; padding: 14px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--card-shadow); min-width: 0 }
+  .kids-stat > span { font-size: 11.5px; font-weight: 620; letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-muted) }
+  .kids-stat strong { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+  .kids-stat small { color: var(--color-muted); font-size: 11.5px; line-height: 1.35 }
+  .kids-stat.is-estimate strong { color: var(--color-accent) }
+  .kids-stat.is-actual { border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-line)) }
+  .kids-stat.is-over { border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-line)) }
+  .kids-stat.is-over strong { color: var(--color-danger) }
+  .kids-budget-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 14px; align-items: start }
+  .kids-peso { display: flex; align-items: center; gap: 0; position: relative }
+  .kids-peso b { position: absolute; left: 11px; color: var(--color-muted); font-weight: 500; font-size: 14px; pointer-events: none }
+  .kids-peso input { padding-left: 26px !important; font-variant-numeric: tabular-nums }
+  .kids-amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap }
+  .kids-food-list { display: grid }
+  .kids-food-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 48px; border-top: 1px solid var(--color-rule); font-size: 13px }
+  .kids-food-list li:first-child { border-top: 0 }
+  .kids-food-list small { color: var(--color-muted); display: block; font-size: 11.5px }
+  .kids-bars { display: grid; gap: 8px }
+  .kids-bars li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px }
+  .kids-bar { height: 8px; border-radius: 999px; background: var(--color-raised); overflow: hidden }
+  .kids-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary) }
+  .kids-expenses { width: 100%; border-collapse: collapse; font-size: 13.5px }
+  .kids-expenses th { text-align: left; font-size: 11.5px; font-weight: 620; letter-spacing: 0.03em; text-transform: uppercase; color: var(--color-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-line) }
+  .kids-expenses td { padding: 8px; border-bottom: 1px solid var(--color-rule); vertical-align: middle }
+  .kids-expenses td small { display: block; color: var(--color-muted); font-size: 12px }
+  .kids-expenses .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+  .kids-expenses .is-actions { width: 80px; text-align: right; white-space: nowrap }
+  .kids-expenses tfoot th, .kids-expenses tfoot td { border-bottom: 0; padding-top: 10px; font-weight: 650; color: var(--color-ink); font-size: 13.5px; text-transform: none; letter-spacing: 0 }
+  .kids-print { display: none }
+
+  .kids-hide-sm { display: inline }
+
+  @media (max-width: 1100px) {
+    .kids-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  }
+  @media (max-width: 1023.98px) {
+    .kids-thead { display: none }
+    .kids-table { display: grid; gap: 10px; border: 0; background: transparent; box-shadow: none }
+    .kids-row {
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'date lesson status' 'people people people' 'food food food' 'actions actions actions';
+      row-gap: 8px; padding: 14px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); box-shadow: var(--card-shadow);
+    }
+    .kids-row:last-child { border-bottom: 1px solid var(--color-line) }
+    .kids-cell-date { grid-area: date; align-self: start; min-width: 56px; max-width: 120px; padding: 6px 8px; border-radius: 10px; background: var(--color-raised); text-align: center; overflow-wrap: anywhere }
+    .kids-row.is-entry .kids-cell-person, .kids-row.is-entry .kids-cell-food { display: none !important }
+    .kids-cell-lesson { grid-area: lesson }
+    .kids-cell-status { grid-area: status; align-self: start }
+    .kids-cell-person:nth-of-type(3) { grid-area: people }
+    .kids-cell-person:nth-of-type(4) { display: none }
+    .kids-row .kids-cell-person::before, .kids-row .kids-cell-food::before { content: attr(data-label) ' · '; color: var(--color-muted); font-size: 12px }
+    .kids-cell-food { grid-area: food }
+    .kids-cell-actions { grid-area: actions; justify-content: flex-start; flex-wrap: wrap; border-top: 1px solid var(--color-rule); padding-top: 8px }
+    .kids-table .kids-action-label { position: static; width: auto; height: auto; overflow: visible; clip: auto }
+    .kids-row .kids-action { min-height: 40px; background: var(--color-raised); color: var(--color-ink) }
+    .kids-row:not(.is-entry) .kids-cell-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+    .kids-cell-actions .kids-pop-anchor { display: grid }
+    .kids-row .kids-popover { left: 0; right: auto }
+    .kids-resources, .kids-budget-grid { grid-template-columns: minmax(0, 1fr) }
+    .kids-poster { grid-template-columns: minmax(0, 1fr) }
+    .kids-poster-stage { position: static }
+    .kids-poster-canvas { width: min(100%, 560px) }
+  }
+  /* The assistant line joins the people row on cards. */
+  @media (max-width: 1023.98px) {
+    .kids-row { grid-template-areas: 'date lesson status' 'teacher teacher teacher' 'assist assist assist' 'food food food' 'actions actions actions' }
+    .kids-cell-person:nth-of-type(3) { grid-area: teacher }
+    .kids-cell-person:nth-of-type(4) { display: block; grid-area: assist }
+    .kids-row.is-entry { grid-template-areas: 'date lesson status' 'actions actions actions' }
+  }
+  @media (max-width: 639.98px) {
+    .kids-row .kids-action { flex-direction: column; gap: 3px; min-height: 52px; padding: 4px 2px; font-size: 11.5px }
+    .kids-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .kids-hide-sm { display: none }
+    .kids-toolbar { align-items: stretch }
+    .kids-month { width: 100%; justify-content: space-between }
+    .kids-toolbar-end { width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) }
+    .kids-budget .kids-toolbar-end { grid-template-columns: repeat(3, auto) minmax(0, 1fr) }
+    .kids-field-row, .kids-field-row.is-three, .kids-field-row.is-narrow-first { grid-template-columns: minmax(0, 1fr) }
+    .kids-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .kids-tasks li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px }
+    .kids-task-name { grid-column: 1 / -1 }
+    .kids-changes li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px }
+    .kids-change-kind { grid-column: 1 / -1 }
+    .kids-food-list li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 6px 0 }
+    .kids-food-list li > :nth-child(2) { grid-column: 1; font-size: 12.5px }
+    .kids-filters.is-tight { flex-wrap: wrap }
+    .kids-expenses thead { display: none }
+    .kids-expenses tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--color-rule) }
+    .kids-expenses td { padding: 0; border: 0 }
+    .kids-expenses td:nth-child(3) { grid-column: 2; color: var(--color-muted); font-size: 12px }
+    .kids-expenses td.is-num { grid-row: 1; grid-column: 3 }
+    .kids-expenses td.is-actions { grid-column: 3; grid-row: 2 / span 2 }
+    .kids-expenses tfoot tr { grid-template-columns: minmax(0, 1fr) auto }
+    .kids-link-row { grid-template-columns: minmax(0, 1fr) 36px }
+    .kids-link-row input:nth-child(2) { grid-column: 1; grid-row: 2 }
+    .kids-link-row button { grid-row: 1 / span 2; grid-column: 2 }
+  }
+  @media (pointer: coarse) {
+    .kids-icon-btn { width: 44px; height: 44px }
+    .kids-action { min-height: 44px; min-width: 44px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kids-dialog[open], .kids-popover, .kids-spin { animation: none }
+    .kids-tabs button, .kids-switch input, .kids-switch input::after, .kids-progress span { transition: none }
+  }
+
+  /* Liquid Glass: the module's surfaces take the theme's glass edge and shine, without blur on scrolling content. */
+  :root[data-ui-theme='glass'] :is(.kids-card, .kids-table, .kids-stat, .kids-disclosure, .kids-sync) {
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-shine), var(--card-shadow);
+  }
+  @media (max-width: 1023.98px) {
+    :root[data-ui-theme='glass'] .kids-table { box-shadow: none }
+    :root[data-ui-theme='glass'] .kids-row { border-color: var(--glass-edge); box-shadow: var(--glass-shine), var(--card-shadow) }
+  }
+  :root[data-ui-theme='glass'] .kids-popover {
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    border-color: var(--glass-edge);
+  }
+}
+
+/* Print Summary: only the budget summary block is printed. */
+@media print {
+  html:not([data-printing='kids-budget']) .kids-print { display: none }
+  html[data-printing='kids-budget'] body * { visibility: hidden }
+  html[data-printing='kids-budget'] .kids-print, html[data-printing='kids-budget'] .kids-print * { visibility: visible }
+  html[data-printing='kids-budget'] .kids-print { display: block; position: absolute; inset: 0; padding: 12mm; font: 11pt/1.45 Arial, sans-serif; color: #000 }
+  .kids-print h1 { font-size: 10pt; letter-spacing: 0.06em; text-transform: uppercase; color: #8a6a1f }
+  .kids-print h2 { font-size: 16pt; margin: 2mm 0 5mm }
+  .kids-print pre { font: inherit; white-space: pre-wrap; margin-bottom: 6mm }
+  .kids-print table { width: 100%; border-collapse: collapse; font-size: 10pt }
+  .kids-print th, .kids-print td { text-align: left; padding: 1.5mm 2mm; border-bottom: 0.3mm solid #ccc }
+  .kids-print td:last-child, .kids-print th:last-child { text-align: right }
+}

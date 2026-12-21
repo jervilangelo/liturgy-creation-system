@@ -11,6 +11,7 @@ export const MODULE_COPY: Record<Module, { title: string; detail: string }> = {
   bulletin: { title: 'Preparing your document…', detail: 'Loading templates, fonts, and service information.' },
   review: { title: 'Preparing your workspace…', detail: 'Retrieving service records and meeting minutes.' },
   study: { title: 'Preparing your study workspace…', detail: 'Restoring your Scripture, notes, and preferences.' },
+  kids: { title: 'Preparing your ministry workspace…', detail: 'Loading schedules, teaching resources, and budget information.' },
 }
 
 /**

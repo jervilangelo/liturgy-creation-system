@@ -145,6 +145,63 @@ Apply `20261217140000_bulletins.sql`. It adds the `bulletins`, `bulletin_default
 
 Publishing replaces each file's content with a resumable Drive `files.update` (like *Manage versions → Upload new version*), through `api/publish.ts`, after an explicit confirmation. The file ID, name, folder and sharing never change, and no file is created. The server checks the liturgy version and lock again, refuses an older Sunday than the one already published, allows one publication per destination at a time, checks the file signature, and records success in `bulletin_publications` only after Drive returns the same SHA-256. The existing Drive identity (service account) is reused; both files must be shared with it as Editor.
 
+## Kids Ministry
+
+`/kids-ministry` is the Sunday School workspace: **Schedule**, **Resources**, **Poster** and **Budget Tracker**. The live “- NCC Schedule -” Google Spreadsheet (`KIDS_MINISTRY_SPREADSHEET_ID`) stays the record of the schedule, curriculum, preparation tracker and food menu; Supabase holds only what the sheet has no place for.
+
+### Spreadsheet mapping (verified against the live sheet, December 2026)
+
+| Worksheet | Read | Written by the app |
+|---|---|---|
+| New City Catechism Curriculum | A Date, B Q# (lesson number, or text such as `NO CLASS (Conference)`), C Title, D Teacher, E Assistant/s, F Lesson Plan Link, G Teacher’s Guide, H (unlabelled) curriculum-wide resources | A, B–C (titles, new entries), D–E, F–G (only when edited) |
+| Tracker | B Lesson No. (one merged block per lesson), C Activity, D Person, E Status | D and E of one task row |
+| Fund | A Sunday (1st–4th), B Food, C Drinks, D Estimated Budget | never |
+| NCC Volunteers, Minutes, Kids Outreach-Pasay Bible Study | linked from Resources | never |
+
+- Volume title rows (“Volume 1: …”, “Part 3: …”) and their `Date | Q# | …` header rows are kept where they are.
+- Dates are explicit dates or chains such as `=A42+7`. Text such as `December-January 3, 2027` stays text and blocks the Sundays between its neighbours. A lesson with no date is unscheduled.
+- Entries without a lesson number are classified from their text: `NO CLASS …`/`No Classes` (no class), `… Break …` (break), anything else (special activity). Some entries, such as “Orientation”, are written in the Title column.
+- Links are read from smart chips, rich-text links, cell links, `HYPERLINK` formulas and plain URLs, with their visible labels. Column H is shown as **shared resources** per volume, never as a lesson’s own.
+- The Tracker’s Person column has a strict dropdown in the sheet. The app accepts free text but explains when Google Sheets would refuse a name that is not on that list; the list itself is not changed.
+
+### Rescheduling
+
+Cancelling an upcoming lesson inserts a `NO CLASS (reason)` row on its Sunday (merged B–F, like the existing ones) and, by default, moves the lesson and every later scheduled lesson in curriculum order: each takes the next Sunday a lesson already held, so gaps the ministry left stay gaps. Only the last one reaches a new Sunday, skipping Sundays that already have an entry. Lesson rows never move between volumes, so their links, chips, notes and Tracker association stay with them. Only their dates change. Rows that block a Sunday keep their dates and move up only when the date order needs it. Date formulas from the first changed row are rewritten in the sheet’s own `=A{previous}+7` style; explicit dates stay explicit, and a formula cell that must hold a fixed date gets the date format. Unscheduled lessons are never given dates automatically.
+
+- **Teachers and assistants:** *Keep them with their original Sundays* (default) or *Move them with their lessons*. New Sundays start unassigned; the cancelled Sunday’s people are kept in the change history.
+- **Cancel without rescheduling** leaves the lesson in place with no date, listed as waiting to be rescheduled.
+- **Never moved:** past classes and classes recorded as completed. A class counts as completed only when someone marks it; a past date alone does not.
+- **Needs review:** a reschedule that would pass through a date two rows claim (the live sheet has *Break/Team Meeting* and Lesson 36 both on March 7, 2027), or land in a text holiday range, is shown and cannot be saved until the sheet is fixed.
+
+### Saving and synchronization
+
+`api/kids.ts` reads the workbook on every open and refresh. Each change is previewed first (`action: preview`, never writes). Applying it:
+
+1. checks the deployment may write (below);
+2. records the operation in `kids_ministry_schedule_history` as `applying` (a unique index allows one at a time, so writers never interleave);
+3. reads the sheet again and rebuilds the plan, which must match the preview’s hash, otherwise the person sees the updated preview;
+4. sends one atomic `batchUpdate` with targeted requests only (insert, move, update and merge rows; never whole-sheet writes). Text goes in as string values, so `=…` is never run as a formula;
+5. reads the sheet back and compares every row with the expected result before reporting success, then stores the before and after state for undo.
+
+An edit also sends the values the person started from. If the sheet changed meanwhile, both versions are shown, and the person keeps theirs or takes the sheet’s. A write that never reported back is checked against the sheet, never repeated. **Undo Rescheduling** restores a cancellation only if every affected row is still exactly as the cancellation left it and no affected class has passed or been completed.
+
+**Write safety:** only Production writes to the live spreadsheet. A Preview or local build pointed at the live sheet is read-only and says so, which is the same rule as the liturgy schedule sync.
+
+### Food, poster and budget
+
+- **Food is per Sunday.** The Fund menu is applied by the date’s Sunday of the month (1st–4th). Cancelled classes don’t shift it, a fifth Sunday needs a choice, and a date’s own choice (menu, custom with cost, or none) lives in `kids_ministry_food`.
+- **Poster** “Kids Ministry Schedule”: 3000 × 3000 PNG in Lora on cream with the ECC Manila logo, independent of the app theme. A cancelled class gets a NO CLASS poster. Poster edits never change the schedule. File name `ECCM-Kids-Ministry-Schedule-YYYY-MM-DD.png`.
+- **Budget Tracker:** requested, approved and received funds per month, and expenses by category, all stored and summed in whole centavos.
+  - *Remaining available* is received minus expenses, and shows as unavailable until funds are received. Nothing carries over between months on its own.
+  - The estimated food budget covers active classes only and is kept separate from actual expenses. *Record expense* prefills an estimate for the person to confirm.
+  - Copy Summary, Download PDF (Arimo, with the ₱ sign) and Print are available.
+
+Tables (migration `20261222090000_kids_ministry.sql`, planning account only through RLS): `kids_ministry_schedule_history`, `kids_ministry_class_metadata`, `kids_ministry_food`, `kids_ministry_monthly_budgets`, `kids_ministry_expenses`. Expenses are not written to Google Sheets.
+
+**Access:** the existing service account (`liturgy-sheets@…`, keyless Workload Identity Federation) reads the workbook, as checked with a read-only token. It needs **Editor** on the spreadsheet for writes. No new Google project or credential is used.
+
+**Later:** the Pasay outreach schedule is linked, not merged. It can become its own section using the same reader.
+
 ## Study Area
 
 Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
@@ -403,7 +460,7 @@ A temporary named range ECCM_LITURGY_SYNC serializes application writes across i
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
-- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
+- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
 
 Apart from the Drive refresh token and client secret, which are server-only, no secret is needed at runtime: the publishable key is public by design, and Sheets access is keyless.
 

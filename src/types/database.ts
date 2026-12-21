@@ -83,6 +83,65 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      kids_ministry_schedule_history: {
+        Row: {
+          id: string
+          kind: string
+          status: string
+          summary: string
+          reason: string | null
+          assign_mode: string | null
+          op: Json
+          changes: Json | null
+          snapshot: Json | null
+          expected: Json | null
+          error: string | null
+          undo_of: string | null
+          created_by: string | null
+          created_at: string
+          completed_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      kids_ministry_class_metadata: {
+        Row: { lesson: number; completed: boolean; completed_at: string | null; notes: string | null; updated_by: string | null; updated_at: string }
+        Insert: { lesson: number; completed?: boolean; completed_at?: string | null; notes?: string | null; updated_by?: string | null; updated_at?: string }
+        Update: { completed?: boolean; completed_at?: string | null; notes?: string | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      kids_ministry_food: {
+        Row: { service_date: string; choice: string; menu_sunday: number | null; food: string | null; drinks: string | null; cost_centavos: number | null; updated_by: string | null; updated_at: string }
+        Insert: { service_date: string; choice: string; menu_sunday?: number | null; food?: string | null; drinks?: string | null; cost_centavos?: number | null; updated_by?: string | null; updated_at?: string }
+        Update: { choice?: string; menu_sunday?: number | null; food?: string | null; drinks?: string | null; cost_centavos?: number | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      kids_ministry_monthly_budgets: {
+        Row: { month: string; requested_centavos: number | null; approved_centavos: number | null; received_centavos: number | null; notes: string | null; updated_by: string | null; updated_at: string }
+        Insert: { month: string; requested_centavos?: number | null; approved_centavos?: number | null; received_centavos?: number | null; notes?: string | null; updated_by?: string | null; updated_at?: string }
+        Update: { requested_centavos?: number | null; approved_centavos?: number | null; received_centavos?: number | null; notes?: string | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      kids_ministry_expenses: {
+        Row: {
+          id: string
+          expense_date: string
+          description: string
+          category: string
+          amount_centavos: number
+          notes: string | null
+          class_date: string | null
+          reference: string | null
+          created_by: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: { id?: string; expense_date: string; description: string; category: string; amount_centavos: number; notes?: string | null; class_date?: string | null; reference?: string | null; created_by?: string | null; updated_by?: string | null; updated_at?: string }
+        Update: { expense_date?: string; description?: string; category?: string; amount_centavos?: number; notes?: string | null; class_date?: string | null; reference?: string | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
       bulletin_defaults: {
         Row: { key: string; value: Json; updated_by: string | null; updated_at: string }
         Insert: { key: string; value: Json; updated_by?: string | null }
