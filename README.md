@@ -510,12 +510,43 @@ Names and titles are written literally. Hidden fields, Volunteers, unrelated min
 
 A temporary named range ECCM_LITURGY_SYNC serializes application writes across instances. An interrupted lock can be reclaimed after 90 seconds. Direct spreadsheet edits cannot be made transactional with Supabase. Avoid structural edits while saving. The server rechecks the version and headers before writing and reads back the result. A failed or interrupted update leaves a browser-local retry marker. Use **Retry schedule update** on that service date to send the latest saved version without saving again or repeating Last Sung. No automatic backfill, polling or data import occurs. The marker does not follow users across browsers.
 
+## Sign-in protection
+
+The sign-in screen doesn't call Supabase Auth directly. It sends the username and password to `POST /api/login`, which enforces a brute-force policy on the server before checking the password with Supabase. On success it returns the session, which the browser hands to Supabase with `setSession`. Sessions, refresh and sign-out work as before.
+
+**Policy** (all numbers are in `shared/loginPolicy.ts`):
+- The first two consecutive failures from one client for one username show a message. The second warns that one attempt is left.
+- The third failure starts a **30-second** cooldown.
+- After a cooldown ends, each further failure doubles the wait: 1, 2, 4, 8, 16 and 32 minutes, then **1 hour**, the cap.
+- A cooldown ending doesn't reset the count. A successful sign-in does. So does a day without failures.
+- Requests during a cooldown are refused without checking the password, adding to the count or extending the wait. The response is `429` with `Retry-After` and the server's expiry time.
+- Outages, timeouts and Supabase's own rate limits give the attempt back. They're never counted as wrong passwords.
+- An unknown username gets exactly the same answer as a wrong password.
+
+**Layers.** These protect the shared account without letting one visitor lock everyone out:
+1. **Client and username:** the three-attempt ladder above.
+2. **Client across all usernames:** after 10 failures the same ladder starts, against someone rotating usernames.
+3. **Account-wide brake:** after 50 failures for the account within 15 minutes, a client that hasn't signed in successfully in the last 30 days can try only once a minute. Devices the team already uses are exempt.
+
+A cooldown never signs anyone out. It only affects new sign-ins from that client.
+
+**Where the state lives.** Counters are kept in Postgres (migration `20261223090000_login_protection.sql`), in the `auth_guard` schema, which the Data API doesn't expose.
+- **Keys:** records are keyed by HMAC-SHA256 values made with `AUTH_GUARD_SECRET`, so the database holds no IP address, username or password.
+- **Access:** RLS is on, anon and signed-in users get no grants, and only the service role can call the three functions.
+- **Concurrency:** each attempt is counted under a row lock before the password check, so simultaneous requests can't get past the limit.
+- **Timestamps:** these come from the database clock.
+- **Security log:** `auth_guard.events` records failures, cooldowns, refusals, the account brake and successes. It keeps only key prefixes, never passwords or tokens, and keeps entries for 30 days. Expired rows are cleared during normal use.
+- **Client address:** the address comes only from Vercel's `x-real-ip`, which the edge sets. IPv6 addresses are grouped by /64.
+- **If the limiter is down:** sign-in fails closed with `503`.
+
+**Limitation: the direct Supabase path.** The publishable key is public, so anyone can still call Supabase Auth's password endpoint directly and skip `/api/login`. That path is limited only by Supabase's native rate limit, 30 sign-in requests per 5 minutes per IP. To close it, the account's Supabase password must become a long random secret held only by the server, with `/api/login` checking the team's password against a hash. Changing the account password with `npm run account:provision` signs out every device, so this needs a planned switch. See the open items in the latest change report.
+
 ## Environment variables
 
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
-- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), `RESOURCES_DIRECTORY` (the Resources links; see [Resources](#resources)), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
+- **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), `RESOURCES_DIRECTORY` (the Resources links; see [Resources](#resources)), `SUPABASE_SECRET_KEY` and `AUTH_GUARD_SECRET` (sign-in protection; see [Sign-in protection](#sign-in-protection)), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
 
 Apart from the Drive refresh token and client secret, which are server-only, no secret is needed at runtime: the publishable key is public by design, and Sheets access is keyless.
 
