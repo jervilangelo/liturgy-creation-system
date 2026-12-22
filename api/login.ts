@@ -7,6 +7,7 @@
 import { json } from '../server/auth.js'
 import { attemptStatus, beginAttempt, clientAddress, finishAttempt, guardConfig, guardKeys, verifyPassword } from '../server/loginGuard.js'
 import { rateLimit } from '../server/rateLimit.js'
+import { securityObserve } from '../server/monitor.js'
 import { LOGIN_MESSAGES, type LoginResponse, type LoginStatus } from '../shared/loginPolicy.js'
 
 /**
@@ -51,7 +52,10 @@ export async function POST(request: Request): Promise<Response> {
     console.error('login: guard unavailable:', (e as Error).message)
     return unavailable() // fail closed: no unlimited attempts while the limiter is down
   }
-  if (!begin.allowed) return cooldown(begin.retryAt, begin.serverNow)
+  if (!begin.allowed) {
+    await securityObserve(request, { kind: 'login-refused-cooldown', category: 'authentication', severity: 'low', status: 429, signal: 'unauthorized', action: 'blocked', reason: 'Attempt during an active sign-in cooldown' })
+    return cooldown(begin.retryAt, begin.serverNow)
+  }
 
   const check = await verifyPassword(config, username, password)
   const outcome = check.result === 'success' ? 'success' : check.result === 'invalid' ? 'failure' : 'error'
@@ -63,6 +67,9 @@ export async function POST(request: Request): Promise<Response> {
 
   if (check.result === 'success') return json({ ok: true, session: check.session } satisfies LoginResponse)
   if (check.result === 'error') return unavailable()
+  await securityObserve(request, begin.retryAt
+    ? { kind: 'login-cooldown-started', category: 'authentication', severity: 'medium', status: 429, signal: 'unauthorized', action: 'blocked', reason: `Workspace sign-in cooldown after ${begin.failures} failures` }
+    : { kind: 'login-failed', category: 'authentication', severity: 'low', status: 401, signal: 'unauthorized', action: 'blocked' })
   if (begin.retryAt) return cooldown(begin.retryAt, begin.serverNow)
   const error = begin.remaining === 1 ? LOGIN_MESSAGES.lastTry : LOGIN_MESSAGES.invalid
   return json({ ok: false, code: 'invalid', error, remaining: begin.remaining } satisfies LoginResponse, 401)

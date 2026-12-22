@@ -4,6 +4,7 @@
  * Proprietary software intended for authorized internal use by ECC Manila. Unauthorized copying,
  * redistribution, scraping, automated data extraction, and commercial use are prohibited.
  */import { createHash } from 'node:crypto'
+import { securityObserve } from './monitor.js'
 
 /**
  * Authorizes a request by its Supabase session token. The token is checked with Supabase
@@ -26,8 +27,18 @@ export async function authorize(request: Request, env: NodeJS.ProcessEnv = proce
     return { ok: false, status: 503, error: 'Sign-in is not configured on this server.' }
   }
 
+  // Counted per client across server instances; an administrator may have restricted this client.
+  const watch = await securityObserve(request, { signal: 'request' }, env)
+  if (watch.restricted) {
+    await securityObserve(request, { kind: 'restricted-client', category: 'protection', severity: 'medium', status: 403, signal: 'none', action: 'restricted' }, env)
+    return { ok: false, status: 403, error: 'Access from this network is temporarily restricted. Try again later.' }
+  }
+  const denied = async (status: 401 | 403, error: string): Promise<AuthResult> => {
+    await securityObserve(request, { kind: status === 403 ? 'forbidden-api' : 'unauthorized-api', category: 'authorization', severity: 'low', status, signal: 'unauthorized', action: 'blocked' }, env)
+    return { ok: false, status, error }
+  }
   const token = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
-  if (!token || token.length > 4096) return { ok: false, status: 401, error: 'Sign in to continue.' }
+  if (!token || token.length > 4096) return denied(401, 'Sign in to continue.')
 
   const id = createHash('sha256').update(token).digest('hex')
   const hit = cache.get(id)
@@ -37,13 +48,13 @@ export async function authorize(request: Request, env: NodeJS.ProcessEnv = proce
       headers: { apikey: key, authorization: `Bearer ${token}` },
     }).catch(() => null)
     if (!res) return { ok: false, status: 503, error: 'Could not reach the sign-in service.' }
-    if (!res.ok) return { ok: false, status: 401, error: 'Session expired. Sign in again.' }
+    if (!res.ok) return denied(401, 'Session expired. Sign in again.')
     const user = (await res.json()) as { email?: string }
     email = user.email?.toLowerCase() ?? ''
     if (cache.size > 500) cache.clear()
     cache.set(id, { email, until: Date.now() + CACHE_MS })
   }
-  if (!allowed.includes(email)) return { ok: false, status: 403, error: 'This account may not use the planning tools.' }
+  if (!allowed.includes(email)) return denied(403, 'This account may not use the planning tools.')
   return { ok: true, email }
 }
 

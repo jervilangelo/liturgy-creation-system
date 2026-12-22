@@ -1,13 +1,13 @@
 import { CalendarRange, Pencil, Plus, Power, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ADMIN_ROLES, computeStats, formatDate, ROLE_NAME, type AdminRole, type Volunteer } from '../../shared/assignmentHistory'
+import { computeStats, formatDate, LOV_ROLE_NAME, LOV_ROLES, type LovRole, type Volunteer } from '../../shared/assignmentHistory'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { Activity } from '../components/Skeleton'
 import { goAdmin, useAdmin } from './context'
 import { addAlias, removeAlias, saveVolunteer, setVolunteerActive, type VolunteerInput } from './data'
 
 type SortKey = 'order' | 'name' | 'reader' | 'leader' | 'last'
-const roleTag = (r: AdminRole) => (r === 'scripture_reader' ? 'Scripture/Creed Reader' : 'Service Leader')
+const roleTag = (r: LovRole) => LOV_ROLE_NAME[r]
 
 /** Per-person totals over the whole schedule, for the list and the dialog. */
 function useTotals() {
@@ -24,7 +24,7 @@ export function VolunteersPage() {
   const volunteers = admin.volunteers!
   const totals = useTotals()
   const [q, setQ] = useState('')
-  const [role, setRole] = useState<'all' | AdminRole | 'none'>('all')
+  const [role, setRole] = useState<'all' | LovRole | 'none'>('all')
   const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active')
   const [sort, setSort] = useState<SortKey>('order')
   const [editing, setEditing] = useState<Volunteer | 'new' | null>(null)
@@ -71,8 +71,7 @@ export function VolunteersPage() {
         <label><span className="sr-only">Role</span>
           <select value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
             <option value="all">All roles</option>
-            <option value="scripture_reader">Scripture/Creed Reader</option>
-            <option value="service_leader">Service Leader</option>
+            {LOV_ROLES.map((r) => <option key={r} value={r}>{LOV_ROLE_NAME[r]}</option>)}
             <option value="none">No current role</option>
           </select>
         </label>
@@ -135,7 +134,7 @@ export function VolunteersPage() {
   )
 }
 
-export function VolunteerDialog({ volunteer, onClose }: { volunteer: Volunteer | null; onClose: () => void }) {
+export function VolunteerDialog({ volunteer, onClose, presetRole }: { volunteer: Volunteer | null; onClose: () => void; presetRole?: LovRole }) {
   const admin = useAdmin()
   const ref = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(volunteer?.name ?? '')
@@ -143,10 +142,10 @@ export function VolunteerDialog({ volunteer, onClose }: { volunteer: Volunteer |
   const [order, setOrder] = useState(String(volunteer?.order ?? ''))
   const [notes, setNotes] = useState(volunteer?.notes ?? '')
   const [roles, setRoles] = useState(() =>
-    Object.fromEntries(ADMIN_ROLES.map((r) => {
+    Object.fromEntries(LOV_ROLES.map((r) => {
       const s = volunteer?.roles.find((x) => x.role === r)
-      return [r, { on: !!s?.active, from: s?.from ?? '', until: s?.until ?? '' }]
-    })) as Record<AdminRole, { on: boolean; from: string; until: string }>,
+      return [r, { on: !!s?.active || (!volunteer && r === presetRole), from: s?.from ?? '', until: s?.until ?? '', label: s?.label ?? '' }]
+    })) as Record<LovRole, { on: boolean; from: string; until: string; label: string }>,
   )
   const [aliases, setAliases] = useState(volunteer?.aliases ?? [])
   const [newAlias, setNewAlias] = useState('')
@@ -167,7 +166,7 @@ export function VolunteerDialog({ volunteer, onClose }: { volunteer: Volunteer |
         active,
         order: order.trim() ? Number(order) : undefined,
         notes,
-        roles: ADMIN_ROLES.filter((r) => roles[r].on || volunteer?.roles.some((x) => x.role === r)).map((r) => ({ role: r, active: roles[r].on, from: roles[r].from || null, until: roles[r].until || null })),
+        roles: LOV_ROLES.filter((r) => roles[r].on || volunteer?.roles.some((x) => x.role === r)).map((r) => ({ role: r, active: roles[r].on, from: roles[r].from || null, until: roles[r].until || null, label: roles[r].label.trim() || null })),
       }
       const saved = (await saveVolunteer(input)) as { id: string }
       if (!volunteer && newAlias.trim()) await addAlias(saved.id, newAlias)
@@ -213,18 +212,24 @@ export function VolunteerDialog({ volunteer, onClose }: { volunteer: Volunteer |
           <label className="admin-field">
             <span>Full display name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Bro. Juan Dela Cruz" autoFocus required />
-            <small>Shown in Liturgy Planning exactly as written, with the title. Saved liturgies keep the name they were saved with.</small>
+            <small>Shown in Liturgy Planning exactly as written, with the title, unless a list below shows it differently. Saved liturgies keep the name they were saved with.</small>
           </label>
           <fieldset className="admin-field">
             <legend>Eligible roles</legend>
-            {ADMIN_ROLES.map((r) => (
+            {LOV_ROLES.map((r) => (
               <div key={r} className="admin-role-row">
-                <label className="admin-check"><input type="checkbox" checked={roles[r].on} onChange={(e) => setRoles((x) => ({ ...x, [r]: { ...x[r], on: e.target.checked } }))} /> {ROLE_NAME[r]}</label>
+                <label className="admin-check"><input type="checkbox" checked={roles[r].on} onChange={(e) => setRoles((x) => ({ ...x, [r]: { ...x[r], on: e.target.checked } }))} /> {LOV_ROLE_NAME[r]}</label>
                 {roles[r].on && (
-                  <label className="admin-date">
-                    <span>Eligible from (optional)</span>
-                    <input type="date" value={roles[r].from} onChange={(e) => setRoles((x) => ({ ...x, [r]: { ...x[r], from: e.target.value } }))} />
-                  </label>
+                  <div className="admin-role-extra">
+                    <label className="admin-date">
+                      <span>Eligible from</span>
+                      <input type="date" value={roles[r].from} onChange={(e) => setRoles((x) => ({ ...x, [r]: { ...x[r], from: e.target.value } }))} />
+                    </label>
+                    <label className="admin-date">
+                      <span>Shown as</span>
+                      <input value={roles[r].label} onChange={(e) => setRoles((x) => ({ ...x, [r]: { ...x[r], label: e.target.value } }))} placeholder={name || 'Display name'} maxLength={120} aria-label={`How ${LOV_ROLE_NAME[r]} shows this person`} />
+                    </label>
+                  </div>
                 )}
               </div>
             ))}

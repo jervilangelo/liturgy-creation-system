@@ -4,13 +4,18 @@ import { Activity } from '../components/Skeleton'
 import { BrandLogo } from '../components/BrandLogo'
 import { primaryButton } from '../components/ActionButtons'
 import { AdminContext, parseAdminPath, type AdminData, type AdminView } from './context'
-import { adminDb, adminSignOut, confirmAdmin, fetchHistory, lastHistory, loadAudit, loadDeclarations, loadVolunteers, type AuditEntry, type HistoryData } from './data'
+import { adminDb, adminSignOut, confirmAdmin, fetchHistory, lastHistory, loadAudit, loadDeclarations, loadVolunteers, openIncidents, type AuditEntry, type HistoryData } from './data'
 import { AdminLayout } from './AdminLayout'
 import { AdminLogin } from './AdminLogin'
 import { Overview } from './Overview'
 import { VolunteersPage } from './Volunteers'
 import { ProfilePage } from './Profile'
 import { HistoryPage } from './History'
+import { WorkspaceOverview } from './WorkspaceOverview'
+import { LovPage } from './LovPage'
+import { SongsPage } from './SongsPage'
+import { HealthPage } from './HealthPage'
+import { SecurityPage } from './SecurityPage'
 import './admin.css'
 
 const IDLE_MS = 30 * 60_000
@@ -140,7 +145,22 @@ function Console({ label, onSignOut }: { label: string; onSignOut: () => void })
     }
   }, [])
 
-  const data: AdminData = { label, today, volunteers, volunteersError, reloadVolunteers, history, historyError, historyStale, historyLoading, refreshHistory, declarations, audit, reloadAudit }
+  const [openCount, setOpenCount] = useState(0)
+  const refreshIncidents = useCallback(() => {
+    void openIncidents().then(setOpenCount, () => {})
+  }, [])
+  useEffect(() => {
+    let live = true
+    const load = () => void openIncidents().then((n) => live && setOpenCount(n), () => {})
+    load()
+    const timer = setInterval(load, 120_000)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  const data: AdminData = { label, today, volunteers, volunteersError, reloadVolunteers, history, historyError, historyStale, historyLoading, refreshHistory, declarations, audit, reloadAudit, openIncidents: openCount, refreshIncidents }
 
   if (!volunteers) {
     return volunteersError
@@ -150,7 +170,12 @@ function Console({ label, onSignOut }: { label: string; onSignOut: () => void })
   return (
     <AdminContext.Provider value={data}>
       <AdminLayout view={view} onSignOut={onSignOut}>
-        {view.page === 'overview' && <Overview />}
+        {view.page === 'overview' && <WorkspaceOverview />}
+        {view.page === 'analytics' && <Overview />}
+        {view.page === 'lovs' && <LovPage list={view.list} />}
+        {view.page === 'songs' && <SongsPage song={view.song} />}
+        {view.page === 'health' && <HealthPage />}
+        {view.page === 'security' && <SecurityPage />}
         {view.page === 'volunteers' && <VolunteersPage />}
         {view.page === 'profile' && <ProfilePage id={view.id} />}
         {view.page === 'assignments' && <HistoryPage month={view.month} volunteer={view.volunteer} />}

@@ -147,3 +147,8 @@
 - [x] Private `/admin` console with separate administrator accounts, server-enforced sign-in cooldowns and per-tab sessions
 - [x] Service Leader and Scripture/Creed Reader lists in the database, managed without a redeploy, with aliases and an audit log
 - [x] Read-only assignment analytics from the Service Planning spreadsheet: distribution, monthly trends, fair share, upcoming warnings, profiles, history and reports
+- [x] Workspace Overview landing page with periods, summary cards, Upcoming Sunday Readiness, items requiring attention and recent activity
+- [x] LOV Management for every Liturgy Planning person list, on one volunteer identity, with per-list order, labels, history and a last-valid cache
+- [x] Song Library Analytics from the SongList, finalized liturgies, the Service Planning song rows and the chords folder (read only)
+- [x] System Health with connection tests, availability history and synchronization activity
+- [x] Security Logs with aggregated events, incidents in observation mode, administrator-applied temporary restrictions and retention

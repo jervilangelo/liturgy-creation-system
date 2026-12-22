@@ -3,6 +3,7 @@ import { MAX_CHORD_PDF, isDriveId } from '../shared/chords.js'
 import { authorize, json } from '../server/auth.js'
 import { rateLimit } from '../server/rateLimit.js'
 import { readSongs, sheetsConfig } from '../server/googleSheets.js'
+import { tracked } from '../server/monitor.js'
 import {
   DriveError,
   DuplicateChordError,
@@ -79,7 +80,10 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-export async function POST(request: Request): Promise<Response> {
+/** Recorded for the Admin Console's Synchronization Activity. */
+export const POST = tracked({ operation: 'Chord upload', source: 'Worship Planning', destination: 'Chords folder (Google Drive)' }, handlePOST)
+
+async function handlePOST(request: Request): Promise<Response> {
   const refused = await guard(request, 'upload', 10)
   if (refused) return refused
   const invalid = () => json({ error: 'Invalid upload.' }, 400)

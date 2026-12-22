@@ -3,10 +3,14 @@ import { rateLimit } from '../server/rateLimit.js'
 import { sheetsConfig } from '../server/googleSheets.js'
 import { serial, ScheduleError, type SavedService } from '../server/schedule.js'
 import { syncSchedule } from '../server/scheduleSync.js'
+import { tracked } from '../server/monitor.js'
 
 const live = '1pGMB56vRIrTdW-KWqIaPB2qwXPGACzRFkwXmgWx9Qmo'
 
-export async function POST(request: Request) {
+/** Recorded for the Admin Console's Synchronization Activity. */
+export const POST = tracked({ operation: 'Schedule synchronization', source: 'Liturgy Planning', destination: 'Service Planning (Google Sheets)' }, handlePOST)
+
+async function handlePOST(request: Request) {
   const limit = rateLimit(request, 'schedule', 12)
   if (!limit.ok) return json({ error: 'Retry in a minute.' }, 429)
   const auth = await authorize(request)

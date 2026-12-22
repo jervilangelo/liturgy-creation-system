@@ -549,11 +549,19 @@ A cooldown never signs anyone out. It only affects new sign-ins from that client
 
 A private management console at `/admin`. The workspace has no link to it: type the address.
 - **What it does:**
-  - manage the Service Leader and Scripture/Creed Reader lists;
+  - show an overview of the whole workspace and the readiness of the coming Sunday;
+  - manage every person dropdown in Liturgy Planning (LOV Management) and the people behind them;
   - link historical spreadsheet names to people;
-  - analyse how assignments are spread across volunteers;
+  - analyse assignments and the song library;
+  - monitor integrations, synchronization and security events;
   - export reports.
-- **Pages:** Overview, Volunteer Management (with a profile per person) and Assignment History.
+- **Pages, by section:**
+  - Overview: Workspace Overview (the landing page), Assignment Analytics, Assignment History;
+  - Management: Volunteer Management (with a profile per person), LOV Management;
+  - Analytics: Song Library Analytics;
+  - System: System Health, Security Logs;
+  - Account: appearance, the signed-in administrator, Sign Out.
+- **Notification bell:** shows the number of open security incidents and opens Security Logs.
 
 ### Administrators
 
@@ -575,7 +583,7 @@ The script asks for the administrator's email and a password of at least 14 char
 
 ### Security model
 
-Migration `20261224090000_admin_console.sql` is additive; no existing table changes.
+Migrations `20261224090000_admin_console.sql` and `20261225090000_admin_intelligence.sql` are additive; no existing ministry table changes. The second adds the monitoring tables (`workspace_health_checks`, `workspace_sync_events`, `workspace_security_events`, `workspace_security_incidents`, `workspace_security_restrictions`, `workspace_rate_limit_state`). Administrators can read them; only the server can write them, through functions granted to the service role.
 - **Tables:** `workspace_volunteers`, `workspace_volunteer_roles`, `workspace_volunteer_aliases` and `workspace_admin_audit_log` all have RLS on. Only administrators can read them, and nobody can write them directly.
 - **Changes:** every change goes through `admin_save_volunteer`, `admin_set_volunteer_active`, `admin_reorder_volunteers`, `admin_add_alias` or `admin_remove_alias`. Each checks administrator access and writes the audit row in the same transaction, with the administrator's email, the action, the person and the before and after values.
 - **What Liturgy Planning reads:** it uses `volunteer_lov()`, which gives the planning account the active names, roles and eligibility dates only, never notes, aliases or the audit log.
@@ -583,11 +591,15 @@ Migration `20261224090000_admin_console.sql` is additive; no existing table chan
 - **API check:** `/api/admin` checks administrator access on the server for every request (`is_workspace_admin()` with the caller's own token). It never trusts the browser.
 - **Keys:** no service-role key is used in the browser. Search engines are told not to index the site (see [Private software](#private-software)), but that isn't relied on for protection.
 
-### Dynamic Service Leader and Scripture/Creed Reader lists
-- **Where the lists come from:** the lists formerly in `src/config/assignments.ts` were copied into the database by the migration, in the same order and with the same names. The migration can run again safely.
+### Dynamic person lists (LOV Management)
+- **Where the lists come from:** the person lists formerly in `src/config/assignments.ts` (Service Leader, Scripture/Creed Reader, Preacher, Music Leader, Pastoral Prayer, Communion Fencing and CPP Exhortation) were copied into the database by migrations `20261224090000` and `20261225090000`, in the same order and with the same names. Both can run again safely.
+- **One identity per person:** a person appears once in `workspace_volunteers` and holds any number of roles. Each role has its own order, eligibility dates and an optional display label (for example "Deacon JP Tolin" in the CPP Exhortation list).
+- **Managing a list:** add an existing person or a new one, edit, remove from the list (with confirmation) or add back, and reorder by dragging or with the up and down buttons. Each list shows its usage, last change and its own audit history. Reordering is audited as `lov.reorder`.
+- **Not managed here:** the Creed choice is fixed, because each creed changes the liturgy text. Song themes come from the SongList and Kids Ministry food from the Kids Ministry workbook's Fund worksheet; both are shown read only and stay edited in their spreadsheets. Worship Planning's people and the Kids Ministry Teacher and Assistant stay free text.
+- **Guest Preacher:** "Guest Preacher (Custom)" always stays last in the Preacher list.
+- **Caching:** Liturgy Planning keeps the last lists it loaded on the device (`eccm.lists.v1`). If a refresh fails, it keeps using those and says so; with nothing cached, it uses the lists that shipped with the app.
 - **How Liturgy Planning stays current:** it reads the lists when it opens, when the window regains focus and every five minutes. Changes need no redeploy.
-- **If the lists can't load:** it keeps the lists that shipped with the app.
-- **Only these two lists:** Preacher, Music Lead, prayers, Communion fencing and CPP exhortation still come from `src/config/assignments.ts`.
+
 - **Deactivating:** a person, or one role, can be deactivated. That removes them from the dropdowns and from suggestions, but keeps their history.
 - **Saved liturgies:** these keep the names they were saved with. A saved name no longer listed stays selected, with a warning to review it.
 - **Renaming:** a rename keeps the old name as a historical name, and moves the person's declared unavailability to the new name.
@@ -618,12 +630,43 @@ Migration `20261224090000_admin_console.sql` is additive; no existing table chan
   - a historical name belongs to one person only.
 - **Fair share:** each filled service is shared among the people eligible that day. Without eligibility dates, everyone is treated as eligible for the whole period, and the console says so. The figures describe scheduling only.
 - **Reports:** the summary, Reader, Leader and history CSVs (made safe against spreadsheet formulas), the PDF (`ECCM-Assignment-Report-<period>.pdf`) and Print all follow the filters. Administrative notes are never included.
+### Workspace Overview
+- **Periods:** Current Month, Previous Month, Current Year, Previous Year, Last 12 Months, All Time and Custom, in Asia/Manila dates.
+- **Summary cards:** each comes from real data (`admin_workspace_summary()`, the Service Planning sheet, the SongList and the chords folder). Anything the workspace doesn't track yet, such as Kids Ministry classes, says "Unavailable" instead of showing a number. Most cards open the page behind them.
+- **Upcoming Sunday Readiness:** each item is Ready, In Progress, Requires Attention, Not Applicable or Unable to Verify. Only fields in that Sunday's template count, and the percentage leaves out items that don't apply or can't be verified. Kids Ministry items are "Unable to Verify" until that module is live.
+- **Recent activity:** the workspace uses one shared account, so its actions are labelled "Shared planning account". Only administrator actions name a person.
+
+### Song Library Analytics (read only)
+- **Sources and precedence:** titles, themes, links and Last Sung come from the live SongList. Song selections come from finalized liturgies saved in ECCM Workspace and, for dates without one, from the song rows (40–48, matched by their column-A labels) of the Service Planning **Revised** worksheet. A service is counted once, and a finalized liturgy always wins over the sheet. Chord coverage matches titles against the chords folder in Google Drive.
+- **Rules:** titles are matched ignoring case and spacing. Services on or after today are "scheduled", never "sung". Recency uses the same Last Sung rules as the song picker. CPP songs are "new" or "reintroduced" only where the liturgy recorded it.
+- **Shows:** usage frequency, recency, themes, CPP songs, songs by position, a profile per song, and data quality (missing links or themes, possible duplicate titles, scheduled titles not in the SongList). Nothing is corrected automatically.
+
+### System Health
+- **Test Connections** checks Supabase Auth and Database, the SongList, Service Planning and Kids Ministry spreadsheets, the chords and bulletin Drive folders, the ESV API, API.Bible and the app itself, plus Supabase Realtime from the browser. Checks are read only, time out after 8 seconds and are cached for a minute. A response over 3 seconds is "Degraded".
+- **History:** each check is recorded. The availability timeline (24 hours, 7 days, 30 days or custom) shows the worst result per interval, the share of operational checks and the average response.
+- **Synchronization activity** lists SongList reads, Last Sung updates, schedule synchronization, chord uploads and bulletin publishing, with search and filters. Only reads can be retried from the console; writes are retried from the page that made them, so nothing is written twice.
+- **Quotas:** Vercel, Supabase and Google Cloud usage isn't shown, because reading it needs account-level tokens the workspace doesn't hold.
+
+### Security monitoring
+- **What is recorded:** sign-in failures and cooldowns (workspace and console), requests without a valid session, refused administrator requests, rate limiting and requests from a restricted network. Events from one network in the same minute are combined.
+- **What is never recorded:** passwords, API keys, authorization headers, tokens, cookies, request bodies or ministry records. Paths keep only the `action` parameter, and long identifiers become `:id`.
+- **Networks:** each network is stored as a keyed hash (`AUTH_GUARD_SECRET`) with a masked address for display (`a.b.c.x`, or an IPv6 /48). A network is never treated as a person, user agents are context only and never decide a verdict, and there is no browser fingerprinting.
+- **Detection rules (observation mode):** in one minute per network, 300 or more requests, 20 or more requests without a session, or 10 or more rate-limited requests open a high-severity incident; 120 or more requests, or 8 or more without a session, open a medium one. Five or more refused administrator requests in 10 minutes open a high-severity incident. Incidents can be acknowledged, marked reviewed or reopened. Nothing is blocked automatically.
+- **Temporary restrictions:** an administrator can restrict one network for 1 hour to 7 days, after confirming. Requests through the workspace API then get 403. The administrator's own network can't be restricted, and the sign-in endpoints keep their own cooldowns instead. Every restriction, lift and review is audited.
+- **If monitoring is down:** recording has a 1.5-second limit and never blocks a request. If it fails, requests are allowed as before.
+- **Limits:** only requests that reach the app's own functions are seen. Traffic stopped earlier by Vercel's platform protection, and static pages, aren't visible. The Vercel Web Application Firewall isn't configured for this project.
+
+### Retention
+
+`monitor_cleanup()` runs in small batches whenever events are recorded. It keeps health checks for 30 days, synchronization events and security events for 90 days, per-minute rate counters for one day, resolved incidents and ended restrictions for 90 days, and the administrator audit log for 365 days.
 ## Environment variables
 
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
 - **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), `RESOURCES_DIRECTORY` (the Resources links; see [Resources](#resources)), `SUPABASE_SECRET_KEY` and `AUTH_GUARD_SECRET` (sign-in protection; see [Sign-in protection](#sign-in-protection)), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
+
+The Admin Console's monitoring needs no new variables: it uses `SUPABASE_SECRET_KEY`, `AUTH_GUARD_SECRET`, the spreadsheet IDs, `ESV_API_KEY`, `REST_API_BIBLE` and the Drive settings that already exist, all on the server only.
 
 Apart from the Drive refresh token and client secret, which are server-only, no secret is needed at runtime: the publishable key is public by design, and Sheets access is keyless.
 

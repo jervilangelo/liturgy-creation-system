@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto'
 import { parseRevised, type ParsedHistory } from '../shared/assignmentHistory.js'
 import { googleAuth, googleToken } from './googleSheets.js'
+import { securityObserve } from './monitor.js'
 
 /**
  * Admin Console server helpers. An administrator is a Supabase Auth user listed in
@@ -18,6 +19,12 @@ export type AdminAuth = { ok: true; userId: string; token: string } | { ok: fals
 const cache = new Map<string, { userId: string; until: number }>()
 
 export async function authorizeAdmin(request: Request, env: NodeJS.ProcessEnv = process.env): Promise<AdminAuth> {
+  const result = await checkAdmin(request, env)
+  if (!result.ok && result.status !== 503) await securityObserve(request, { kind: 'admin-api-denied', category: 'authorization', severity: 'medium', status: result.status, signal: 'admin_denied', action: 'blocked' }, env)
+  return result
+}
+
+async function checkAdmin(request: Request, env: NodeJS.ProcessEnv): Promise<AdminAuth> {
   const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL)?.replace(/\/$/, '')
   const key = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return { ok: false, status: 503, error: 'Sign-in is not configured on this server.' }
@@ -96,7 +103,7 @@ export async function readHistory(request: Request, fresh: boolean, env: NodeJS.
   const meta = await get<{ properties: { title: string }; sheets: { properties: { sheetId: number; title: string } }[] }>('?fields=properties(title),sheets(properties(sheetId,title))')
   const sheet = meta.sheets.find((s) => s.properties.sheetId === REVISED_SHEET_ID) ?? meta.sheets.find((s) => s.properties.title === 'Revised')
   if (!sheet) throw new HistoryUnavailable('The Revised worksheet was not found in the Service Planning spreadsheet.')
-  const range = encodeURIComponent(`'${sheet.properties.title.replace(/'/g, "''")}'!1:20`)
+  const range = encodeURIComponent(`'${sheet.properties.title.replace(/'/g, "''")}'!1:48`)
   const grid = await get<{ sheets: { data: { rowData?: { values?: { formattedValue?: string; effectiveValue?: object }[] }[] }[] }[] }>(
     `?ranges=${range}&includeGridData=true&fields=${encodeURIComponent('sheets(data(rowData(values(formattedValue,effectiveValue))))')}`,
   )

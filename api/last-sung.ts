@@ -2,6 +2,7 @@ import { authorize, json } from '../server/auth.js'
 import { readSongRows, sheetsConfig, writeLastSung } from '../server/googleSheets.js'
 import { rateLimit } from '../server/rateLimit.js'
 import { normalizeTitle, planLastSungUpdates, type LastSungResponse } from '../shared/songs.js'
+import { tracked } from '../server/monitor.js'
 
 const MAX_SONGS = 20
 const MAX_TITLE = 200
@@ -24,7 +25,10 @@ function validate(body: unknown): { serviceDate: string; songs: string[] } | str
  * Authenticated; touches only the Last Sung column; matches rows by title on every
  * request; never moves a date backwards; verifies the write by reading it back.
  */
-export async function POST(request: Request): Promise<Response> {
+/** Recorded for the Admin Console's Synchronization Activity. */
+export const POST = tracked({ operation: 'Last Sung update', source: 'Liturgy Planning', destination: 'SongList (Google Sheets)' }, handlePOST)
+
+async function handlePOST(request: Request): Promise<Response> {
   const limited = rateLimit(request, 'last-sung', 10)
   if (!limited.ok) return json({ error: 'Too many requests. Try again shortly.' }, 429, { 'retry-after': String(limited.retryAfter) })
   const auth = await authorize(request)

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { AdminRole, Declaration, ParsedHistory, Volunteer } from '../../shared/assignmentHistory'
+import { LOV_ROLES, type Declaration, type LovRole, type ParsedHistory, type Volunteer } from '../../shared/assignmentHistory'
 import { LOGIN_MESSAGES, type LoginResponse, type LoginStatus } from '../../shared/loginPolicy'
 
 /**
@@ -69,12 +69,12 @@ export async function confirmAdmin(): Promise<{ label: string } | null> {
 
 // ---- volunteers ----
 
-const ROLE_ORDER: AdminRole[] = ['scripture_reader', 'service_leader']
+const ROLE_ORDER: string[] = [...LOV_ROLES]
 export async function loadVolunteers(): Promise<Volunteer[]> {
   if (!adminDb) throw new Error('Not available')
   const [people, roles, aliases] = await Promise.all([
     adminDb.from('workspace_volunteers').select('id, display_name, active, display_order, notes').order('display_order').order('display_name'),
-    adminDb.from('workspace_volunteer_roles').select('volunteer_id, role, active, eligible_from, eligible_until'),
+    adminDb.from('workspace_volunteer_roles').select('volunteer_id, role, active, eligible_from, eligible_until, display_label, display_order, updated_at'),
     adminDb.from('workspace_volunteer_aliases').select('id, volunteer_id, alias, normalized').order('alias'),
   ])
   const error = people.error ?? roles.error ?? aliases.error
@@ -85,7 +85,7 @@ export async function loadVolunteers(): Promise<Volunteer[]> {
     active: p.active,
     order: p.display_order,
     notes: p.notes,
-    roles: (roles.data ?? []).filter((r) => r.volunteer_id === p.id).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role)).map((r) => ({ role: r.role, active: r.active, from: r.eligible_from, until: r.eligible_until })),
+    roles: (roles.data ?? []).filter((r) => r.volunteer_id === p.id).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role)).map((r) => ({ role: r.role, active: r.active, from: r.eligible_from, until: r.eligible_until, label: r.display_label, order: r.display_order, updatedAt: r.updated_at })),
     aliases: (aliases.data ?? []).filter((a) => a.volunteer_id === p.id).map((a) => ({ id: a.id, alias: a.alias, normalized: a.normalized })),
   }))
 }
@@ -96,7 +96,7 @@ export interface VolunteerInput {
   active: boolean
   order?: number
   notes: string
-  roles: { role: AdminRole; active: boolean; from: string | null; until: string | null }[]
+  roles: { role: LovRole; active: boolean; from: string | null; until: string | null; label?: string | null }[]
 }
 const rpc = async <T,>(name: string, args: object): Promise<T> => {
   if (!adminDb) throw new Error('Not available')
@@ -120,6 +120,14 @@ export interface AuditEntry {
 export async function loadAudit(limit = 12): Promise<AuditEntry[]> {
   if (!adminDb) return []
   const { data, error } = await adminDb.from('workspace_admin_audit_log').select('id, action, target, admin_label, at').order('at', { ascending: false }).limit(limit)
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+
+export interface AuditDetail extends AuditEntry { previous: unknown; updated: unknown }
+export async function loadAuditDetail(limit = 300): Promise<AuditDetail[]> {
+  if (!adminDb) return []
+  const { data, error } = await adminDb.from('workspace_admin_audit_log').select('id, action, target, admin_label, at, previous, updated').order('at', { ascending: false }).limit(limit)
   if (error) throw new Error(error.message)
   return data ?? []
 }
@@ -161,3 +169,106 @@ export async function fetchHistory(fresh: boolean): Promise<HistoryData> {
   }
   return body
 }
+
+// ---- workspace intelligence (read only unless stated) ----
+
+const authed = async (q: string, init: RequestInit = {}) => {
+  if (!adminDb) throw new Error('Not available')
+  const { data } = await adminDb.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Your admin session ended. Sign in again.')
+  const res = await fetch(api(q), { ...init, headers: { ...init.headers, authorization: `Bearer ${token}`, 'content-type': 'application/json' } }).catch(() => null)
+  if (!res) throw new Error('Could not reach ECCM Workspace. Check the connection and try again.')
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status}).`)
+  return body
+}
+
+export interface WorkspaceSummary {
+  liturgies: number
+  liturgiesAll: number
+  liturgiesThisMonth: number
+  bulletins: number
+  reviews: number
+  remindersPending: number
+  syncAttention: number
+  publishFailed: number
+  monthly: { month: string; liturgies: number; bulletins: number; reviews: number }[]
+  sunday: {
+    liturgy: { template: string; assignments: Record<string, string>; songs: Record<string, string>; sync: string; syncedAt: string | null; version: number } | null
+    draft: { template: string; values: Record<string, string>; status: string; updatedAt: string } | null
+    bulletin: boolean
+  }
+  recent: { at: string; module: string; text: string; status: string; actor: string }[]
+  kids: { expenses: number } | null
+}
+export const loadSummary = (from: string | null, to: string | null, sunday: string) => rpc<WorkspaceSummary>('admin_workspace_summary', { p_from: from, p_to: to, p_sunday: sunday })
+export const loadSongUsage = () => rpc<import('./songs').SavedLiturgy[]>('admin_song_usage', {})
+export const reorderRole = (role: string, ids: string[]) => rpc('admin_reorder_role', { p_role: role, p_ids: ids })
+
+export interface SyncEvent { at: string; operation: string; source: string; destination: string; status: string; duration: number | null; detail: string | null; correlation: string | null; retries: number; kind: string }
+export const loadSyncHistory = (since: string) => rpc<SyncEvent[]>('admin_sync_history', { p_since: since })
+
+export interface HealthRow { id: number; at: string; integration: string; status: string; latency_ms: number | null; detail: string | null; trigger: string }
+export async function loadHealthHistory(since: string): Promise<HealthRow[]> {
+  if (!adminDb) return []
+  const { data, error } = await adminDb.from('workspace_health_checks').select('id, at, integration, status, latency_ms, detail, trigger').gte('at', since).order('at', { ascending: false }).limit(2000)
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+export interface HealthResult { id: string; name: string; status: string; latency: number | null; detail: string | null; checkedAt: string }
+export const runHealth = () => authed('action=health', { method: 'POST', body: '{}' }) as Promise<{ results: HealthResult[] }>
+/** Opens a realtime channel from this browser and reports how it went. */
+export async function testRealtime(): Promise<{ status: string; latency: number | null; detail: string | null }> {
+  if (!adminDb) throw new Error('Not available')
+  const start = performance.now()
+  const channel = adminDb.channel('admin-health-' + Math.random().toString(36).slice(2))
+  const outcome = await new Promise<{ status: string; latency: number | null; detail: string | null }>((resolve) => {
+    const timer = setTimeout(() => resolve({ status: 'unavailable', latency: null, detail: 'No realtime connection within 8 seconds' }), 8000)
+    channel.subscribe((s) => {
+      if (s === 'SUBSCRIBED') { clearTimeout(timer); const l = Math.round(performance.now() - start); resolve({ status: l > 3000 ? 'degraded' : 'operational', latency: l, detail: null }) }
+      if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { clearTimeout(timer); resolve({ status: 'unavailable', latency: null, detail: 'Realtime ' + s.toLowerCase().replace('_', ' ') }) }
+    })
+  })
+  void adminDb.removeChannel(channel)
+  await authed('action=health-report', { method: 'POST', body: JSON.stringify(outcome) }).catch(() => {})
+  return outcome
+}
+
+export interface SongsPayload { songs: import('../../shared/songs').Song[]; chords: import('../../shared/chords').ChordFile[] | null; chordsError: string | null; fetchedAt: string }
+let songsCache: { at: number; p: Promise<SongsPayload> } | null = null
+/** The SongList and chord listing, shared by the console pages for five minutes. */
+export function fetchSongs(fresh = false): Promise<SongsPayload> {
+  if (!fresh && songsCache && Date.now() - songsCache.at < 5 * 60_000) return songsCache.p
+  const p = authed('action=songs') as Promise<SongsPayload>
+  songsCache = { at: Date.now(), p }
+  p.catch(() => { if (songsCache?.p === p) songsCache = null })
+  return p
+}
+export const myClient = () => authed('action=client') as Promise<{ key: string | null; mask: string }>
+
+export interface SecurityEvent {
+  id: number; first_at: string; last_at: string; category: string; kind: string; severity: string; confidence: string | null; client_key: string; client_mask: string
+  user_agent: string | null; method: string | null; path: string; status: number | null; count: number; reason: string | null; action: string; account: string | null; incident_id: number | null; reviewed: boolean
+}
+export interface Incident { id: number; opened_at: string; last_at: string; kind: string; severity: string; confidence: string; client_key: string; client_mask: string; summary: string; events: number; status: string; reviewed_by: string | null; reviewed_at: string | null }
+export interface Restriction { id: number; client_key: string; client_mask: string; reason: string; source: string; created_at: string; created_by: string | null; expires_at: string; lifted_at: string | null; lifted_by: string | null }
+export async function loadSecurity(since: string): Promise<{ events: SecurityEvent[]; incidents: Incident[]; restrictions: Restriction[] }> {
+  if (!adminDb) return { events: [], incidents: [], restrictions: [] }
+  const [e, i, r] = await Promise.all([
+    adminDb.from('workspace_security_events').select('*').gte('last_at', since).order('last_at', { ascending: false }).limit(1000),
+    adminDb.from('workspace_security_incidents').select('*').order('last_at', { ascending: false }).limit(200),
+    adminDb.from('workspace_security_restrictions').select('*').order('created_at', { ascending: false }).limit(200),
+  ])
+  const error = e.error ?? i.error ?? r.error
+  if (error) throw new Error(error.message)
+  return { events: e.data ?? [], incidents: i.data ?? [], restrictions: r.data ?? [] }
+}
+export async function openIncidents(): Promise<number> {
+  if (!adminDb) return 0
+  const { count } = await adminDb.from('workspace_security_incidents').select('id', { count: 'exact', head: true }).eq('status', 'open')
+  return count ?? 0
+}
+export const restrictClient = (key: string, mask: string, reason: string, hours: number, own: string) => rpc('admin_restrict_client', { p_client: key, p_mask: mask, p_reason: reason, p_hours: hours, p_own_client: own })
+export const liftRestriction = (id: number) => rpc('admin_lift_restriction', { p_id: id })
+export const reviewIncident = (id: number, status: 'acknowledged' | 'resolved' | 'open') => rpc('admin_review_incident', { p_id: id, p_status: status })

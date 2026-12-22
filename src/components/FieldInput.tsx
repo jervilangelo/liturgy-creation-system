@@ -29,7 +29,7 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
   const state = invalid ? 'border-danger ' : 'border-control hover:border-faint focus:border-accent '
   const a11y = { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined }
   const name = label ?? field.formLabel
-  useVolunteerLists() // the Service Leader and Reader lists can change while the page is open
+  const lists = useVolunteerLists() // the person lists can change while the page is open
   const options = field.kind === 'select' && field.list ? optionsFor(field.list) : []
   // Someone saved in an assignment but no longer listed (deactivated in the Admin Console) stays shown.
   const stale = !!field.list && isVolunteerRole(field.list) && !!value && !options.includes(value)
@@ -99,6 +99,9 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
         )}
         {clearButton}
       </div>
+      {lists.stale && field.list === 'serviceLeader' && (
+        <p className="mt-1.5 text-[13px] text-muted">The dropdown lists couldn’t refresh, so the last lists saved on this device are shown.</p>
+      )}
       {stale && (
         <p className="mt-1.5 text-[13px] text-notice-ink">
           {value} is no longer listed for this role. Review this assignment; it is kept until you change it.

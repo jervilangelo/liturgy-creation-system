@@ -1,6 +1,6 @@
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { computeProfile, formatDate, ROLE_NAME } from '../../shared/assignmentHistory'
+import { computeProfile, formatDate, LOV_ROLE_NAME, ROLE_NAME } from '../../shared/assignmentHistory'
 import { secondaryButton } from '../components/ActionButtons'
 import { MonthChart } from './charts'
 import { goAdmin, useAdmin } from './context'
@@ -26,7 +26,7 @@ export function ProfilePage({ id }: { id: string }) {
           <h2>{v.name}</h2>
           <p>
             <span className={'admin-status' + (v.active ? ' is-on' : '')}>{v.active ? 'Active' : 'Inactive'}</span>
-            {roles.map((r) => <span key={r.role} className="admin-tag">{ROLE_NAME[r.role]}{r.from ? ` · eligible from ${formatDate(r.from)}` : ''}</span>)}
+            {roles.map((r) => <span key={r.role} className="admin-tag">{LOV_ROLE_NAME[r.role]}{r.from ? ` · eligible from ${formatDate(r.from)}` : ''}</span>)}
             {!roles.length && <span className="admin-muted">No current role</span>}
           </p>
           {v.aliases.length > 0 && <p className="admin-muted">Historical names: “{v.aliases.map((a) => a.alias).join('”, “')}”</p>}

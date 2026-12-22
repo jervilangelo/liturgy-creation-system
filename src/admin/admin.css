@@ -288,3 +288,181 @@
   .admin-card, .admin-stat-card { break-inside: avoid; box-shadow: none; border-color: #ccc }
   .admin-content { padding: 0; max-width: none }
 }
+
+.admin-role-extra { display: flex; flex-wrap: wrap; gap: 6px 12px }
+.admin-role-extra input:not([type='date']) { width: 12rem !important }
+
+/* ---- Admin Console expansion: overview, LOVs, songs, health, security ---- */
+@media screen {
+  .admin-nav { display: grid; gap: 2px; overflow-y: auto; min-height: 0 }
+  .admin-nav-group { display: grid; gap: 2px }
+  .admin-nav-group .admin-side-kicker { margin-top: 12px }
+  .admin-nav-group:first-child .admin-side-kicker { margin-top: 6px }
+  .admin-side nav a > span:first-of-type { flex: 1; min-width: 0 }
+  .admin-side-foot .admin-side-kicker { margin: 2px 10px 2px }
+  .admin-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; font-weight: 680; font-variant-numeric: tabular-nums; background: var(--color-danger); color: var(--color-surface) }
+  .admin-bell { position: relative; margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--color-muted) }
+  .admin-bell:hover { background: var(--color-raised); color: var(--color-ink) }
+  .admin-bell .admin-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; font-size: 10.5px; padding: 0 5px }
+
+  .admin-card-head { align-items: center }
+  .admin-card-head > div:first-child, .admin-card-head > h2 { min-width: 0 }
+  .admin-head-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+  .admin-head-actions .admin-toolbar { flex: 1 1 auto }
+  .admin-segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--color-line); border-radius: 11px; background: var(--color-surface) }
+  .admin-segmented button { min-height: 32px; padding: 0 11px; border-radius: 8px; font-size: 13px; font-weight: 540; color: var(--color-muted); white-space: nowrap }
+  .admin-segmented button:hover { color: var(--color-ink); background: var(--color-raised) }
+  .admin-segmented button[aria-checked='true'] { background: var(--color-accent-soft); color: var(--color-ink); font-weight: 640 }
+  .admin-segmented button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px }
+
+  .admin-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 620; line-height: 1.5; white-space: nowrap; vertical-align: middle; background: var(--color-raised); color: var(--color-muted) }
+  .admin-pill.is-ok { background: var(--color-success-soft, color-mix(in srgb, var(--color-success) 14%, var(--color-surface))); color: var(--color-success) }
+  .admin-pill.is-bad { background: var(--color-danger-soft, color-mix(in srgb, var(--color-danger) 14%, var(--color-surface))); color: var(--color-danger) }
+  .admin-pill.is-warn { background: color-mix(in srgb, #d08a10 18%, var(--color-surface)); color: var(--color-ink) }
+  .admin-pill.is-info { background: color-mix(in srgb, var(--color-info, var(--color-accent)) 15%, var(--color-surface)); color: var(--color-info, var(--color-accent)) }
+  .admin-banner { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 9px; font-size: 13px; line-height: 1.45 }
+  .admin-banner svg { flex-shrink: 0; margin-top: 2px }
+  .admin-banner.is-warn { background: color-mix(in srgb, #d08a10 14%, var(--color-surface)); color: var(--color-ink) }
+  .admin-banner.is-info { background: var(--color-accent-soft); color: var(--color-ink) }
+  .admin-count { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-muted) }
+
+  .admin-stat-card.is-link { text-align: left; cursor: pointer; transition: border-color 160ms, background 160ms }
+  .admin-stat-card.is-link:hover { border-color: var(--color-control); background: var(--color-raised) }
+  .admin-stat-card.is-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px }
+  .admin-stat-na { font-size: 14px; font-weight: 600; line-height: 1.9; color: var(--color-muted) }
+  .admin-stat-card.is-na { background: transparent; border-style: dashed }
+
+  /* overview */
+  .admin-readiness { font-size: 1.4rem; font-weight: 680; letter-spacing: -0.03em; color: var(--color-accent) }
+  .admin-ready { display: grid }
+  .admin-ready li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-line); font-size: 13.5px }
+  .admin-ready li:last-child { border-bottom: 0 }
+  .admin-ready small { grid-column: 1 / -1; font-size: 12px }
+  .admin-attention { display: grid; gap: 4px }
+  .admin-attention li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 13.5px }
+  .admin-attention .admin-pill { flex-shrink: 0; min-width: 4.6rem; justify-content: center }
+  .admin-chips { display: flex; flex-wrap: wrap; gap: 0 14px }
+  .admin-activity-chart { width: 100%; border-collapse: collapse; min-width: 460px }
+  .admin-activity-chart th { width: 7.5rem; padding: 8px 10px 8px 0; font-size: 12.5px; font-weight: 560; text-align: left; vertical-align: top; white-space: nowrap }
+  .admin-activity-chart td { padding: 6px 0; border-bottom: 1px solid var(--color-line) }
+  .admin-activity-chart tr:last-child td { border-bottom: 0 }
+  .admin-activity-chart tr.is-future th { color: var(--color-muted) }
+  .admin-activity-chart .admin-tag { display: table; margin: 2px 0 0 }
+  .admin-hbar { position: relative; display: flex; align-items: center; gap: 8px; min-height: 18px }
+  .admin-hbar > span { display: block; height: 8px; min-width: 2px; border-radius: 999px; background: var(--color-accent); transition: width 300ms cubic-bezier(.32,.72,0,1) }
+  .admin-hbar > em { font-style: normal; font-size: 11.5px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums }
+  .admin-hbar.is-bulletins > span { background: color-mix(in srgb, var(--color-ink) 70%, var(--color-surface)) }
+  .admin-hbar.is-reviews > span { background: var(--color-info, var(--color-muted)) }
+  .admin-hbar.is-assignments > span { background: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface)) }
+  .is-future .admin-hbar > span { opacity: .55 }
+
+  /* songs */
+  .admin-rank { display: grid; gap: 4px }
+  .admin-rank li { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 4px 0; font-size: 13.5px }
+  .admin-rank li > :first-child { overflow-wrap: anywhere }
+  .admin-recency { display: grid; gap: 2px }
+  .admin-recency summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 6px; border-radius: 9px; cursor: pointer; list-style: none }
+  .admin-recency summary::-webkit-details-marker { display: none }
+  .admin-recency summary:hover { background: var(--color-raised) }
+  .admin-recency details p { padding: 4px 6px 10px; line-height: 1.55 }
+  .admin-positions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px 20px }
+  .admin-positions h3 { font-size: 12.5px; font-weight: 640; color: var(--color-muted); margin-bottom: 4px }
+  .admin-positions ol { display: grid; gap: 3px; padding-left: 18px; list-style: decimal; font-size: 13.5px }
+
+  /* LOV management */
+  .admin-lov { display: grid; gap: 16px; min-width: 0 }
+  .admin-lov-side { display: grid; gap: 2px; align-content: start; padding: 8px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface) }
+  .admin-lov-side .admin-side-kicker { margin: 10px 10px 4px }
+  .admin-lov-side .admin-side-kicker:first-child { margin-top: 4px }
+  .admin-lov-side a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 9px; font-size: 14px; color: var(--color-ink); text-decoration: none }
+  .admin-lov-side a svg { color: var(--color-faint) }
+  .admin-lov-side a:hover { background: var(--color-raised) }
+  .admin-lov-side a[aria-current] { background: var(--color-accent-soft); font-weight: 620 }
+  .admin-lov-side a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px }
+  .admin-lov-main { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface) }
+  .admin-lov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px }
+  .admin-lov-head > div:first-child { min-width: 0; flex: 1 1 320px }
+  .admin-lov-head h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.025em }
+  .admin-lov-head p { margin-top: 3px; max-width: 80ch }
+  .admin-lov-list { display: grid; border: 1px solid var(--color-line); border-radius: 12px; overflow: hidden }
+  .admin-lov-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--color-line); background: var(--color-surface) }
+  .admin-lov-list li:last-child { border-bottom: 0 }
+  .admin-lov-list li[draggable='true'] { cursor: grab }
+  .admin-lov-list li[draggable='true']:active { cursor: grabbing }
+  .admin-lov-list li.is-off .admin-lov-name strong, .admin-lov-list li.is-fixed .admin-lov-name strong { color: var(--color-muted); font-weight: 540 }
+  .admin-grip { display: grid; place-items: center; color: var(--color-faint) }
+  .admin-lov-name { min-width: 0; font-size: 14px }
+  .admin-lov-name strong { font-weight: 600 }
+  .admin-lov-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; font-size: 12px }
+  .admin-lov-list .admin-row-actions { display: flex; align-items: center; gap: 2px }
+  .admin-add-existing select { max-width: 16rem }
+  @media (min-width: 900px) {
+    .admin-lov { grid-template-columns: 250px minmax(0, 1fr); align-items: start }
+    .admin-lov-side { position: sticky; top: 80px }
+  }
+
+  /* health */
+  .admin-health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px }
+  .admin-health-card { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 12px }
+  .admin-health-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px }
+  .admin-health-card h3 { font-size: 13.5px; font-weight: 620; min-width: 0 }
+  .admin-health-card p { font-size: 12.5px; overflow-wrap: anywhere }
+  .admin-uptime { min-width: 760px }
+  .admin-strip { display: flex; gap: 2px; min-width: 200px }
+  .admin-strip span { flex: 1; height: 20px; border-radius: 3px; background: var(--color-raised) }
+  .admin-strip span.is-ok { background: var(--color-success) }
+  .admin-strip span.is-warn { background: #d08a10 }
+  .admin-strip span.is-bad { background: var(--color-danger) }
+  .admin-strip span.is-muted { background: var(--color-faint) }
+
+  /* security */
+  .admin-columns { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 6px; border-bottom: 1px solid var(--color-line) }
+  .admin-columns > div { flex: 1; display: flex; flex-direction: column-reverse; height: 100%; min-width: 3px }
+  .admin-columns span { display: block; width: 100% }
+  .admin-columns span.is-auth, .admin-legend span.is-auth { background: var(--color-accent) }
+  .admin-columns span.is-other, .admin-legend span.is-other { background: color-mix(in srgb, var(--color-ink) 55%, var(--color-surface)) }
+  .admin-columns > div > span:last-child { border-radius: 3px 3px 0 0 }
+  .admin-legend > span.is-auth, .admin-legend > span.is-other { width: 10px; height: 10px; border-radius: 3px }
+  .admin-incidents { display: grid; gap: 8px }
+  .admin-incidents li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 11px; font-size: 13.5px }
+  .admin-incidents li > div:first-child { flex: 1 1 340px; min-width: 0; display: grid; gap: 3px }
+  .admin-incidents li.is-resolved { opacity: .7 }
+  .admin-incidents .admin-row-actions { display: flex; flex-wrap: wrap; gap: 6px }
+  .admin-table tr.is-clickable { cursor: pointer }
+  .admin-table tr.is-clickable:hover > * { background: var(--color-raised) }
+  .admin-table code { font-size: 12px; overflow-wrap: anywhere }
+  .admin-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 13.5px }
+  .admin-dl dt { color: var(--color-muted); font-size: 12.5px }
+  .admin-wrap { overflow-wrap: anywhere; font-size: 12.5px }
+  .admin-confirm select { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-control); border-radius: 9px; background: var(--color-surface); color: var(--color-ink); font-size: 14px }
+
+  @media (max-width: 639.98px) {
+    .admin-segmented { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none }
+    .admin-segmented button { min-height: 40px }
+    .admin-head-actions { margin-left: 0; width: 100% }
+    .admin-rank li { grid-template-columns: minmax(0, 1fr) }
+    .admin-lov-main { padding: 12px }
+    .admin-lov-list li { grid-template-columns: minmax(0, 1fr); gap: 6px }
+    .admin-lov-list .admin-grip { display: none }
+    .admin-lov-list .admin-row-actions { justify-content: flex-end }
+    .admin-add-existing { flex: 1 1 100% !important }
+    .admin-add-existing select { max-width: none }
+    .admin-attention li { flex-wrap: wrap; gap: 4px 8px }
+    .admin-dl { grid-template-columns: minmax(0, 1fr) }
+    .admin-dl dd { margin-bottom: 4px }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-hbar > span { transition: none }
+}
+@media print {
+  .admin-segmented, .admin-head-actions, .admin-bell, .admin-lov-side, .admin-row-actions, .admin-toolbar { display: none !important }
+  .admin-lov { display: block }
+}.admin-table td.is-date { white-space: nowrap }
+.admin-lov-picker { display: flex }
+.admin-lov-picker select { width: 100%; font-weight: 600 }
+@media (max-width: 899.98px) { .admin-lov-side { display: none } }
+@media (min-width: 900px) { .admin-lov-picker { display: none } }.admin-page > *, .admin-period-row > * { min-width: 0 }
+.admin-segmented { max-width: 100% }
+.admin-legend i.is-auth { background: var(--color-accent) }
+.admin-legend i.is-other { background: color-mix(in srgb, var(--color-ink) 55%, var(--color-surface)) }

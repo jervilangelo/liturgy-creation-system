@@ -13,6 +13,14 @@ export const ADMIN_ROLES = ['scripture_reader', 'service_leader'] as const
 export type AdminRole = (typeof ADMIN_ROLES)[number]
 export const ROLE_NAME: Record<AdminRole, string> = { scripture_reader: 'Scripture/Creed Reader', service_leader: 'Service Leader' }
 
+/** Every person list managed in the Admin Console (assignment analytics covers the first two). */
+export const LOV_ROLES = ['service_leader', 'scripture_reader', 'preacher', 'music_lead', 'pastoral_prayer', 'communion_fencing', 'exhortation'] as const
+export type LovRole = (typeof LOV_ROLES)[number]
+export const LOV_ROLE_NAME: Record<LovRole, string> = {
+  service_leader: 'Service Leader', scripture_reader: 'Scripture/Creed Reader', preacher: 'Preacher', music_lead: 'Music Leader',
+  pastoral_prayer: 'Pastoral Prayer', communion_fencing: 'Communion Fencing', exhortation: 'CPP Exhortation',
+}
+
 export interface SheetValue {
   formattedValue?: string
   effectiveValue?: { numberValue?: number; stringValue?: string; boolValue?: boolean }
@@ -21,6 +29,14 @@ export interface SheetRow {
   values?: SheetValue[]
 }
 
+/** Song positions, as the schedule sync writes them (column-A labels in rows 40 to 48). */
+export const SONG_ROWS = {
+  preparatory: 'song1', 'congregational 1': 'song2', 'congregational 2': 'song3', 'congregational 3 (confession)': 'song4',
+  'congregational 4 (thanksgiving)': 'song5', 'congregational 5 (before sermon)': 'song6', 'congregational 6 (response)': 'song7',
+  'introduced new song 1 (cpp)': 'cppSong1', 'introduced new song 2 (cpp)': 'cppSong2',
+} as const
+export type SongSlot = (typeof SONG_ROWS)[keyof typeof SONG_ROWS]
+
 export interface ServiceEntry {
   date: string
   /** Column letter in the sheet, for checking a value by hand. */
@@ -28,6 +44,8 @@ export interface ServiceEntry {
   cancelled: boolean
   /** Exactly as written; null when blank or a placeholder such as "TBA". */
   cells: Record<AdminRole, string | null>
+  /** Song titles as written, when the worksheet has song rows for this service. */
+  songs?: Partial<Record<SongSlot, string>>
 }
 export interface HistoryIssue {
   kind: 'invalid-date' | 'out-of-order' | 'duplicate-date' | 'multiple-names'
@@ -58,6 +76,10 @@ export function parseRevised(rows: SheetRow[]): ParsedHistory {
   const leaderRow = find((s) => s === 'service leader')
   const readerRow = find((s) => s === 'scripture/creed reader' || s === 'scripture reader')
   if (leaderRow < 0 || readerRow < 0) throw new HistoryFormatError('The Revised worksheet no longer has "Service Leader" and "Scripture/Creed Reader" labels in column B.')
+  const songRows = rows.flatMap((r, i) => {
+    const slot = SONG_ROWS[text(r.values?.[0]).toLowerCase().replace(/\s+/g, ' ') as keyof typeof SONG_ROWS]
+    return slot ? [[i, slot] as const] : []
+  })
   const header = rows[1]?.values ?? []
   const issues: HistoryIssue[] = []
   const dates: { col: number; day: number }[] = []
@@ -101,7 +123,16 @@ export function parseRevised(rows: SheetRow[]): ParsedHistory {
     const reader = cell(readerRow)
     const leader = cell(leaderRow)
     const cancelled = CANCELLED.test(text(rows[0]?.values?.[col])) || [reader, leader].some((v) => v !== null && CANCELLED.test(v))
-    services.push({ date, column, cancelled, cells: { scripture_reader: cancelled && reader && CANCELLED.test(reader) ? null : reader, service_leader: cancelled && leader && CANCELLED.test(leader) ? null : leader } })
+    const entry: ServiceEntry = { date, column, cancelled, cells: { scripture_reader: cancelled && reader && CANCELLED.test(reader) ? null : reader, service_leader: cancelled && leader && CANCELLED.test(leader) ? null : leader } }
+    if (songRows.length) {
+      const songs: Partial<Record<SongSlot, string>> = {}
+      for (const [row, slot] of songRows) {
+        const t = text(rows[row]?.values?.[col])
+        if (t && !PLACEHOLDER.test(t)) songs[slot] = t
+      }
+      if (Object.keys(songs).length) entry.songs = songs
+    }
+    services.push(entry)
   }
   return { services, issues }
 }
@@ -109,7 +140,12 @@ export function parseRevised(rows: SheetRow[]): ParsedHistory {
 // ---- people and names ----
 
 export interface VolunteerRoleState {
-  role: AdminRole
+  role: LovRole
+  /** How this list shows the person, when it differs from their name. */
+  label?: string | null
+  /** Position in this list (falls back to the person's own order). */
+  order?: number | null
+  updatedAt?: string | null
   active: boolean
   from: string | null
   until: string | null
@@ -233,7 +269,7 @@ export interface PersonRow {
   volunteerId: string | null
   name: string
   active: boolean | null
-  roles: AdminRole[]
+  roles: LovRole[]
   reader: number
   leader: number
   total: number
