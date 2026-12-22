@@ -28,6 +28,16 @@ const STATIC: Record<Variant, Record<'light' | 'dark', { src: string; srcSet: st
   },
 }
 
+/**
+ * Each lockup's own coordinate system (its master SVG viewBox). It is on the drawing from the first
+ * render, so the artwork always scales into its box, in every engine, before and after the
+ * animation data arrives; mountReveal sets the same viewBox.
+ */
+const VIEWBOX: Record<Variant, { box: string; align: string }> = {
+  stacked: { box: '0 0 344.66 336.28', align: 'xMidYMid meet' },
+  horizontal: { box: '0 0 937.85 256', align: 'xMinYMid meet' },
+}
+
 const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
 const subscribeReduced = (fn: () => void) => {
   reducedQuery?.addEventListener('change', fn)
@@ -138,7 +148,7 @@ export function AnimatedLogo({ variant, mode, holdMs = 5000, className = '' }: {
   return (
     <span ref={box} role="img" aria-label={APP_NAME} className={`animated-logo animated-logo-${variant} ${className}`}>
       {animate ? (
-        <svg ref={svg} aria-hidden="true" focusable="false" className="animated-logo-art" />
+        <svg ref={svg} viewBox={VIEWBOX[variant].box} preserveAspectRatio={VIEWBOX[variant].align} width="100%" height="100%" aria-hidden="true" focusable="false" className="animated-logo-art" />
       ) : (
         <img src={still.src} srcSet={still.srcSet} alt="" draggable={false} className="animated-logo-art" />
       )}

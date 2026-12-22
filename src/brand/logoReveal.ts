@@ -91,7 +91,7 @@ export function mountReveal(svg: SVGSVGElement, data: RevealData): Reveal {
   const prefix = `reveal-${++instances}`
   const id = (name: string) => `${prefix}-${name}`
   const ids = { disc: id('disc'), globe: id('globe-lines'), name: id('name-lines'), script: id('script-pen'), soft: id('soft') }
-  svg.setAttribute('viewBox', `0 0 ${FW} ${FH}`)
+  svg.setAttribute('viewBox', `0 0 ${FW} ${FH}`) // the same frame AnimatedLogo renders (the lockup's master viewBox)
   svg.textContent = ''
   const defs = el('defs', {}, svg)
   const stage = el('g', { transform: `translate(${origin[0]} ${origin[1]}) scale(${scale})` }, svg)

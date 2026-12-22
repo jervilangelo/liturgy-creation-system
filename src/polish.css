@@ -423,9 +423,10 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
    so the reveal, its resting frame and the still image occupy exactly the same space. */
 .animated-logo { display: inline-block; flex-shrink: 0; max-width: 100%; line-height: 0; vertical-align: top }
 .animated-logo-art { display: block; width: 100%; height: 100%; overflow: visible; object-fit: contain; user-select: none }
-.animated-logo-stacked { height: 160px; aspect-ratio: 344.66 / 336.28 }
+/* Both dimensions explicit (the lockup is 344.66 x 336.28), so no engine has to derive the width. */
+.animated-logo-stacked { width: calc(160px * 344.66 / 336.28); height: 160px }
 .animated-logo-horizontal { width: 176px; aspect-ratio: 937.85 / 256 }
 .animated-logo-horizontal .animated-logo-art { object-position: left center }
 @media (max-height: 560px) {
-  .animated-logo-stacked { height: 112px }
+  .animated-logo-stacked { width: calc(112px * 344.66 / 336.28); height: 112px }
 }
