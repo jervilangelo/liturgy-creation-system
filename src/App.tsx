@@ -44,6 +44,8 @@ type PreviewTab = 'text' | 'poster' | 'song'
 // The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
 const SongPreview = lazy(() => import('./components/song/SongPreview'))
+/** Song Preview stays switched off until YouTube search is set up (VITE_SONG_PREVIEW=on). */
+const SONG_PREVIEW_ON = import.meta.env.VITE_SONG_PREVIEW === 'on'
 const AvailabilitySheet = lazy(() => import('./components/rotation/AvailabilitySheet').then((m) => ({ default: m.AvailabilitySheet })))
 const isRole = (id: string): id is Role => id === 'serviceLeader' || id === 'scriptureReader'
 
@@ -357,12 +359,16 @@ export default function App({ onSignOut, module, active = true }: {
                     id={`tab-${tab}`}
                     aria-selected={previewTab === tab}
                     aria-controls={`panel-${tab}`}
+                    disabled={tab === 'song' && !SONG_PREVIEW_ON}
+                    title={tab === 'song' && !SONG_PREVIEW_ON ? 'Song Preview isn’t available yet' : undefined}
+                    aria-label={tab === 'song' && !SONG_PREVIEW_ON ? 'Song Preview, not available yet' : undefined}
                     onClick={() => {
+                      if (tab === 'song' && !SONG_PREVIEW_ON) return
                       setPreviewTab(tab)
                       if (tab === 'song') setSongOpened(true)
                     }}
                     className={
-                      'h-10 whitespace-nowrap rounded px-2.5 sm:h-9 text-[13px] font-medium transition-colors ' +
+                      'h-10 whitespace-nowrap rounded px-2.5 sm:h-9 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted ' +
                       (previewTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
                     }
                   >
