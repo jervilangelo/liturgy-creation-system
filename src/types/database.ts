@@ -377,6 +377,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      volunteer_lov: { Args: Record<PropertyKey, never>; Returns: Json }
       save_music_schedule: {
         Args: { p_month: string; p_services: Json; p_version: number; p_confirm: Json }
         Returns: number

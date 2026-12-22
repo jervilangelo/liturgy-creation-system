@@ -54,6 +54,8 @@
     { "source": "/kids-ministry", "destination": "/index.html" },
     { "source": "/kids-ministry/(.*)", "destination": "/index.html" },
     { "source": "/resources", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/(.*)", "destination": "/index.html" },
     { "source": "/resources/(.*)", "destination": "/index.html" },
     { "source": "/study-area", "destination": "/index.html" },
     { "source": "/study-area/(.*)", "destination": "/index.html" },

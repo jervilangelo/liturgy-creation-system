@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useVolunteerLists } from '../services/volunteers'
 import { supabase } from '../lib/supabase'
 import type { FieldValues, TemplateId } from '../types/liturgy'
 import type { Database } from '../types/database'
@@ -102,21 +103,23 @@ export function useRotation(date: string, templateId: TemplateId, values: FieldV
     [values.serviceLeader, values.scriptureReader],
   )
   const ready = !!history && !!declarations
+  // The lists can change while the page is open (Admin Console): recompute when they do.
+  const lists = useVolunteerLists()
   const suggestions = useMemo(
-    () => (enabled && ready ? recommendAll(date, templateId, history, declarations, current) : null),
-    [enabled, ready, date, templateId, history, declarations, current],
+    () => (enabled && ready && lists ? recommendAll(date, templateId, history, declarations, current) : null),
+    [enabled, ready, date, templateId, history, declarations, current, lists],
   )
   /** A chosen member declared unavailable, with the best replacement who is not them. */
   const conflicts = useMemo(() => {
     const out: Partial<Record<Role, ReturnType<typeof recommend>>> = {}
-    if (!enabled || !ready) return out
+    if (!enabled || !ready || !lists) return out
     for (const role of ROLES) {
       if (!hasConflict(current[role], date, declarations)) continue
       const other = role === 'serviceLeader' ? current.scriptureReader : current.serviceLeader
       out[role] = recommend(role, date, templateId, history, declarations, other, current[role])
     }
     return out
-  }, [enabled, ready, date, templateId, history, declarations, current])
+  }, [enabled, ready, date, templateId, history, declarations, current, lists])
 
   /** Re-reads declarations just before finalizing; returns the roles whose choice is now unavailable. */
   const revalidate = useCallback(

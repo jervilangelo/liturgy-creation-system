@@ -1,6 +1,6 @@
 import { ChevronDown, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { LISTS } from '../config/assignments'
+import { isVolunteerRole, optionsFor, useVolunteerLists } from '../services/volunteers'
 import type { FieldDefinition } from '../types/liturgy'
 
 interface Props {
@@ -29,6 +29,10 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
   const state = invalid ? 'border-danger ' : 'border-control hover:border-faint focus:border-accent '
   const a11y = { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined }
   const name = label ?? field.formLabel
+  useVolunteerLists() // the Service Leader and Reader lists can change while the page is open
+  const options = field.kind === 'select' && field.list ? optionsFor(field.list) : []
+  // Someone saved in an assignment but no longer listed (deactivated in the Admin Console) stays shown.
+  const stale = !!field.list && isVolunteerRole(field.list) && !!value && !options.includes(value)
   const hasValue = value !== ''
 
   const clearButton = hasValue && (
@@ -79,7 +83,8 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
               className={`${controlBase}${state}cursor-pointer appearance-none pl-3 ${hasValue ? 'pr-16' : 'pr-9 text-faint'}`}
             >
               <option value="">Select…</option>
-              {LISTS[field.list!].map((option) => (
+              {stale && <option value={value} className="text-ink">{value} · No longer listed</option>}
+              {options.map((option) => (
                 <option key={option} value={option} className="text-ink" disabled={unavailable?.has(option)}>
                   {unavailable?.has(option) ? `${option} · Unavailable` : option}
                 </option>
@@ -94,6 +99,11 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
         )}
         {clearButton}
       </div>
+      {stale && (
+        <p className="mt-1.5 text-[13px] text-notice-ink">
+          {value} is no longer listed for this role. Review this assignment; it is kept until you change it.
+        </p>
+      )}
       {note}
       {invalid && (
         <p id={errorId} className="mt-1.5 text-[13px] text-danger">

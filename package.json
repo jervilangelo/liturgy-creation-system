@@ -12,6 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "account:provision": "node scripts/provision-account.mjs",
+    "admin:provision": "node scripts/provision-admin.mjs",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts",
     "db:push": "supabase db push"
   },

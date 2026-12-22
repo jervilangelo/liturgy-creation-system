@@ -105,11 +105,16 @@ export type Verification =
  * Checks the password with Supabase Auth. Only a definite "wrong credentials" answer counts as a
  * failure; rate limits, outages and timeouts are service errors that give the attempt back.
  */
-export async function verifyPassword(config: GuardConfig, username: string, password: string): Promise<Verification> {
+export function verifyPassword(config: GuardConfig, username: string, password: string): Promise<Verification> {
+  return passwordGrant(config, usernameToEmail(username), password)
+}
+
+/** The same check for an account signed in by email (Admin Console). */
+export async function passwordGrant(config: GuardConfig, email: string, password: string): Promise<Verification> {
   const res = await fetch(`${config.url}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: config.publishableKey, 'content-type': 'application/json' },
-    body: JSON.stringify({ email: usernameToEmail(username), password }),
+    body: JSON.stringify({ email, password }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
   if (!res) return { result: 'error' }

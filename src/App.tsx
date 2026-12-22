@@ -23,7 +23,7 @@ import { useSongLibrary } from './hooks/useSongLibrary'
 import { useRotation } from './hooks/useRotation'
 import { RotationHint } from './components/rotation/RotationHint'
 import { RotationToolbar } from './components/rotation/RotationToolbar'
-import { LISTS } from './config/assignments'
+import { optionsFor, useVolunteerLists } from './services/volunteers'
 import { ROLE_LABEL, isUnavailable, type Role } from './utils/rotation'
 import { LiturgyConflictError, type SavedLiturgy } from './services/liturgyRepository'
 import { copyText } from './utils/clipboard'
@@ -80,11 +80,12 @@ export default function App({ onSignOut, module, active = true }: {
 
   const template = TEMPLATES[draft.templateId]
   const rotation = useRotation(draft.date, draft.templateId, draft.values)
+  useVolunteerLists() // re-render when the Admin Console changes the Service Leader or Reader lists
   const [availabilityOpen, setAvailabilityOpen] = useState(false)
   const assist = rotation.available
     ? {
         unavailable: (id: string) =>
-          isRole(id) && rotation.enabled ? new Set(LISTS[id].filter((m) => isUnavailable(m, draft.date, rotation.declarations))) : undefined,
+          isRole(id) && rotation.enabled ? new Set(optionsFor(id).filter((m) => isUnavailable(m, draft.date, rotation.declarations))) : undefined,
         note: (id: string) =>
           isRole(id) ? (
             <RotationHint

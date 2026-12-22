@@ -142,3 +142,8 @@
 - Reusable lyrics library, ESV Scripture with reference checking, vector PDF export and printing
 - Next: the Communion Sunday template, once its reference is available; kerning in PDF text
 
+## Admin Console ✅
+
+- [x] Private `/admin` console with separate administrator accounts, server-enforced sign-in cooldowns and per-tab sessions
+- [x] Service Leader and Scripture/Creed Reader lists in the database, managed without a redeploy, with aliases and an audit log
+- [x] Read-only assignment analytics from the Service Planning spreadsheet: distribution, monthly trends, fair share, upcoming warnings, profiles, history and reports

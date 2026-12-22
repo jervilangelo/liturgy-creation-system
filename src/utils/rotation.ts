@@ -1,4 +1,4 @@
-import { LISTS } from '../config/assignments'
+import { eligibleOn, optionsFor } from '../services/volunteers'
 import { TEMPLATES, templateFields } from '../config/templates'
 import type { TemplateId } from '../types/liturgy'
 import { addDays } from './dateUtils'
@@ -45,7 +45,7 @@ export interface Declaration {
 export const rotationActive = (date: string) => date >= ROTATION_START
 export const roleApplies = (role: Role, templateId: TemplateId) => templateFields(TEMPLATES[templateId]).includes(role)
 /** Everyone who can be declared unavailable: both lists, each name once, in list order. */
-export const rotationMembers = () => [...new Set([...LISTS.serviceLeader, ...LISTS.scriptureReader])]
+export const rotationMembers = () => [...new Set([...optionsFor('serviceLeader'), ...optionsFor('scriptureReader')])]
 export const isUnavailable = (member: string, date: string, declarations: readonly Declaration[]) =>
   declarations.some((d) => d.member === member && d.start <= date && date <= d.end)
 const weeksBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / WEEK)
@@ -88,14 +88,16 @@ export function rankCandidates(
   declarations: readonly Declaration[],
   otherRole?: string,
 ): Candidate[] {
-  const list = LISTS[role]
+  // The role's list as the Admin Console has it, limited to people eligible on this date.
+  const list = eligibleOn(role, date)
+  if (!list.length) return []
   const done = served(history, role, date)
   const from = addDays(date, -7 * WINDOW_WEEKS)
   const to = addDays(date, 7 * (WINDOW_WEEKS - 1))
   const inWindow = done.filter((s) => s.date > from && s.date <= to)
   const share = new Map<string, number>()
   for (const s of inWindow) {
-    const present = list.filter((m) => !isUnavailable(m, s.date, declarations))
+    const present = eligibleOn(role, s.date).filter((m) => !isUnavailable(m, s.date, declarations))
     for (const m of present) share.set(m, (share.get(m) ?? 0) + 1 / present.length)
   }
   const shift = ((weeksBetween(ROTATION_START, date) % list.length) + list.length) % list.length
@@ -200,10 +202,10 @@ export function rotationStats(
   const period = done.filter((s) => s.date >= from && s.date <= today)
   const share = new Map<string, number>()
   for (const s of period) {
-    const present = LISTS[role].filter((m) => !isUnavailable(m, s.date, declarations))
+    const present = eligibleOn(role, s.date).filter((m) => !isUnavailable(m, s.date, declarations))
     for (const m of present) share.set(m, (share.get(m) ?? 0) + 1 / present.length)
   }
-  return LISTS[role].map((member) => ({
+  return optionsFor(role).map((member) => ({
     member,
     count: period.filter((s) => s.assignments[role] === member).length,
     share: share.get(member) ?? 0,

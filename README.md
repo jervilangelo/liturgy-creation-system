@@ -545,6 +545,79 @@ A cooldown never signs anyone out. It only affects new sign-ins from that client
 
 **Limitation: the direct Supabase path.** The publishable key is public, so anyone can still call Supabase Auth's password endpoint directly and skip `/api/login`. That path is limited only by Supabase's native rate limit, 30 sign-in requests per 5 minutes per IP. To close it, the account's Supabase password must become a long random secret held only by the server, with `/api/login` checking the team's password against a hash. Changing the account password with `npm run account:provision` signs out every device, so this needs a planned switch. See the open items in the latest change report.
 
+## Admin Console
+
+A private management console at `/admin`. The workspace has no link to it: type the address.
+- **What it does:**
+  - manage the Service Leader and Scripture/Creed Reader lists;
+  - link historical spreadsheet names to people;
+  - analyse how assignments are spread across volunteers;
+  - export reports.
+- **Pages:** Overview, Volunteer Management (with a profile per person) and Assignment History.
+
+### Administrators
+
+Administrators are their own Supabase Auth users, listed in `public.workspace_admins`. The shared `eccmplanning` account is never an administrator, and its password can't open the console.
+
+To add an administrator, or reset one's password, run this from the repository with the Supabase CLI signed in and linked:
+
+```bash
+npm run admin:provision
+```
+
+The script asks for the administrator's email and a password of at least 14 characters at hidden prompts. It creates or updates the account and grants access. Nothing is stored in the repository, in Vercel or in the browser, and there's no public registration.
+
+### Sign-in and sessions
+- **Sign-in:** `POST /api/admin?action=login` uses the same server-enforced cooldowns as the workspace (see [Sign-in protection](#sign-in-protection)), with separate counters. A correct password for an account that isn't an administrator counts as a failure, and the session it created is revoked.
+- **Separate session:** the console's Supabase client keeps its session under its own key, in `sessionStorage`. It never touches the workspace session, and it ends when the tab is closed.
+- **Time limits:** after 30 minutes without activity, or 8 hours in all, it returns to the admin sign-in. Signing out of the console doesn't sign anyone out of the workspace.
+- **Nothing shows before the check:** the console renders nothing until the database confirms the account is an administrator (`admin_guard()`), so a deep link like `/admin/volunteers` shows only the sign-in.
+
+### Security model
+
+Migration `20261224090000_admin_console.sql` is additive; no existing table changes.
+- **Tables:** `workspace_volunteers`, `workspace_volunteer_roles`, `workspace_volunteer_aliases` and `workspace_admin_audit_log` all have RLS on. Only administrators can read them, and nobody can write them directly.
+- **Changes:** every change goes through `admin_save_volunteer`, `admin_set_volunteer_active`, `admin_reorder_volunteers`, `admin_add_alias` or `admin_remove_alias`. Each checks administrator access and writes the audit row in the same transaction, with the administrator's email, the action, the person and the before and after values.
+- **What Liturgy Planning reads:** it uses `volunteer_lov()`, which gives the planning account the active names, roles and eligibility dates only, never notes, aliases or the audit log.
+- **Unavailability:** administrators may also read declared unavailability, to warn about conflicts. They can't change it.
+- **API check:** `/api/admin` checks administrator access on the server for every request (`is_workspace_admin()` with the caller's own token). It never trusts the browser.
+- **Keys:** no service-role key is used in the browser. Search engines are told not to index the site (see [Private software](#private-software)), but that isn't relied on for protection.
+
+### Dynamic Service Leader and Scripture/Creed Reader lists
+- **Where the lists come from:** the lists formerly in `src/config/assignments.ts` were copied into the database by the migration, in the same order and with the same names. The migration can run again safely.
+- **How Liturgy Planning stays current:** it reads the lists when it opens, when the window regains focus and every five minutes. Changes need no redeploy.
+- **If the lists can't load:** it keeps the lists that shipped with the app.
+- **Only these two lists:** Preacher, Music Lead, prayers, Communion fencing and CPP exhortation still come from `src/config/assignments.ts`.
+- **Deactivating:** a person, or one role, can be deactivated. That removes them from the dropdowns and from suggestions, but keeps their history.
+- **Saved liturgies:** these keep the names they were saved with. A saved name no longer listed stays selected, with a warning to review it.
+- **Renaming:** a rename keeps the old name as a historical name, and moves the person's declared unavailability to the new name.
+- **Eligibility dates:** the optional "eligible from" date limits suggestions and fair-share comparisons to dates on or after it.
+- **The suggestion engine:** it is otherwise unchanged. It still balances on finalized liturgies.
+
+### Assignment history (read only)
+- **Source:** the Service Planning spreadsheet (`MINISTRY_SCHEDULE_SPREADSHEET_ID`), worksheet **Revised** (gid `1894640268`; a copy is found by its title). It is read with the read-only Sheets scope, never written, and cached for five minutes per server. **Refresh Data** reads it again.
+- **Layout, verified December 2026:**
+  - service dates are in row 2 from column D;
+  - Service Leader and Scripture/Creed Reader are in the rows whose column-B labels say so (rows 8 and 9);
+  - "Cancelled" in row 1 marks a cancelled service.
+
+  The sheet covers 1 February 2026 to 31 January 2027.
+- **Dates:**
+  - the five January columns after 27 December 2026 hold 2026 dates meant as 2027, and are read as 2027. That is the same confirmed exception the schedule sync uses;
+  - any other out-of-order or repeated date is flagged under Data quality and not counted.
+- **Counting rules:**
+  - Scripture and Creed reading share one field, so they are one role, "Scripture/Creed Reader";
+  - cancelled services are left out;
+  - blank cells and placeholders ("TBA", "-", "?") are unfilled;
+  - each service, role and person counts once;
+  - one person in both roles on a Sunday counts as two role assignments and one Sunday;
+  - assignments on or after today (Asia/Manila) are upcoming and are never called completed.
+- **Matching names to people:**
+  - only an exact name match counts, ignoring case, extra spaces and full stops, or a historical name an administrator linked;
+  - short names such as "Eder" or "Ptr. Mark" stay under **Unmatched Historical Names** until an administrator links them. The console may suggest a person when exactly one name fits, but never links one by itself;
+  - a historical name belongs to one person only.
+- **Fair share:** each filled service is shared among the people eligible that day. Without eligibility dates, everyone is treated as eligible for the whole period, and the console says so. The figures describe scheduling only.
+- **Reports:** the summary, Reader, Leader and history CSVs (made safe against spreadsheet formulas), the PDF (`ECCM-Assignment-Report-<period>.pdf`) and Print all follow the filters. Administrative notes are never included.
 ## Environment variables
 
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).

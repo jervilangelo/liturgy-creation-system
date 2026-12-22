@@ -14,6 +14,7 @@ import { useModule, type Module } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
 import { setLogoIntroSession } from './brand/logoIntro'
+import { startVolunteerSync } from './services/volunteers'
 
 // A module whose code cannot be downloaded says so inside its own frame, with Try Again.
 const failedShell = (module: Module) => ({
@@ -71,6 +72,8 @@ export default function Root() {
 
 function Workspace() {
   const module = useModule()
+  // Service Leader and Reader lists from the Admin Console, kept current while the app is open.
+  useEffect(() => startVolunteerSync(), [])
   const independent = module === 'study' || module === 'worship' || module === 'bulletin' || module === 'misc' || module === 'kids' || module === 'resources'
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
