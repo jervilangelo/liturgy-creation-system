@@ -1,0 +1,81 @@
+/* Song Preview (SongPreview.tsx), inside the Liturgy Planning preview card. */
+.song-preview { display: grid; gap: 12px; min-width: 0 }
+.sp-search { display: flex; gap: 8px; min-width: 0 }
+.sp-search-field { position: relative; flex: 1 1 auto; min-width: 0; display: flex }
+.sp-search-field svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--color-faint); pointer-events: none }
+.sp-search-field input {
+  width: 100%; min-width: 0; height: 40px; padding: 0 12px 0 34px; border: 1px solid var(--color-control); border-radius: 10px;
+  background: var(--color-surface); color: var(--color-ink); font-size: 14px;
+}
+.sp-search-field input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent) }
+.sp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto;
+  height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--color-line);
+  background: var(--color-surface); color: var(--color-ink); font-size: 13px; font-weight: 550; white-space: nowrap; text-decoration: none;
+  transition: background-color 140ms, border-color 140ms;
+}
+.sp-btn:hover:not(:disabled) { background: var(--color-raised); border-color: var(--color-control) }
+.sp-btn:disabled { opacity: .5 }
+.sp-btn:focus-visible, .sp-segment button:focus-visible, .sp-results button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px }
+.sp-btn-primary { height: 40px; padding: 0 16px; background: var(--color-accent); border-color: transparent; color: var(--color-on-accent, #1d1a14) }
+.sp-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 88%, black); border-color: transparent }
+.sp-icon { width: 34px; padding: 0 }
+.sp-alert { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: var(--color-notice-bg); border: 1px solid var(--color-notice-line); color: var(--color-notice-ink, var(--color-ink)) }
+.sp-link { font-weight: 600; color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px }
+
+/* 16:9 player; YouTube's own controls, branding and fullscreen stay as they are. */
+.yt-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0d0d0f; isolation: isolate }
+.yt-host, .yt-host > iframe, .yt-host > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
+.yt-placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; font-size: 13px; color: #c9c6bf; background: radial-gradient(120% 90% at 50% 0%, #26241f, #0d0d0f) }
+
+.sp-now { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 48px }
+.sp-now-text { min-width: 0 }
+.sp-now-position { font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted) }
+.sp-now-title { font-size: 15px; font-weight: 640; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sp-now-video { font-size: 12.5px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sp-now-actions { display: flex; flex-wrap: wrap; gap: 6px }
+.sp-muted, .sp-note { font-size: 13px; color: var(--color-muted) }
+
+.sp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.sp-steps { display: flex; gap: 4px }
+.sp-segment { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--color-raised) }
+.sp-segment button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; font-weight: 550; color: var(--color-muted); white-space: nowrap }
+.sp-segment button[aria-selected='true'] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .06) }
+
+.sp-list { display: grid; border: 1px solid var(--color-line); border-radius: 12px; overflow: hidden }
+.sp-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--color-line) }
+.sp-list li:last-child { border-bottom: 0 }
+.sp-list li.is-current { background: var(--color-accent-soft) }
+.sp-list-icon { display: grid; place-items: center; color: var(--color-accent) }
+.sp-list-text { min-width: 0 }
+.sp-list-title { font-size: 14px; font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sp-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--color-muted) }
+.sp-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-raised); color: var(--color-muted) }
+.sp-tag.is-preferred { background: color-mix(in srgb, #d6a028 18%, var(--color-surface)); color: var(--color-ink) }
+
+.sp-results { display: grid; gap: 4px }
+.sp-results button { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 6px; border-radius: 10px; text-align: left }
+.sp-results button:hover, .sp-results li.is-current button { background: var(--color-raised) }
+.sp-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: var(--color-raised); color: var(--color-muted) }
+.sp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.sp-thumb-play { position: absolute; right: 5px; bottom: 5px; padding: 3px; box-sizing: content-box; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff }
+.sp-result-text { display: grid; min-width: 0; gap: 2px }
+.sp-result-title { font-size: 13.5px; font-weight: 560; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.sp-result-channel { font-size: 12px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sp-empty { display: flex; align-items: center; gap: 8px; justify-content: center; padding: 18px 8px; text-align: center; font-size: 13px; color: var(--color-muted) }
+
+/* Narrow panels: actions move under the title; labels shorten. */
+@container song-preview (max-width: 420px) {
+  .sp-hide-narrow { display: none }
+  .sp-results button { grid-template-columns: 96px minmax(0, 1fr) }
+}
+.song-preview { container: song-preview / inline-size }
+@media (max-width: 380px) {
+  .sp-bar { justify-content: stretch }
+  .sp-segment { flex: 1 1 auto }
+  .sp-segment button { flex: 1 1 0; justify-content: center; padding: 0 6px }
+}
+@container song-preview (max-width: 440px) {
+  .sp-list li > .sp-btn { width: 34px; padding: 0 }
+  .sp-list li > .sp-btn .sp-btn-label { display: none }
+}

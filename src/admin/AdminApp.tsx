@@ -16,6 +16,8 @@ import { LovPage } from './LovPage'
 import { SongsPage } from './SongsPage'
 import { HealthPage } from './HealthPage'
 import { SecurityPage } from './SecurityPage'
+import { AccountsPage } from './AccountsPage'
+import { PlannersPage } from './PlannersPage'
 import './admin.css'
 
 const IDLE_MS = 30 * 60_000
@@ -172,6 +174,8 @@ function Console({ label, onSignOut }: { label: string; onSignOut: () => void })
       <AdminLayout view={view} onSignOut={onSignOut}>
         {view.page === 'overview' && <WorkspaceOverview />}
         {view.page === 'analytics' && <Overview />}
+        {view.page === 'accounts' && <AccountsPage />}
+        {view.page === 'planners' && <PlannersPage />}
         {view.page === 'lovs' && <LovPage list={view.list} />}
         {view.page === 'songs' && <SongsPage song={view.song} />}
         {view.page === 'health' && <HealthPage />}

@@ -152,3 +152,8 @@
 - [x] Song Library Analytics from the SongList, finalized liturgies, the Service Planning song rows and the chords folder (read only)
 - [x] System Health with connection tests, availability history and synchronization activity
 - [x] Security Logs with aggregated events, incidents in observation mode, administrator-applied temporary restrictions and retention
+- [x] Song Preview: Sunday setlist, embedded YouTube player, search and links, preferred recordings
+- [x] Account Management (login accounts, passwords, activation, sign out everywhere) and Planner Profiles with circular pictures
+- [x] Collaboration indicator rebuilt (no overlap, accurate +N, full list) and planner arrival notifications
+- [x] Philippine Time clock with a holiday calendar from verified proclamations
+- [x] Study Area annotations kept in memory only, with download prompts

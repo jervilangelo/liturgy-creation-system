@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Edition } from '../../../shared/editions'
 import { ESV_COPYRIGHT, type Passage } from '../../../shared/scripture'
-import type { Study } from '../../services/studies'
+import { markExported, type Study } from '../../services/studies'
 import { commentary, sources, type Commentary, type Selection } from '../../services/commentary'
 import { exportLimit } from '../../utils/studyExport'
 import { makeLayout, fingerprint, type Layout } from '../../utils/studyLayout'
@@ -88,7 +88,7 @@ export default function StudyExport({ study, passage, edition, selection, close 
           <button className="study-btn" onClick={close}>
             Back to study
           </button>
-          <button className={primaryButton + ' study-primary'} disabled={!ready} onClick={() => window.print()}>
+          <button className={primaryButton + ' study-primary'} disabled={!ready} onClick={() => { window.print(); markExported() }}>
             Download PDF
           </button>
         </div>

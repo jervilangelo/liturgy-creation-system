@@ -1,6 +1,8 @@
+import { Check } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { EDITOR_NAMES } from '../../collab/identity'
+import { usePlanners } from '../../services/planners'
 import { primaryButton, secondaryButton } from '../ActionButtons'
+import { Avatar } from '../Avatar'
 
 interface Props {
   open: boolean
@@ -8,17 +10,22 @@ interface Props {
   onSave: (name: string) => void
   /** Present when a name already exists (changing it); absent on first open. */
   onCancel?: () => void
+  /** Why the dialog opened on its own, such as a remembered profile that was deactivated. */
+  notice?: string | null
 }
 
 const OTHER = '__other'
 
 /** Who is planning on this device? Shown to others in presence and editing indicators. */
-export function EditorNameDialog({ open, current, onSave, onCancel }: Props) {
+export function EditorNameDialog({ open, current, onSave, onCancel, notice }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const known = (EDITOR_NAMES as readonly string[]).includes(current ?? '')
-  const [choice, setChoice] = useState<string>(current ? (known ? current : OTHER) : '')
-  const [custom, setCustom] = useState(known ? '' : (current ?? ''))
+  const planners = usePlanners()
+  const profile = planners.find(current)
+  const known = !!profile && profile.active
+  // A remembered profile that was deactivated is not preselected: the planner chooses again.
+  const [choice, setChoice] = useState<string>(current ? (known ? profile!.name : profile ? '' : OTHER) : '')
+  const [custom, setCustom] = useState(current && !profile ? current : '')
 
   useEffect(() => {
     const d = ref.current
@@ -28,16 +35,12 @@ export function EditorNameDialog({ open, current, onSave, onCancel }: Props) {
   }, [open])
 
   const name = choice === OTHER ? custom.trim() : choice
-  const option = (value: string, label: string) => (
-    <label
-      key={value}
-      className={
-        'flex h-10 cursor-pointer items-center rounded-md border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40 ' +
-        (choice === value ? 'border-ink bg-surface font-medium' : 'border-line bg-ground hover:border-control')
-      }
-    >
+  const option = (value: string, label: string, picture: string | null, generic = false) => (
+    <label key={value} className={'planner-option' + (choice === value ? ' is-selected' : '')}>
       <input type="radio" name="editor-name" value={value} checked={choice === value} onChange={() => setChoice(value)} className="sr-only" />
-      {label}
+      <Avatar name={label} src={picture} size={32} generic={generic} />
+      <span className="planner-option-name">{label}</span>
+      <span className="planner-option-check" aria-hidden="true">{choice === value && <Check size={13} strokeWidth={2.5} />}</span>
     </label>
   )
 
@@ -49,7 +52,7 @@ export function EditorNameDialog({ open, current, onSave, onCancel }: Props) {
         e.preventDefault()
         onCancel?.()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-surface p-5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.14)] backdrop:bg-black/30"
+      className="planner-dialog m-auto w-[calc(100%-2rem)] max-w-[30rem] rounded-lg bg-surface p-5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.14)] backdrop:bg-black/30"
     >
       <form
         onSubmit={(e) => {
@@ -63,11 +66,12 @@ export function EditorNameDialog({ open, current, onSave, onCancel }: Props) {
         <p className="mt-1 text-sm text-muted">
           Your name shows other planners who is online and editing. It is remembered on this device.
         </p>
+        {notice && <p className="mt-3 rounded-md border border-notice-line bg-notice-bg px-3 py-2 text-[13px] text-notice-ink">{notice}</p>}
         <fieldset className="mt-4">
           <legend className="sr-only">Your name</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {EDITOR_NAMES.map((n) => option(n, n))}
-            {option(OTHER, 'Other')}
+          <div className="planner-options">
+            {planners.active.map((p) => option(p.name, p.name, planners.picture(p.name)))}
+            {option(OTHER, 'Other', null, true)}
           </div>
         </fieldset>
         {choice === OTHER && (

@@ -14,6 +14,7 @@ import { runHealthChecks } from '../server/health.js'
 import { readSongs, sheetsConfig } from '../server/googleSheets.js'
 import { chordFiles, driveConfig } from '../server/googleDrive.js'
 import { LOGIN_MESSAGES, type LoginResponse, type LoginStatus } from '../shared/loginPolicy.js'
+import { AccountError, audit, checkReauth, createAccount, issueReauth, listAccounts, revokeSessions, setActive, setPassword, type AccountKind } from '../server/accounts.js'
 
 /**
  * Admin Console endpoints.
@@ -113,9 +114,95 @@ async function songs(request: Request): Promise<Response> {
   return json({ songs: list.s, chords: chords.ok ? chords.c.files : null, chordsError: chords.ok ? null : chords.e, fetchedAt: new Date().toISOString() })
 }
 
+/** The administrator's own email and label, from their token and the registry. */
+async function whoAmI(token: string): Promise<{ email: string; label: string } | null> {
+  const config = guardConfig()
+  if (!config) return null
+  const res = await fetch(`${config.url}/auth/v1/user`, { headers: { apikey: config.publishableKey, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }).catch(() => null)
+  const user = res?.ok ? ((await res.json()) as { email?: string }) : null
+  return user?.email ? { email: user.email.toLowerCase(), label: user.email.toLowerCase() } : null
+}
+
+/**
+ * Re-entering the administrator password before sensitive account changes. Uses the same
+ * cooldowns as the admin sign-in (its own counters), and ends the session the check creates.
+ */
+async function reauth(request: Request, adminId: string, token: string): Promise<Response> {
+  const config = guardConfig()
+  if (!config) return unavailable()
+  const me = await whoAmI(token)
+  if (!me) return json({ error: 'Your session ended. Sign in again.' }, 401)
+  const body = (await request.json().catch(() => null)) as { password?: unknown } | null
+  const password = typeof body?.password === 'string' ? body.password : ''
+  if (!password || password.length > 512) return json({ error: 'Enter your administrator password.' }, 400)
+  const keys = guardKeys(config, clientAddress(request), `reauth\n${me.email}`)
+  const begin = await beginAttempt(config, keys).catch(() => null)
+  if (!begin) return unavailable()
+  if (!begin.allowed) return cooldown(begin.retryAt, begin.serverNow)
+  const check = await passwordGrant(config, me.email, password)
+  if (check.result === 'success') await revokeSession(process.env, check.session.access_token)
+  await finishAttempt(config, keys, begin.attempt, check.result === 'success' ? 'success' : check.result === 'invalid' ? 'failure' : 'error').catch(() => {})
+  if (check.result === 'error') return unavailable()
+  if (check.result === 'invalid') {
+    await securityObserve(request, { kind: 'admin-reauth-failed', category: 'authentication', severity: 'medium', status: 401, signal: 'admin_denied', action: 'blocked', account: me.email })
+    return begin.retryAt ? cooldown(begin.retryAt, begin.serverNow) : json({ error: 'That password is not correct.' }, 401)
+  }
+  return json({ reauth: issueReauth(config, adminId), validFor: 600 })
+}
+
+/** Login account management. Every change needs a recent re-authentication and is audited. */
+async function accounts(request: Request, action: string, adminId: string, token: string): Promise<Response> {
+  const config = guardConfig()
+  if (!config) return unavailable()
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  if (!body) return json({ error: 'Missing details.' }, 400)
+  if (!checkReauth(config, adminId, body.reauth)) return json({ error: 'Confirm your administrator password to continue.', code: 'reauth' }, 403)
+  const me = await whoAmI(token)
+  if (!me) return json({ error: 'Your session ended. Sign in again.' }, 401)
+  const admin = { id: adminId, label: me.label }
+  const id = typeof body.id === 'string' && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null
+  try {
+    if (action === 'account-create') {
+      const kind: AccountKind = body.kind === 'admin' ? 'admin' : 'workspace'
+      if (kind === 'admin' && body.confirmAdmin !== true) return json({ error: 'Confirm that this account should be an administrator.' }, 400)
+      const account = await createAccount(config, { identifier: String(body.identifier ?? ''), kind, password: String(body.password ?? ''), active: body.active !== false }, me.label)
+      await audit(config, admin, 'account.create', account.email, { kind, active: account.active })
+      return json({ account })
+    }
+    if (!id) return json({ error: 'Choose an account.' }, 400)
+    if (action === 'account-password') {
+      const account = await setPassword(config, id, String(body.password ?? ''), body.revoke === true)
+      await audit(config, admin, 'account.password', account.email, { sessionsRevoked: body.revoke === true })
+      return json({ account })
+    }
+    if (action === 'account-status') {
+      const account = await setActive(config, id, body.active === true, adminId)
+      await audit(config, admin, account.active ? 'account.activate' : 'account.deactivate', account.email, { active: account.active })
+      return json({ account })
+    }
+    if (action === 'account-revoke') {
+      const ended = await revokeSessions(config, id)
+      await audit(config, admin, 'account.sessions.revoke', id, { sessions: ended })
+      return json({ ended })
+    }
+  } catch (e) {
+    if (e instanceof AccountError) return json({ error: e.message }, e.status)
+    console.error('accounts:', (e as Error).message)
+    return json({ error: 'The account could not be updated. Try again.' }, 500)
+  }
+  return json({ error: 'Unknown action.' }, 400)
+}
+
 export async function POST(request: Request): Promise<Response> {
   const action = new URL(request.url).searchParams.get('action')
   if (action === 'login') return login(request)
+  if (action === 'reauth' || action?.startsWith('account-')) {
+    const limited = rateLimit(request, 'admin-accounts', action === 'reauth' ? 10 : 20)
+    if (!limited.ok) return json({ error: 'Too many requests. Wait a moment and try again.' }, 429, { 'retry-after': String(limited.retryAfter) })
+    const auth = await authorizeAdmin(request)
+    if (!auth.ok) return json({ error: auth.error }, auth.status)
+    return action === 'reauth' ? reauth(request, auth.userId, auth.token) : accounts(request, action, auth.userId, auth.token)
+  }
   if (action === 'health' || action === 'health-report') {
     const limited = rateLimit(request, 'admin-health', action === 'health' ? 6 : 20)
     if (!limited.ok) return json({ error: 'Too many checks. Wait a moment and try again.' }, 429, { 'retry-after': String(limited.retryAfter) })
@@ -134,6 +221,19 @@ export async function POST(request: Request): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const action = new URL(request.url).searchParams.get('action')
   if (action === 'status') return status(request)
+  if (action === 'accounts') {
+    const limited = rateLimit(request, 'admin-accounts-list', 30)
+    if (!limited.ok) return json({ error: 'Too many requests. Wait a moment and try again.' }, 429, { 'retry-after': String(limited.retryAfter) })
+    const auth = await authorizeAdmin(request)
+    if (!auth.ok) return json({ error: auth.error }, auth.status)
+    const config = guardConfig()
+    if (!config) return unavailable()
+    try {
+      return json({ accounts: await listAccounts(config), me: auth.userId })
+    } catch (e) {
+      return json({ error: e instanceof AccountError ? e.message : 'The accounts could not be loaded.' }, e instanceof AccountError ? e.status : 500)
+    }
+  }
   if (action === 'songs' || action === 'client') {
     const limited = rateLimit(request, 'admin-' + action, 20)
     if (!limited.ok) return json({ error: 'Too many requests. Wait a moment and try again.' }, 429, { 'retry-after': String(limited.retryAfter) })

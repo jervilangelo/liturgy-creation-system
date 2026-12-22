@@ -5,6 +5,8 @@ import type { AuditEntry, HistoryData } from './data'
 export type AdminView =
   | { page: 'overview' }
   | { page: 'analytics' }
+  | { page: 'accounts' }
+  | { page: 'planners' }
   | { page: 'lovs'; list?: string }
   | { page: 'songs'; song?: string }
   | { page: 'health' }
@@ -22,6 +24,8 @@ export function parseAdminPath(pathname = location.pathname, search = location.s
   if (profile) return { page: 'profile', id: profile[1] }
   if (path === '/admin/volunteers') return { page: 'volunteers' }
   if (path === '/admin/analytics') return { page: 'analytics' }
+  if (path === '/admin/accounts') return { page: 'accounts' }
+  if (path === '/admin/planners') return { page: 'planners' }
   if (path === '/admin/lovs') return { page: 'lovs', list: q.get('list') ?? undefined }
   if (path === '/admin/songs') return { page: 'songs', song: q.get('song') ?? undefined }
   if (path === '/admin/health') return { page: 'health' }
@@ -33,7 +37,7 @@ export function parseAdminPath(pathname = location.pathname, search = location.s
 export function adminHref(view: AdminView): string {
   if (view.page === 'profile') return `${base}/admin/volunteers/${view.id}`
   if (view.page === 'volunteers') return `${base}/admin/volunteers`
-  if (view.page === 'analytics' || view.page === 'health' || view.page === 'security') return `${base}/admin/${view.page}`
+  if (view.page === 'analytics' || view.page === 'health' || view.page === 'security' || view.page === 'accounts' || view.page === 'planners') return `${base}/admin/${view.page}`
   if (view.page === 'lovs') return `${base}/admin/lovs${view.list ? '?list=' + encodeURIComponent(view.list) : ''}`
   if (view.page === 'songs') return `${base}/admin/songs${view.song ? '?song=' + encodeURIComponent(view.song) : ''}`
   if (view.page === 'assignments') {

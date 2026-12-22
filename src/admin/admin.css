@@ -243,7 +243,7 @@
   .admin-field { display: grid; gap: 5px; border: 0; padding: 0; margin: 0; min-width: 0 }
   .admin-field > span, .admin-field > legend, .admin-field-label { font-size: 13px; font-weight: 600 }
   .admin-field small { font-size: 12px; color: var(--color-muted) }
-  .admin-dialog :is(input:not([type='checkbox']), textarea) { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-control); border-radius: 9px; background: var(--color-surface); color: var(--color-ink); font-size: 14px; width: 100% }
+  .admin-dialog :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), textarea) { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-control); border-radius: 9px; background: var(--color-surface); color: var(--color-ink); font-size: 14px; width: 100% }
   .admin-dialog textarea { padding: 8px 10px }
   .admin-dialog :is(input, textarea):focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent) }
   .admin-role-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0 }
@@ -466,3 +466,62 @@
 .admin-segmented { max-width: 100% }
 .admin-legend i.is-auth { background: var(--color-accent) }
 .admin-legend i.is-other { background: color-mix(in srgb, var(--color-ink) 55%, var(--color-surface)) }
+
+/* ---- Account Management and Planner Profiles ---- */
+@media screen {
+  .admin-planners { display: grid; border: 1px solid var(--color-line); border-radius: 14px; overflow: hidden; background: var(--color-surface) }
+  .admin-planners li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--color-line) }
+  .admin-planners li:last-child { border-bottom: 0 }
+  .admin-planners li.is-off { background: color-mix(in srgb, var(--color-raised) 50%, transparent) }
+  .admin-planners li.is-off .avatar { opacity: .55; filter: grayscale(.6) }
+  .admin-planner-text { display: grid; gap: 3px; min-width: 0 }
+  .admin-planner-text strong { font-size: 15px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .admin-planner-text .admin-muted { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+  .admin-planners .admin-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px }
+
+  .admin-crop { width: min(620px, calc(100vw - 24px)) }
+  .admin-crop-start { display: grid; justify-items: center; gap: 12px; padding: 12px 0; text-align: center }
+  .admin-crop-work { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start }
+  .admin-crop-stage { position: relative; width: 280px; height: 280px; border-radius: 14px; overflow: hidden; touch-action: none; cursor: grab; background: repeating-conic-gradient(var(--color-raised) 0 25%, var(--color-surface) 0 50%) 0 0 / 16px 16px }
+  .admin-crop-stage:active { cursor: grabbing }
+  .admin-crop-stage:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px }
+  .admin-crop-stage canvas { display: block }
+  /* Everything outside the circle is dimmed: what stays visible is what the workspace shows. */
+  .admin-crop-mask { position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 200px rgb(10 10 12 / .55), inset 0 0 0 2px rgb(255 255 255 / .9) }
+  .admin-crop-side { display: grid; gap: 14px; align-content: start }
+  .admin-crop-previews { display: flex; align-items: center; gap: 14px }
+  .admin-crop-previews canvas { display: block }
+  .admin-crop input[type='range'] { width: 100%; accent-color: var(--color-accent) }
+
+  .admin-accounts .admin-account-id { font-weight: 600; overflow-wrap: anywhere }
+  .admin-accounts .admin-tag { margin-left: 8px }
+  .admin-accounts .admin-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px }
+  .admin-kind { display: inline-flex; align-items: center; gap: 5px }
+  .admin-kind svg { color: var(--color-accent) }
+  .admin-password { position: relative; display: flex }
+  .admin-password input { padding-right: 44px !important }
+  .admin-password .admin-icon-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%) }
+  .admin-strength { font-size: 12.5px; color: var(--color-muted) }
+  .admin-strength.is-ok { color: var(--color-success) }
+  .admin-warn-check { padding: 8px 10px; border-radius: 9px; background: color-mix(in srgb, #d08a10 12%, var(--color-surface)) }
+  .admin-dialog fieldset.admin-field { display: grid; gap: 4px }
+  .admin-dialog fieldset.admin-field .admin-check { align-items: flex-start; font-size: 13.5px }
+  .admin-dialog fieldset.admin-field .admin-check input { margin-top: 3px }
+
+  @media (max-width: 639.98px) {
+    .admin-planners li { grid-template-columns: auto minmax(0, 1fr) }
+    .admin-planners .admin-row-actions { grid-column: 1 / -1; justify-content: flex-start }
+    .admin-crop-work { grid-template-columns: minmax(0, 1fr); justify-items: center }
+    .admin-crop-side { width: 100% }
+    /* Accounts become cards, each value keeping its label. */
+    .admin-accounts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+    .admin-accounts tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--color-line) }
+    .admin-accounts :is(th, td) { display: block; padding: 0; border: 0 }
+    .admin-accounts tbody th { grid-column: 1 / -1; font-size: 15px }
+    .admin-accounts td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--color-muted) }
+    .admin-accounts td.admin-row-actions { grid-column: 1 / -1; justify-content: flex-start; padding-top: 4px }
+    .admin-accounts .admin-tag { margin: 4px 6px 0 0 }
+  }
+}
+.admin-dialog input[type='radio'] { width: 16px; height: 16px; flex: 0 0 auto; accent-color: var(--color-accent) }
+.admin-icon-btn.is-placeholder { visibility: hidden }

@@ -64,3 +64,25 @@ describe('monitoring', () => {
     expect(syncs).toEqual([['succeeded', null], ['failed', 'Sheet locked']])
   })
 })
+
+describe('workspace accounts created in the Admin Console', () => {
+  const as = (email: string, member: boolean | 'error') => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url === 'https://sb.test/auth/v1/user') return Response.json({ email })
+      if (url.endsWith('/rpc/is_planning_account')) return member === 'error' ? new Response('{}', { status: 500 }) : Response.json(member)
+      if (url.startsWith('https://sb.test/rest/v1/rpc/')) return Response.json({ restricted: false })
+      return new Response('{}', { status: 404 })
+    }))
+  }
+  it('lets an active one use the workspace API', async () => {
+    as('youth@eccm-liturgy.invalid', true)
+    expect(await authorize(req('youth-active'))).toMatchObject({ ok: true, email: 'youth@eccm-liturgy.invalid' })
+  })
+  it('refuses a deactivated one, or any account when the check fails', async () => {
+    as('youth@eccm-liturgy.invalid', false)
+    expect(await authorize(req('youth-inactive'))).toMatchObject({ ok: false, status: 403 })
+    as('other@eccm-liturgy.invalid', 'error')
+    expect(await authorize(req('other-error'))).toMatchObject({ ok: false, status: 403 })
+  })
+})

@@ -417,7 +417,55 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
 
 /* Live presence: a soft halo in the dot's own color; the sidebar row layout is in workspace.css. */
 .presence-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent) }
-.presence-rail { display: none }
+/* In the header: "● Live · 4 editors online" then the avatars, all on one row. */
+.presence-row { display: flex; align-items: center; gap: 6px; min-width: 0 }
+.presence-status {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; min-width: 44px; padding: 0 8px; border-radius: 6px;
+  font-size: 14px; color: var(--color-muted); transition: background-color 150ms, color 150ms;
+}
+.presence-status:hover { background: var(--color-raised); color: var(--color-ink) }
+.presence-text { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap }
+.presence-state { font-weight: 500; color: var(--color-ink) }
+.presence-count { color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap }
+.presence-count::before { content: '· ' }
+.presence-count-short { display: none }
+.presence-avatars { --presence-avatar: 24px; display: flex; align-items: center; column-gap: 4px; flex: 0 0 auto }
+.presence-avatar {
+  position: relative; flex: 0 0 auto; display: grid; place-items: center;
+  width: var(--presence-avatar); height: var(--presence-avatar); padding: 0; border-radius: 50%;
+  transition: transform 160ms cubic-bezier(.32,.72,0,1);
+}
+.presence-avatar .avatar { --avatar-size: var(--presence-avatar) !important }
+.presence-avatar:hover { transform: translateY(-1px) }
+.presence-avatar:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px }
+.presence-more {
+  background: var(--color-raised); color: var(--color-ink);
+  font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+/* The planner's name on hover or keyboard focus (touch: tapping opens the full list). */
+.presence-avatar[data-name]:is(:hover, :focus-visible)::after {
+  content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 40;
+  background: var(--color-ink); color: var(--color-surface); font-size: 11.5px; font-weight: 500; letter-spacing: 0;
+}
+@media (min-width: 640px) { .presence-status { height: 36px; padding: 0 10px } }
+/* Narrower headers keep the status and the count; the full list is one tap away. */
+/* In the header the avatars would crowd the controls: the sidebar (1200px+) and the list show them. */
+.app-header .presence-avatars { display: none }
+@media (max-width: 899px) {
+  .presence-count-long { display: none }
+  .presence-count-short { display: inline }
+  /* The dot and the accessible label carry the state; the word returns on wider screens. */
+  .presence-status:has(.presence-count) .presence-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .presence-count::before { content: none }
+}
+@media (max-width: 480px) {
+  .presence-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .presence-count::before { content: none }
+}
+@media (prefers-reduced-motion: reduce) { .presence-avatar { transition: none } .presence-avatar:hover { transform: none } }
 
 /* Animated logo (src/components/AnimatedLogo.tsx): a fixed box from the lockup's own proportions,
    so the reveal, its resting frame and the still image occupy exactly the same space. */
@@ -430,3 +478,154 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
 @media (max-height: 560px) {
   .animated-logo-stacked { width: calc(112px * 344.66 / 336.28); height: 112px }
 }
+/* Planner arrival notices (ArrivalToasts.tsx): Notification Center style, below the header. */
+.arrival-stack {
+  position: fixed; z-index: 45; right: max(16px, env(safe-area-inset-right)); top: calc(76px + env(safe-area-inset-top));
+  display: grid; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none;
+}
+.arrival-toast {
+  pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 12px; border-radius: 16px; border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-ink);
+  box-shadow: 0 10px 30px rgb(0 0 0 / .14), 0 1px 2px rgb(0 0 0 / .06);
+  backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+  animation: arrival-in 260ms cubic-bezier(.32,.72,0,1) both;
+}
+.arrival-toast.is-leaving { animation: arrival-out 200ms ease-in both }
+.arrival-avatar { position: relative; display: inline-grid }
+.arrival-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-success); box-shadow: 0 0 0 2px var(--color-surface) }
+.arrival-text { display: grid; gap: 1px; min-width: 0; line-height: 1.3 }
+.arrival-text strong { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.arrival-text span { font-size: 12px; color: var(--color-muted) }
+.arrival-close { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--color-muted) }
+.arrival-close:hover { background: var(--color-raised); color: var(--color-ink) }
+.arrival-close:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px }
+@keyframes arrival-in { from { opacity: 0; transform: translateY(-8px) scale(.98) } }
+@keyframes arrival-out { to { opacity: 0; transform: translateY(-6px) scale(.98) } }
+@media (max-width: 639px) { .arrival-stack { top: calc(62px + env(safe-area-inset-top)); left: 50%; right: auto; transform: translateX(-50%) } }
+@media (prefers-reduced-motion: reduce) { .arrival-toast, .arrival-toast.is-leaving { animation-duration: 1ms } }
+:root[data-ui-theme='glass'] .arrival-toast { background: color-mix(in srgb, var(--color-surface) 72%, transparent) }
+
+/* "Who is planning?": one card per planner, picture, name and a selected check. */
+.planner-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px }
+.planner-option {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 30px 7px 8px;
+  border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-ground); cursor: pointer;
+  font-size: 14px; transition: border-color 150ms, background-color 150ms;
+}
+.planner-option:hover { border-color: var(--color-control) }
+.planner-option.is-selected { border-color: var(--color-accent); background: var(--color-accent-soft); font-weight: 560 }
+.planner-option:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px }
+.planner-option-name { min-width: 0; line-height: 1.25; overflow-wrap: anywhere }
+.planner-option-check { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--color-surface) }
+.planner-option.is-selected .planner-option-check { background: var(--color-accent) }
+.planner-option .avatar svg { color: var(--color-muted) }
+.planner-dialog fieldset { max-height: min(52dvh, 420px); overflow-y: auto; padding: 2px; margin: 14px -2px 0 }
+@media (max-width: 380px) { .planner-options { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* Philippine Time clock (PhClock.tsx): a quiet header control, fixed-width digits so the header never shifts. */
+.ph-clock-button {
+  display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 9px; border-radius: 6px;
+  font-size: 14px; color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background-color 150ms;
+}
+.ph-clock-button:hover, .ph-clock-button[aria-expanded='true'] { background: var(--color-raised) }
+.ph-clock-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px }
+.ph-clock-zone { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; color: var(--color-muted) }
+.ph-clock-time { font-weight: 520; min-width: 6.3ch; text-align: right }
+@media (min-width: 640px) { .ph-clock-button { height: 36px } }
+@media (max-width: 1023px) { .ph-clock-zone { display: none } .ph-clock-time { min-width: 0 } }
+
+.mini-calendar {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; width: 320px;
+  display: grid; gap: 12px; padding: 14px; border-radius: 16px;
+  border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink);
+  box-shadow: 0 18px 44px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .06);
+  transform-origin: top right; animation: mini-cal-in 180ms cubic-bezier(.32,.72,0,1) both;
+}
+:root[data-ui-theme='glass'] .mini-calendar { background: color-mix(in srgb, var(--color-surface) 80%, transparent); backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%) }
+@keyframes mini-cal-in { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
+.mini-cal-now { display: grid; gap: 1px; padding-bottom: 10px; border-bottom: 1px solid var(--color-line) }
+.mini-cal-time { font-size: 22px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15 }
+.mini-cal-time span { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--color-muted) }
+.mini-cal-date { font-size: 13px; color: var(--color-muted) }
+.mini-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.mini-cal-nav h2 { font-size: 14.5px; font-weight: 640; letter-spacing: -.01em }
+.mini-cal-nav > div { display: flex; align-items: center; gap: 2px }
+.mini-cal-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--color-muted) }
+.mini-cal-today { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--color-ink); border: 1px solid var(--color-line) }
+.mini-cal-icon:hover, .mini-cal-today:hover { background: var(--color-raised); color: var(--color-ink) }
+.mini-cal-grid { display: grid; gap: 2px }
+.mini-cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; justify-items: center }
+.mini-cal-row > [role='columnheader'] { font-size: 11px; font-weight: 600; color: var(--color-muted); height: 20px; line-height: 20px }
+.mini-cal-row > [role='gridcell'] { display: grid; place-items: center; width: 100% }
+.mini-cal-day {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--color-ink);
+  transition: background-color 120ms;
+}
+.mini-cal-day:hover { background: var(--color-raised) }
+.mini-cal-day:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px }
+.mini-cal-day.is-sunday, .mini-cal-row .is-sunday { color: color-mix(in srgb, var(--color-ink) 62%, var(--color-danger)) }
+.mini-cal-day.is-outside { color: var(--color-faint) }
+.mini-cal-day.is-selected { box-shadow: inset 0 0 0 1.5px var(--color-accent) }
+.mini-cal-day.is-today { background: #e0a93b; color: #1d1a14; font-weight: 700 }
+.mini-cal-day.is-today:hover { background: #d59c2c }
+.mini-cal-day .mini-cal-dot { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%) }
+.mini-cal-day.is-today .mini-cal-dot { box-shadow: 0 0 0 1.5px #e0a93b }
+.mini-cal-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto }
+.mini-cal-dot.is-regular { background: #d93a2b }
+.mini-cal-dot.is-special-non-working { background: #c78b12 }
+.mini-cal-dot.is-special-working { background: #2f6fbd }
+.mini-cal-dot.is-local { opacity: .55; box-shadow: inset 0 0 0 1px currentColor }
+:root.dark .mini-cal-dot.is-regular, [data-theme='dark'] .mini-cal-dot.is-regular { background: #ff7a6b }
+.mini-cal-detail { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--color-raised); min-height: 56px }
+.mini-cal-detail-date { font-size: 12.5px; font-weight: 600 }
+.mini-cal-holiday { display: flex; gap: 8px; align-items: flex-start }
+.mini-cal-holiday .mini-cal-dot { margin-top: 6px }
+.mini-cal-holiday-name { font-size: 13.5px; font-weight: 600 }
+.mini-cal-muted { font-size: 12px; color: var(--color-muted) }
+.mini-cal-muted a { color: inherit; text-decoration: underline; text-underline-offset: 2px }
+.mini-cal-note { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--color-muted) }
+.mini-cal-note svg { flex: 0 0 auto; margin-top: 2px }
+.mini-cal-upcoming h3 { font-size: 11.5px; font-weight: 640; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 4px }
+.mini-cal-upcoming ul { display: grid }
+.mini-cal-upcoming button { display: grid; grid-template-columns: auto 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 6px; border-radius: 8px; text-align: left; font-size: 13px }
+.mini-cal-upcoming button:hover { background: var(--color-raised) }
+.mini-cal-up-date { color: var(--color-muted); font-variant-numeric: tabular-nums }
+.mini-cal-up-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mini-cal-up-type { font-size: 11.5px; color: var(--color-muted) }
+.mini-cal-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--color-line); font-size: 11.5px; color: var(--color-muted) }
+.mini-cal-legend span { display: inline-flex; align-items: center; gap: 5px }
+/* Phones: a sheet just under the header, inside the safe area. */
+@media (max-width: 639px) {
+  .mini-calendar {
+    position: fixed; top: calc(58px + env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    width: auto; max-height: calc(100dvh - 70px - env(safe-area-inset-top)); overflow-y: auto; transform-origin: top center;
+  }
+  .mini-cal-day { width: 40px; height: 40px }
+}
+@media (prefers-reduced-motion: reduce) { .mini-calendar { animation: none } }
+/* Very narrow phones: the clock moves into the navigation drawer rather than crowd the header. */
+.rail-clock { display: none }
+@media (max-width: 479px) {
+  .app-header .ph-clock { display: none }
+  .rail-clock { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 6px 12px; border-radius: 10px; background: var(--color-raised); font-size: 13px; color: var(--color-muted) }
+}
+
+/* Study Area: annotations are temporary (in memory only). */
+.study-temp-note { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: var(--color-muted) }
+.study-temp-note > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.study-temp-note svg { flex: 0 0 auto }
+
+.study-identity { min-width: 0 }
+.study-temp-note { flex: 1 1 auto; max-width: 100% }
+.study-temp-note > span { min-width: 0 }
+@media (max-width: 900px) {
+  .study-identity { flex-wrap: wrap }
+  .study-temp-note { flex-basis: 100%; align-items: flex-start }
+  .study-temp-note > span { white-space: normal; overflow: visible }
+  .study-temp-note svg { margin-top: 2px }
+}
+
+/* Browsers give fieldsets min-width: min-content, so a long song title could widen a phone layout. */
+fieldset { min-width: 0 }

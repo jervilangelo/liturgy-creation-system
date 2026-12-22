@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Bell, CalendarRange, LayoutDashboard, ListChecks, LogOut, Music, PanelLeft, ShieldAlert, ShieldCheck, Users, X } from 'lucide-react'
+import { Activity, BarChart3, Bell, KeyRound, UserRoundPen, CalendarRange, LayoutDashboard, ListChecks, LogOut, Music, PanelLeft, ShieldAlert, ShieldCheck, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Appearance } from '../components/Appearance'
 import { BrandLogo } from '../components/BrandLogo'
@@ -13,6 +13,8 @@ const GROUPS: { name: string; items: NavItem[] }[] = [
     { page: 'assignments', label: 'Assignment History', icon: CalendarRange },
   ] },
   { name: 'Management', items: [
+    { page: 'accounts', label: 'Account Management', icon: KeyRound },
+    { page: 'planners', label: 'Planner Profiles', icon: UserRoundPen },
     { page: 'volunteers', label: 'Volunteer Management', icon: Users },
     { page: 'lovs', label: 'LOV Management', icon: ListChecks },
   ] },

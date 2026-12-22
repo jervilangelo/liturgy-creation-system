@@ -1,5 +1,6 @@
 import { formatServiceDate } from '../utils/dateUtils'
 import { Appearance } from './Appearance'
+import { PhClock } from './PhClock'
 import { Blocks, BookOpen, LibraryBig, CalendarDays, ClipboardList, Music2, Newspaper, Check, ChevronDown, LayoutGrid, LogOut, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
@@ -97,6 +98,7 @@ function ModuleRail({ module, savedDate, open, onClose, onSignOut }: {
     <>
       <div ref={ref} id="module-rail" className={'module-rail print:hidden' + (open ? ' is-open' : '')}>
         <AnimatedLogo variant="horizontal" mode="once" className="rail-brand" />
+        <div className="rail-clock">Philippine Time<PhClock /></div>
         <nav aria-label="Workspaces">
           {MODULES.map(({ id, label }) => {
             const Icon = icons[id]
@@ -174,7 +176,7 @@ export function Header({ onSignOut, status, module, savedDate }: { savedDate?: s
           ) : (
             <h1 className="text-[15px] sm:text-[17px] font-semibold tracking-tight">{APP_NAME}</h1>
           )}
-          <div className="ml-auto flex items-center gap-1">{status}<Appearance /></div>
+          <div className="ml-auto flex items-center gap-1">{status}<PhClock /><Appearance /></div>
           {onSignOut && (
             <button
               type="button"
@@ -183,7 +185,7 @@ export function Header({ onSignOut, status, module, savedDate }: { savedDate?: s
               className="header-signout inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink"
             >
               <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Sign out</span>
+              <span className="hidden min-[1100px]:inline">Sign out</span>
             </button>
           )}
         </div>

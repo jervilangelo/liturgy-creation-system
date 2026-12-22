@@ -180,7 +180,7 @@ const authed = async (q: string, init: RequestInit = {}) => {
   const res = await fetch(api(q), { ...init, headers: { ...init.headers, authorization: `Bearer ${token}`, 'content-type': 'application/json' } }).catch(() => null)
   if (!res) throw new Error('Could not reach ECCM Workspace. Check the connection and try again.')
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status}).`)
+  if (!res.ok) throw Object.assign(new Error((body as { error?: string }).error ?? `Request failed (${res.status}).`), { code: (body as { code?: string }).code ?? null, status: res.status })
   return body
 }
 
@@ -272,3 +272,59 @@ export async function openIncidents(): Promise<number> {
 export const restrictClient = (key: string, mask: string, reason: string, hours: number, own: string) => rpc('admin_restrict_client', { p_client: key, p_mask: mask, p_reason: reason, p_hours: hours, p_own_client: own })
 export const liftRestriction = (id: number) => rpc('admin_lift_restriction', { p_id: id })
 export const reviewIncident = (id: number, status: 'acknowledged' | 'resolved' | 'open') => rpc('admin_review_incident', { p_id: id, p_status: status })
+// ---- login accounts (server side, with recent re-authentication) ----
+export interface Account { id: string; email: string; username: string | null; kind: 'workspace' | 'admin'; active: boolean; createdAt: string | null; lastSignIn: string | null; shared: boolean }
+export const loadAccounts = () => authed('action=accounts') as Promise<{ accounts: Account[]; me: string }>
+let reauthToken: { token: string; until: number } | null = null
+export const hasReauth = () => !!reauthToken && reauthToken.until > Date.now() + 15_000
+export async function reauthenticate(password: string) {
+  const r = (await authed('action=reauth', { method: 'POST', body: JSON.stringify({ password }) })) as { reauth: string; validFor: number }
+  reauthToken = { token: r.reauth, until: Date.now() + r.validFor * 1000 }
+}
+const accountCall = (action: string, body: object) => {
+  if (!hasReauth()) return Promise.reject(Object.assign(new Error('Confirm your administrator password to continue.'), { code: 'reauth' }))
+  return authed(`action=${action}`, { method: 'POST', body: JSON.stringify({ ...body, reauth: reauthToken!.token }) })
+}
+export const createAccount = (a: { identifier: string; kind: 'workspace' | 'admin'; password: string; active: boolean; confirmAdmin?: boolean }) => accountCall('account-create', a) as Promise<{ account: Account }>
+export const setAccountPassword = (id: string, password: string, revoke: boolean) => accountCall('account-password', { id, password, revoke })
+export const setAccountActive = (id: string, active: boolean) => accountCall('account-status', { id, active })
+export const revokeAccountSessions = (id: string) => accountCall('account-revoke', { id }) as Promise<{ ended: number }>
+
+// ---- planner profiles (the "Who is planning?" identities) ----
+export interface Planner { id: string; display_name: string; avatar_path: string | null; is_active: boolean; display_order: number; updated_at: string }
+export async function loadPlanners(): Promise<Planner[]> {
+  if (!adminDb) return []
+  const { data, error } = await adminDb.from('planner_profiles').select('id, display_name, avatar_path, is_active, display_order, updated_at').order('display_order')
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+export const savePlanner = (p: { id?: string; name: string; active?: boolean }) => rpc<{ id: string }>('admin_save_planner', { p })
+export const reorderPlanners = (ids: string[]) => rpc('admin_reorder_planners', { p_ids: ids })
+/** Uploads a processed picture, points the planner at it, then removes the picture it replaced. */
+export async function setPlannerPicture(id: string, picture: Blob | null): Promise<void> {
+  if (!adminDb) throw new Error('Not available')
+  let path: string | null = null
+  if (picture) {
+    path = `${id}/${crypto.randomUUID()}.${picture.type === 'image/png' ? 'png' : picture.type === 'image/jpeg' ? 'jpg' : 'webp'}`
+    const { error } = await adminDb.storage.from('planner-avatars').upload(path, picture, { contentType: picture.type, cacheControl: '3600', upsert: false })
+    if (error) throw new Error(`The picture could not be uploaded. ${error.message}`)
+  }
+  let old: string | null
+  try {
+    old = await rpc<string | null>('admin_set_planner_avatar', { p_id: id, p_path: path })
+  } catch (e) {
+    if (path) await adminDb.storage.from('planner-avatars').remove([path])
+    throw e
+  }
+  if (old) await adminDb.storage.from('planner-avatars').remove([old])
+}
+const signed = new Map<string, { url: string; until: number }>()
+export async function plannerPictureUrl(path: string): Promise<string | null> {
+  if (!adminDb) return null
+  const hit = signed.get(path)
+  if (hit && hit.until > Date.now()) return hit.url
+  const { data } = await adminDb.storage.from('planner-avatars').createSignedUrl(path, 3600)
+  if (!data?.signedUrl) return null
+  signed.set(path, { url: data.signedUrl, until: Date.now() + 3000_000 })
+  return data.signedUrl
+}

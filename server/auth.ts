@@ -13,7 +13,7 @@ import { securityObserve } from './monitor.js'
  */
 export type AuthResult = { ok: true; email: string } | { ok: false; status: 401 | 403 | 503; error: string }
 
-const cache = new Map<string, { email: string; until: number }>()
+const cache = new Map<string, { email: string; member: boolean | null; until: number }>()
 const CACHE_MS = 60_000
 
 export async function authorize(request: Request, env: NodeJS.ProcessEnv = process.env): Promise<AuthResult> {
@@ -43,6 +43,7 @@ export async function authorize(request: Request, env: NodeJS.ProcessEnv = proce
   const id = createHash('sha256').update(token).digest('hex')
   const hit = cache.get(id)
   let email = hit && hit.until > Date.now() ? hit.email : null
+  let member = hit && hit.until > Date.now() ? hit.member : null
   if (!email) {
     const res = await fetch(`${url.replace(/\/$/, '')}/auth/v1/user`, {
       headers: { apikey: key, authorization: `Bearer ${token}` },
@@ -51,10 +52,21 @@ export async function authorize(request: Request, env: NodeJS.ProcessEnv = proce
     if (!res.ok) return denied(401, 'Session expired. Sign in again.')
     const user = (await res.json()) as { email?: string }
     email = user.email?.toLowerCase() ?? ''
+    // Accounts on the allowlist (the shared account) work as before. Other accounts are workspace
+    // accounts created in the Admin Console: the database answers whether they are active.
+    if (!allowed.includes(email)) {
+      const check = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/is_planning_account`, {
+        method: 'POST',
+        headers: { apikey: key, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => null)
+      member = check?.ok ? (await check.json().catch(() => null)) === true : false
+    } else member = true
     if (cache.size > 500) cache.clear()
-    cache.set(id, { email, until: Date.now() + CACHE_MS })
+    cache.set(id, { email, member, until: Date.now() + CACHE_MS })
   }
-  if (!allowed.includes(email)) return denied(403, 'This account may not use the planning tools.')
+  if (!member) return denied(403, 'This account may not use the planning tools.')
   return { ok: true, email }
 }
 

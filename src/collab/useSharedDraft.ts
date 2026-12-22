@@ -20,6 +20,7 @@ import {
   type SharedState,
 } from './draftState'
 import { sessionId } from './identity'
+import { detectArrivals, newTracker, type ArrivalTracker } from './arrivals'
 
 export type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline'
 export type SaveStatus = 'saving' | 'saved' | 'offline' | 'failed'
@@ -78,6 +79,9 @@ export function useSharedDraft(editorName: string | null) {
   const [focus, setFocusState] = useState<{ field: string; activity: Activity } | null>(null)
   /** Bumped to rebuild the channel after it closes (sleep, lost network, server restart). */
   const [channelEpoch, setChannelEpoch] = useState(0)
+  /** Planners who joined this date's session since this tab joined (for join notifications). */
+  const [arrivals, setArrivals] = useState<{ id: string; name: string; at: number }[]>([])
+  const tracker = useRef<ArrivalTracker>(newTracker())
   const retryDelay = useRef(2000)
 
   const stateRef = useRef<SharedState | null>(null)
@@ -249,7 +253,12 @@ export function useSharedDraft(editorName: string | null) {
           const m = metas.at(-1)
           if (m) list.push({ ...m, session: key, me: key === sessionId })
         }
-        if (active) setEditors(list.sort((a, b) => Number(b.me) - Number(a.me) || a.name.localeCompare(b.name)))
+        if (!active) return
+        setEditors(list.sort((a, b) => Number(b.me) - Number(a.me) || a.name.localeCompare(b.name)))
+        const at = Date.now()
+        const r = detectArrivals(tracker.current, list, nameRef.current, at)
+        tracker.current = r.tracker
+        if (r.arrivals.length) setArrivals((cur) => [...cur, ...r.arrivals.map((p) => ({ id: `${p.key}:${at}`, name: p.name, at }))].slice(-4))
       })
 
     void (async () => {
@@ -259,6 +268,8 @@ export function useSharedDraft(editorName: string | null) {
         if (!active) return
         if (status === 'SUBSCRIBED') {
           retryDelay.current = 2000
+          // Every (re)join starts with a silent baseline: nobody already here is announced.
+          tracker.current = { ...newTracker(), leftAt: tracker.current.leftAt }
           setConnection('live')
           lastTrack.current = Date.now()
           await channel.track(presencePayload())
@@ -425,6 +436,8 @@ export function useSharedDraft(editorName: string | null) {
       commit(null)
       setConnection('connecting')
       setEditors([])
+      setArrivals([])
+      tracker.current = newTracker()
       setDateState(d)
     },
     [commit, sendAll],
@@ -525,6 +538,8 @@ export function useSharedDraft(editorName: string | null) {
         void reload()
       },
       editors,
+      arrivals,
+      dismissArrival: (id: string) => setArrivals((cur) => cur.filter((a) => a.id !== id)),
       activityByField,
       conflicts: (state?.conflicts ?? {}) as Record<string, Conflict>,
       conflictCount,

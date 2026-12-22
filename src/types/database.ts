@@ -142,6 +142,18 @@ export type Database = {
         Update: { expense_date?: string; description?: string; category?: string; amount_centavos?: number; notes?: string | null; class_date?: string | null; reference?: string | null; updated_by?: string | null; updated_at?: string }
         Relationships: []
       }
+      planner_profiles: {
+        Row: { id: string; display_name: string; avatar_path: string | null; is_active: boolean; display_order: number; created_at: string; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      song_recordings: {
+        Row: { song_key: string; song_title: string; video_id: string; video_title: string | null; channel_title: string | null; updated_by: string | null; updated_at: string }
+        Insert: { song_key: string; song_title: string; video_id: string; video_title?: string | null; channel_title?: string | null; updated_by?: string | null; updated_at?: string }
+        Update: { song_title?: string; video_id?: string; video_title?: string | null; channel_title?: string | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
       bulletin_defaults: {
         Row: { key: string; value: Json; updated_by: string | null; updated_at: string }
         Insert: { key: string; value: Json; updated_by?: string | null }

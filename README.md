@@ -24,7 +24,8 @@ ECCM Workspace is **proprietary software, not an open-source project**. It is fo
 - Automated scraping, crawling and extraction of application data are prohibited.
 - Being able to open the application, or to see this source code, doesn't grant permission to reuse the code.
 - Third-party dependencies, fonts and other assets keep their own licenses. LICENSE lists them.
-- Search engines are asked not to index the site, through obots.txt, a robots meta tag and an X-Robots-Tag header. These requests only discourage well-behaved crawlers. The real protection is sign-in: every module and every /api/* endpoint requires the planning account.
+- Search engines are asked not to index the site, through 
+obots.txt, a robots meta tag and an X-Robots-Tag header. These requests only discourage well-behaved crawlers. The real protection is sign-in: every module and every /api/* endpoint requires the planning account.
 
 - **Production:** https://eccm-workspace.vercel.app. Sign in with the shared planning account. The previous address, https://eccm-liturgy.vercel.app, serves the same deployment.
 - **Prototype (no sign-in; can't reach any saved records or write to the sheet):** https://jervilangelo.github.io/liturgy-creation-system/
@@ -263,9 +264,9 @@ A read-only directory of the ministry's shared links, at /resources. It covers s
 
 ## Study Area
 
-Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. The last session for a passage reopens automatically. Choose **New Study** for independent notes on the same passage. **My Studies** supports search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
+Open **Study Area** from the module menu, a planning reference or the passage viewer. Browse the Bible at /study-area, search by reference and adjust the reader. Choose **New Study** for independent notes on the same passage. **My Studies** lists the studies of this session, for search, reopening, duplication and deletion. **Previous MOM** shows finalized reviews and identifies the service date.
 
-Studies live in IndexedDB on this browser profile. They are visible to anyone using it, even after sign-out. There is no cloud backup. Clearing site data, private browsing or storage eviction can erase studies. If storage fails, copy or print your notes before closing. Only Bible references and edition choices go through the authenticated Scripture endpoint. The app stores line offsets, geometry and a fingerprint for annotations without persisting the fetched passage. Reopening Scripture requires connectivity after a reload.
+**Annotations are temporary.** Drawings, highlights, notes and the session's studies live only in this browser tab's memory: they are never written to localStorage, sessionStorage, IndexedDB, Supabase or any cloud storage, so a reload, a new tab or another device starts clean, even on the shared account. **Export PDF** (the browser's print-to-PDF) is how a study is kept; the toolbar says so. Before signing out with work that hasn't been exported, the page offers **Download Study**, **Discard and Continue** or **Cancel**, and reloading or closing the tab triggers the browser's own warning. Signing out clears the session's studies. Earlier versions kept studies in an IndexedDB database named `eccm-personal-studies` on each browser; it is no longer read or written and is left in place, so it can be removed from each browser's site data if wanted. Only Bible references and edition choices go through the authenticated Scripture endpoint. Panel widths and commentary choices are remembered as preferences.
 
 Choose **Annotate passage** for pen (P), highlight (H), underline (U), text (T), eraser (E) or read (R). Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo while annotating. Marked pages scale as a unit. Switch to Reader for reflow on small screens. If the source changes, the app withholds marks to prevent misplaced annotations.
 
@@ -342,8 +343,9 @@ The second module, at **/service-review**, is the archive of the weekly planning
 
 ### What people see
 
-- **A name on each device:** the first time the app opens on a device, it asks "Who is planning?" (Pastor Kim, Pastor Mark, … or Other). The name is remembered on that device and can be changed from the header. Everyone shares one login, so names are self-reported labels, not separate accounts.
-- **Who's online:** the header shows **● Live · N editors online**. Click it for the list of names with initials.
+- **A name on each device:** the first time the app opens on a device, it asks "Who is planning?", with each planner's picture (or initials) and **Other** for typing a name. The list comes from **Planner Profiles** in the Admin Console. The name is remembered on that device and can be changed from the presence list; if an administrator deactivates it, the planner is asked to choose again. Everyone shares one login, so names are self-reported collaboration identities, not accounts: choosing one grants nothing.
+- **Who's online:** **● Live · N editors online** counts planners, not tabs (several tabs of one planner count once). In the sidebar (1200px and wider) the status and the circular avatars sit in separate rows, up to three avatars plus an accurate **+N**, fitted to the space available; hover or focus an avatar for the name. On narrower screens the header shows the status and count. Click either for everyone online, with pictures. The state reads Connecting, Reconnecting or Offline when not live.
+- **Arrivals:** when another planner joins the date you're planning, a small notice says "Jervil has joined us." for about four seconds. It never takes focus or blocks the form, is silent, and is never shown for yourself, for people already online when you join, for a refresh or reconnect within a minute, for extra tabs, or for someone switching names.
 - **Who's editing what:** a small note such as "Joshua is editing…" or "Jervil is selecting a song…" appears beside a field someone else is in. It disappears when they leave the field or disconnect, and stale notes expire after two minutes.
 - **Saving:** the Service card shows *Saving…*, *All changes saved* (only after the database has confirmed), *Offline · changes not synced yet*, or *Synchronization failed · Retry*.
 - **Conflicts:** if two people change the same field at the same moment, one change is saved. The other person sees "X changed this to … while you were editing", with **Keep mine** or **Use theirs**. Nothing is overwritten silently, and finalizing is blocked until every conflict is resolved.
@@ -659,12 +661,42 @@ Migrations `20261224090000_admin_console.sql` and `20261225090000_admin_intellig
 ### Retention
 
 `monitor_cleanup()` runs in small batches whenever events are recorded. It keeps health checks for 30 days, synchronization events and security events for 90 days, per-minute rate counters for one day, resolved incidents and ended restrictions for 90 days, and the administrator audit log for 365 days.
+## Song Preview (YouTube)
+
+Liturgy Planning's preview panel has a third tab, **Song Preview**, for listening to the chosen songs without leaving the workspace.
+- **Sunday Setlist:** the songs selected for the date, in service order, only for the active template, including typed CPP songs (new or reintroduced) and the Communion Song on First Sundays. It follows the live draft, so it updates with every selection, date or template change, including another planner's. Empty fields are left out, and nothing needs to be finalized.
+- **Playing:** one embedded player (the official YouTube IFrame API, loaded only when the tab is first opened) with YouTube's own controls, branding and fullscreen. Nothing plays until someone presses play. Playback pauses when the player is out of sight (another tab, the edit view on phones, another module) and stops when the date changes; the player is removed on sign-out.
+- **Finding a recording:** choosing a song plays its preferred recording if one is saved; otherwise it searches YouTube for the title (with the SongList's author, when known) and lists embeddable results to choose from — the first result is never assumed. The search field also accepts youtube.com/watch, youtu.be, embed, shorts and live links, which play directly without a search.
+- **Preferred recordings:** **Save as Preferred Recording** stores the video ID, title and channel for that song in `song_recordings` (shared by the workspace); it can be replaced or removed. No media is stored. Titles older than 30 days are refreshed from YouTube.
+- **Never changes anything else:** listening or searching doesn't select songs, update Last Sung, the SongList, the Service Planning sheet, bulletins or the completion count.
+- **Server:** `GET /api/youtube?q=` searches with YouTube Data API v3 using `YOUTUBE_API_KEY` (server only; restrict it to YouTube Data API v3). Searches run only when asked (never per keystroke or per song), are cached for 10 minutes and shared when identical, and are rate limited. `GET /api/youtube?id=` checks a pasted video through YouTube's public oEmbed endpoint and needs no key. Without the key, pasted links still play; quota exhaustion, private, removed, region-blocked and non-embeddable videos each get a clear message with **Retry**, **Find another recording** or **Open on YouTube**.
+
+## Philippine Time and holidays
+
+The header shows **PHT** and the time in Asia/Manila (UTC+8) beside the appearance button, whatever the device's time zone; it updates on the minute and when the tab is shown again. Clicking it opens a small calendar: month navigation, **Today**, keyboard navigation (arrows, Page Up/Down, Home, Escape), today in gold, the selected date outlined, holiday dots (red regular holidays, gold special non-working days, blue special working days, with labels and a legend, never colour alone), the holiday details with their proclamation, and the next three national holidays. On narrow phones the clock is in the navigation drawer. The calendar is informational: it never changes service dates, schedules or records.
+
+Holidays come from `src/data/holidays/philippines/`, one file per year, checked against the proclamation texts:
+- **2026:** Proclamation No. 1006, s. 2025; Eid'l Fitr (Proclamation No. 1189, s. 2026); Eid'l Adha (Proclamation No. 1264, s. 2026); and the 16–18 November ASEAN Summit days, which applied to the National Capital Region only (Proclamation No. 1447, s. 2026) and are marked as local.
+- **2027:** Proclamation No. 1427, s. 2026. Eid'l Fitr and Eid'l Adha 2027 are listed as pending until their own proclamations are issued.
+- **Other years** show "not yet verified" rather than an empty month.
+
+**Updating:** when a proclamation is issued or amended, edit or add that year's file from the official text (date as YYYY-MM-DD, classification as proclaimed, proclamation number, source URL and the date checked), register a new year in `index.ts`, and run `npm test` (the holiday tests check dates, weekdays and duplicates). Prefer the Official Gazette or the proclamation itself; treat third-party holiday lists as hints only.
+
+## Login accounts and planner profiles
+
+These are separate on purpose:
+- **Login accounts** (Supabase Auth) decide who can sign in. **Account Management** in the Admin Console lists them, creates workspace accounts (username) or administrator accounts (email, with an extra confirmation), changes passwords, activates or deactivates, and signs an account out on every device. Every change runs on the server with `SUPABASE_SECRET_KEY`, needs the administrator to re-enter their password (valid 10 minutes, under the same sign-in cooldowns), and is audited without the password. The last active administrator can't be deactivated, and nobody can deactivate their own account. Deactivating bans the user in Supabase Auth, ends its sessions and removes data access at once; access tokens already issued for the workspace API's allowlisted shared account expire within the token lifetime. Passwords need 12 characters (14 for administrators) with letters and numbers; a generator is included. Temporary "change at next sign-in" passwords are not supported.
+- **Planner profiles** are the names in "Who is planning?". **Planner Profiles** adds, renames, reorders, activates or deactivates them, and uploads, replaces or removes pictures. Pictures are checked by their bytes (JPG, PNG or WebP), cropped in a circular cropper, re-encoded to 512 × 512 (no metadata) and kept in the private `planner-avatars` bucket, shown through signed URLs. Every planner picture in the workspace and the console uses one circular avatar, with initials as the fallback. Changes reach open workspaces through Realtime.
+
+Neither creates the other, and a planner profile never grants access. Migration `20261226090000_profiles_accounts_media.sql` adds `workspace_accounts`, `planner_profiles` (seeded with the names that were hardcoded), the `planner-avatars` bucket and `song_recordings`, and changes `is_planning_account()` to accept active workspace accounts. The shared account keeps working throughout. **Rollback:** restore `is_planning_account()` to its email-only body (kept in a comment in the migration) and drop the new tables, functions, policies and bucket.
 ## Environment variables
 
 They're set in Vercel with `vercel env add`; see [`.env.example`](.env.example) for the full list (placeholders only).
 
 - **Browser:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SONGS_API_URL`, `VITE_SYNC_API_URL` and `VITE_BASE`.
 - **Server:** `ESV_API_KEY` (Bible passages), `AUTH_ALLOWED_EMAILS`, `SONGLIST_SPREADSHEET_ID` (the real sheet in Production; the test copy in Preview and Development), `SONGLIST_SHEET_NAME`, `KIDS_MINISTRY_SPREADSHEET_ID` (the Kids Ministry workbook; only Production may write to the live one), `RESOURCES_DIRECTORY` (the Resources links; see [Resources](#resources)), `SUPABASE_SECRET_KEY` and `AUTH_GUARD_SECRET` (sign-in protection; see [Sign-in protection](#sign-in-protection)), and `GCP_PROJECT_NUMBER` / `GCP_WORKLOAD_IDENTITY_POOL_ID` / `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` / `GCP_SERVICE_ACCOUNT_EMAIL`. The chord library also uses `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` / `GOOGLE_DRIVE_REFRESH_TOKEN` to add files, and optionally `CHORDS_DRIVE_FOLDER_ID` (see [Chord library setup](#chord-library-setup-google-drive)).
+
+Song Preview's search uses `YOUTUBE_API_KEY` (server only, never `VITE_`); without it, pasted YouTube links still play.
 
 The Admin Console's monitoring needs no new variables: it uses `SUPABASE_SECRET_KEY`, `AUTH_GUARD_SECRET`, the spreadsheet IDs, `ESV_API_KEY`, `REST_API_BIBLE` and the Drive settings that already exist, all on the server only.
 

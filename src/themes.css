@@ -131,7 +131,7 @@
       background: linear-gradient(var(--color-surface), var(--color-surface)), var(--color-ground) !important;
     }
     /* Segmented controls: a frosted track with a lifted, specular selection. */
-    :root[data-ui-theme='glass'] :is(.music-switch, .preview-card [role='tablist'], .cpp-mode, .pdf-group, .tb-group) {
+    :root[data-ui-theme='glass'] :is(.music-switch, .preview-tabs, .cpp-mode, .pdf-group, .tb-group) {
       background: color-mix(in srgb, var(--color-raised) 62%, transparent);
       box-shadow: inset 0 0 0 0.5px var(--glass-edge);
       backdrop-filter: blur(12px);

@@ -3,7 +3,6 @@ import { lazy, Suspense, useCallback, useEffect, useState, memo, useRef, type CS
 import {
   PenLine,
   Type,
-  Check,
   LibraryBig,
   BookOpen,
   Download,
@@ -12,6 +11,7 @@ import {
   Minimize2,
   PanelRight,
   Plus,
+  Info,
 } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
@@ -22,9 +22,9 @@ import {
   createStudy,
   editStudy,
   deleteStudy,
-  flush,
+  clearStudies,
+  hasUnsavedStudies,
   visitReference,
-  loadStudies,
   openStudy,
   useStudies,
   type Study,
@@ -33,7 +33,7 @@ import { Header } from '../components/Header'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ModuleLoading } from '../components/ModuleLoading'
 import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
-import { primaryButton } from '../components/ActionButtons'
+import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { PassageText } from '../components/scripture/PassageModal'
 import { Navigation } from '../components/study/Navigation'
 import { MomDisclosure, MomPane } from '../components/study/MomPane'
@@ -212,7 +212,7 @@ function Library({
 }
 
 function Workspace({ onReady }: { onReady: () => void }) {
-  const { items, current, status } = useStudies()
+  const { items, current } = useStudies()
   const active = items.find((s) => s.id === current)
   const [edition, setEdition] = useState<Edition>(preference)
   const [ref, setRef] = useState(
@@ -305,7 +305,12 @@ function Workspace({ onReady }: { onReady: () => void }) {
     }
     // Look up only on navigation, never when the local document changes.
   }, [ref, attempt, edition])
-  useEffect(() => () => flush(), [])
+  // The leave dialog's Download Study opens the export.
+  useEffect(() => {
+    const open = () => setExporting(true)
+    window.addEventListener('study:export', open)
+    return () => window.removeEventListener('study:export', open)
+  }, [])
 
   const choose = (s: Study) => {
     openStudy(s.id)
@@ -340,15 +345,9 @@ function Workspace({ onReady }: { onReady: () => void }) {
           <div className="study-identity">
             <BookOpen aria-hidden="true" className="size-5 shrink-0 text-accent" />
             <strong title={study?.title || reference}>{study?.title || reference}</strong>
-            <span role="status">
-              {status === 'Saved' ? (
-                <>
-                  <Check size={13} className="text-success" />
-                  Saved locally
-                </>
-              ) : (
-                status
-              )}
+            <span className="study-temp-note" title="Annotations are temporary. Download your study before leaving or refreshing this page.">
+              <Info size={13} aria-hidden="true" />
+              <span>Annotations are temporary. Download your study before leaving or refreshing this page.</span>
             </span>
           </div>
           {!focus && (
@@ -412,14 +411,7 @@ function Workspace({ onReady }: { onReady: () => void }) {
             </>
           )}
         </div>
-        {status === 'Unavailable' && (
-          <p role="alert" className="mb-3 rounded bg-notice-bg p-3 text-sm text-notice-ink">
-            Browser storage unavailable. Changes are only in memory. Copy your notes before leaving.
-            <button className="study-btn" onClick={loadStudies}>
-              Retry
-            </button>
-          </p>
-        )}
+
         {!focus && (
           <nav aria-label="Study panels" className="study-segments mobile-segments grid grid-cols-3 lg:hidden">
             {tabs.map((name, i) => (
@@ -605,7 +597,7 @@ function Workspace({ onReady }: { onReady: () => void }) {
                       />
                     </>
                   ) : (
-                    <p>Open a passage or a saved study to write notes.</p>
+                    <p>Open a passage to write notes.</p>
                   ))}
                 {tab === 'My Studies' && (
                   <Library
@@ -618,8 +610,8 @@ function Workspace({ onReady }: { onReady: () => void }) {
                 )}
                 {tab !== 'Commentary' && (
                   <p className="mt-3 text-xs leading-5 text-muted">
-                    Local to this browser profile. Anyone using this profile can see these studies. Clearing
-                    browser data can permanently erase them.
+                    Notes and annotations stay only in this tab and aren’t saved anywhere. Reloading or closing the
+                    page clears them, so download your study first. Other people, even on this account, never see them.
                   </p>
                 )}
               </div>
@@ -653,16 +645,48 @@ function Workspace({ onReady }: { onReady: () => void }) {
   )
 }
 
+/** Before signing out with temporary annotations that haven't been downloaded. */
+function LeaveStudyDialog({ onDownload, onDiscard, onCancel }: { onDownload: () => void; onDiscard: () => void; onCancel: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog ref={ref} aria-labelledby="leave-study-title" onCancel={(e) => { e.preventDefault(); onCancel() }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-surface p-5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.14)] backdrop:bg-black/30">
+      <h2 id="leave-study-title" className="text-base font-semibold">Download your study first?</h2>
+      <p className="mt-1 text-sm text-muted">Your annotations are temporary and will be lost when you leave this study. Download a copy before continuing.</p>
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <button type="button" className={secondaryButton} onClick={onCancel}>Cancel</button>
+        <button type="button" className={secondaryButton} onClick={onDiscard}>Discard and Continue</button>
+        <button type="button" className={primaryButton} onClick={onDownload} autoFocus>Download Study</button>
+      </div>
+    </dialog>
+  )
+}
+
 export default function StudyAreaPage({ onSignOut }: { onSignOut: () => void }) {
-  const { status } = useStudies()
   const [opened, setOpened] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const onReady = useCallback(() => setOpened(true), [])
   const entry = useModuleEntry(opened ? 'ready' : 'loading')
+  const signOut = () => {
+    if (hasUnsavedStudies()) return setLeaving(true)
+    clearStudies()
+    onSignOut()
+  }
   return (
     <div className="workspace study-page" data-module={entry.attr}>
-      <Header module="study" onSignOut={onSignOut} />
+      <Header module="study" onSignOut={signOut} />
       <ModuleLoading state={entry.state} {...MODULE_COPY.study} />
-      {status !== 'Opening' && <Workspace onReady={onReady} />}
+      <Workspace onReady={onReady} />
+      {leaving && (
+        <LeaveStudyDialog
+          onCancel={() => setLeaving(false)}
+          onDownload={() => { setLeaving(false); window.dispatchEvent(new Event('study:export')) }}
+          onDiscard={() => { setLeaving(false); clearStudies(); onSignOut() }}
+        />
+      )}
     </div>
   )
 }

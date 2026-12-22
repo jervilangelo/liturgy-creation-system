@@ -1,4 +1,5 @@
-import { ClipboardList, Image, Copy, Eye, PencilLine } from 'lucide-react'
+import { ClipboardList, Image, Copy, Eye, Music, PencilLine } from 'lucide-react'
+import { useWide } from './hooks/useWide'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ModuleLoading } from './components/ModuleLoading'
 import { MODULE_COPY, useModuleEntry } from './components/moduleEntry'
@@ -8,6 +9,8 @@ import { useEditorName } from './collab/identity'
 import { ActionButtons, primaryButton } from './components/ActionButtons'
 import { PresenceIndicator, SaveStatus } from './components/collab/CollabStatus'
 import { EditorNameDialog } from './components/collab/EditorNameDialog'
+import { ArrivalToasts } from './components/collab/ArrivalToasts'
+import { usePlanners } from './services/planners'
 import { CompletionIndicator } from './components/CompletionIndicator'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ReminderHeader } from './components/ReminderHeader'
@@ -34,10 +37,11 @@ import { resolvedValue } from './utils/fieldValues'
 import type { TemplateId } from './types/liturgy'
 
 type MobileView = 'edit' | 'preview'
-type PreviewTab = 'text' | 'poster'
+type PreviewTab = 'text' | 'poster' | 'song'
 
 // The poster (renderer, Lora font, 3000 px background) loads only when its tab is opened.
 const PosterPreview = lazy(() => import('./components/PosterPreview'))
+const SongPreview = lazy(() => import('./components/song/SongPreview'))
 const AvailabilitySheet = lazy(() => import('./components/rotation/AvailabilitySheet').then((m) => ({ default: m.AvailabilitySheet })))
 const isRole = (id: string): id is Role => id === 'serviceLeader' || id === 'scriptureReader'
 
@@ -48,6 +52,9 @@ export default function App({ onSignOut, module, active = true }: {
 }) {
   const { name: editorName, setName: setEditorName } = useEditorName()
   const [nameDialog, setNameDialog] = useState(false)
+  const planners = usePlanners()
+  // A remembered profile that an administrator deactivated asks the planner to choose again.
+  const retired = !!editorName && planners.source === 'database' && planners.find(editorName)?.active === false
   const { draft, setDate, setTemplate, setValue, clearValue, clearAll, loadSaved, collab } = useDraft(editorName)
   const [templateChange, setTemplateChange] = useState<{ id: TemplateId; lost: string[] } | null>(null)
   const [reopenOpen, setReopenOpen] = useState(false)
@@ -57,6 +64,9 @@ export default function App({ onSignOut, module, active = true }: {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [mobileView, setMobileView] = useState<MobileView>('edit')
   const [previewTab, setPreviewTab] = useState<PreviewTab>('text')
+  // Once opened, Song Preview stays mounted (hidden) so the video and position survive tab switches.
+  const [songOpened, setSongOpened] = useState(false)
+  const wide = useWide()
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
   const library = useSongLibrary()
@@ -310,11 +320,12 @@ export default function App({ onSignOut, module, active = true }: {
               <h2 id="preview-heading" className="sr-only">
                 Preview
               </h2>
-              <div className="inline-grid shrink-0 grid-flow-col auto-cols-fr rounded-md bg-raised p-1" role="tablist" aria-label="Preview type">
+              <div className="preview-tabs inline-grid shrink-0 grid-flow-col auto-cols-fr rounded-md bg-raised p-1" role="tablist" aria-label="Preview type">
                 {(
                   [
                     ['text', 'Text Preview'],
                     ['poster', 'Poster Preview'],
+                    ['song', 'Song Preview'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button
@@ -324,14 +335,18 @@ export default function App({ onSignOut, module, active = true }: {
                     id={`tab-${tab}`}
                     aria-selected={previewTab === tab}
                     aria-controls={`panel-${tab}`}
-                    onClick={() => setPreviewTab(tab)}
+                    onClick={() => {
+                      setPreviewTab(tab)
+                      if (tab === 'song') setSongOpened(true)
+                    }}
                     className={
                       'h-10 whitespace-nowrap rounded px-2.5 sm:h-9 text-[13px] font-medium transition-colors ' +
                       (previewTab === tab ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-muted hover:text-ink')
                     }
                   >
-                    {tab === 'text' ? <ClipboardList aria-hidden="true" size={16} /> : <Image aria-hidden="true" size={16} />}
-                    {label}
+                    {tab === 'text' ? <ClipboardList aria-hidden="true" size={16} /> : tab === 'poster' ? <Image aria-hidden="true" size={16} /> : <Music aria-hidden="true" size={16} />}
+                    <span className="hidden sm:inline">{label}</span>
+                    <span className="sm:hidden">{label.replace(' Preview', '').replace('Song', 'Songs')}</span>
                   </button>
                 ))}
               </div>
@@ -345,10 +360,23 @@ export default function App({ onSignOut, module, active = true }: {
             >
               {previewTab === 'text' ? (
                 <LiturgyPreview blocks={blocks} />
-              ) : (
+              ) : previewTab === 'poster' ? (
                 <Suspense fallback={<p role="status" className="grid aspect-square place-items-center rounded-md bg-raised text-sm text-muted">Preparing the poster…</p>}>
                   <PosterPreview template={template} date={draft.date} values={draft.values} />
                 </Suspense>
+              ) : null}
+              {songOpened && (
+                <div hidden={previewTab !== 'song'}>
+                  <Suspense fallback={<p role="status" className="grid aspect-video place-items-center rounded-md bg-raised text-sm text-muted">Preparing song preview…</p>}>
+                    <SongPreview
+                      templateId={draft.templateId}
+                      values={draft.values}
+                      date={draft.date}
+                      songs={library.songs}
+                      visible={active && previewTab === 'song' && (wide || mobileView === 'preview')}
+                    />
+                  </Suspense>
+                </div>
               )}
             </div>
             <div className="space-y-4 border-t border-rule px-4 py-4 sm:px-5">
@@ -489,15 +517,17 @@ export default function App({ onSignOut, module, active = true }: {
       {collab && (
         <EditorNameDialog
           key={editorName ?? 'new'}
-          open={active && entry.state === 'ready' && (!editorName || nameDialog)}
+          open={active && entry.state === 'ready' && (!editorName || nameDialog || retired)}
           current={editorName}
+          notice={retired ? `“${editorName}” is no longer in the planner list. Choose your name to continue.` : null}
           onSave={(n) => {
             setEditorName(n)
             setNameDialog(false)
           }}
-          onCancel={editorName ? () => setNameDialog(false) : undefined}
+          onCancel={editorName && !retired ? () => setNameDialog(false) : undefined}
         />
       )}
+      {collab && active && <ArrivalToasts arrivals={collab.arrivals} onDismiss={collab.dismissArrival} />}
       <Toast message={toast?.message ?? null} tone={toast?.tone} />
     </div>
   )

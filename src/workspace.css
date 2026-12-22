@@ -142,23 +142,22 @@
   [role=tablist] [role=tab] {
     border-radius: calc(var(--segment-radius) - var(--segment-inset));
   }
-  /* The two preview tabs share equal tracks. Keep the selection behind their labels. */
-  .preview-card [role=tablist] { position: relative; isolation: isolate }
-  .preview-card [role=tablist]::before {
+  /* The three preview tabs share equal tracks. Keep the selection behind their labels. */
+  .preview-tabs { position: relative; isolation: isolate }
+  .preview-tabs::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: var(--segment-inset) auto var(--segment-inset) var(--segment-inset);
-    width: calc(50% - var(--segment-inset));
+    width: calc((100% - 2 * var(--segment-inset)) / 3);
     border-radius: calc(var(--segment-radius) - var(--segment-inset));
     background: var(--color-accent-soft);
     box-shadow: 0 1px 3px #21180015;
   }
-  .preview-card [role=tablist]:has(#tab-poster[aria-selected=true])::before {
-    transform: translateX(100%);
-  }
-  .preview-card [role=tab] { display:flex; align-items:center; justify-content:center; gap:7px }
-  .preview-card [role=tab][aria-selected=true] { font-weight:600; background:transparent; box-shadow:none }
+  .preview-tabs:has(#tab-poster[aria-selected=true])::before { transform: translateX(100%) }
+  .preview-tabs:has(#tab-song[aria-selected=true])::before { transform: translateX(200%) }
+  .preview-tabs [role=tab] { display:flex; align-items:center; justify-content:center; gap:7px }
+  .preview-tabs [role=tab][aria-selected=true] { font-weight:600; background:transparent; box-shadow:none }
   .preview-card [aria-label="Liturgy preview"] { font-size: 15px; line-height: 1.43; letter-spacing: -.012em }
   .preview-card [role=tabpanel] { scrollbar-width:thin }
   .preview-card > div:last-child button { min-height: 46px }
@@ -221,29 +220,35 @@
   .rail-record time { font-size:13px; gap:8px }
   .module-rail + .app-header .header-logo { display:none }
   .module-rail + .app-header h1 { font-size:23px; letter-spacing:-.035em }
-  /* Sidebar footer: who is planning, set out like the rows above it. The dot sits on the icon
-     column, the state reads like a label, and the people here show as initials. */
+  /* Sidebar footer: who is planning, set out like the rows above it. The status (dot on the icon
+     column, "Live" over the count) and the avatars are separate grid rows, so they can never
+     overlap; when the footer is wide enough they share one row instead. */
+  .module-rail { padding-bottom:124px }
   .module-rail + .app-header .presence {
     position:fixed; left:12px; bottom:12px; z-index:12;
     width:calc(var(--rail-width) - 24px);
     padding-top:10px; border-top:1px solid var(--color-line);
+    container-type:inline-size;
   }
-  .module-rail + .app-header .presence > button {
+  .module-rail + .app-header .presence-row { display:grid; grid-template-columns:minmax(0,1fr); row-gap:4px }
+  .module-rail + .app-header .presence-status {
     width:100%; height:auto; min-height:44px; justify-content:flex-start; gap:10px;
     padding:6px 8px 6px 12px; border-radius:9px; text-align:left;
   }
-  .module-rail + .app-header .presence > button:hover { background:var(--color-surface) }
-  .module-rail + .app-header .presence .presence-inline { display:none }
-  .module-rail + .app-header .presence .presence-rail { display:flex }
+  .module-rail + .app-header .presence-status:hover { background:var(--color-surface) }
   .module-rail + .app-header .presence-dot { margin-inline:5px }
-  .presence-text { flex:1; min-width:0; flex-direction:column; line-height:1.25 }
-  .presence-state { font-size:13px; font-weight:600; letter-spacing:-.01em; color:var(--color-ink) }
-  .presence-count { font-size:12px; color:var(--color-muted); font-variant-numeric:tabular-nums; white-space:nowrap }
-  .presence-avatars { flex-shrink:0; padding-left:6px }
-  .presence-avatars > span {
-    display:grid; place-items:center; width:24px; height:24px; margin-left:-5px; border-radius:50%;
-    background:var(--color-accent-soft); color:var(--color-accent); font-size:9.5px; font-weight:650; letter-spacing:.01em;
-    box-shadow:0 0 0 2px var(--rail, var(--color-ground));
+  .module-rail + .app-header .presence-text { flex-direction:column; align-items:flex-start; gap:0; line-height:1.25 }
+  .module-rail + .app-header .presence-state { font-size:13px; font-weight:600; letter-spacing:-.01em }
+  .module-rail + .app-header .presence-count { font-size:12px }
+  .module-rail + .app-header .presence-count::before { content:none }
+  .module-rail + .app-header .presence-count-long { display:inline }
+  .module-rail + .app-header .presence-count-short { display:none }
+  /* The avatars line up under the text column: 12px padding + 18px dot column + 10px gap. */
+  .module-rail + .app-header .presence-avatars { display:flex; --presence-avatar:28px; column-gap:5px; padding:0 8px 4px 40px }
+  .module-rail + .app-header .presence-avatar[data-name]:is(:hover, :focus-visible)::after { top:auto; bottom:calc(100% + 6px) }
+  @container (min-width: 300px) {
+    .module-rail + .app-header .presence-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:12px }
+    .module-rail + .app-header .presence-avatars { padding:0 8px 0 0 }
   }
   .presence .popover { top:auto; bottom:100%; left:0; margin-bottom:6px }  .workspace .app-header > div { height:64px }
   .workspace .app-header h1 { line-height:1.2 }
@@ -259,7 +264,7 @@
   .workspace [type=date], .workspace input[type=text], .workspace textarea { font-size:16px }
 }
 @media screen and (prefers-reduced-motion:no-preference) {
-  .preview-card [role=tablist]::before { transition:transform 190ms var(--curve) }
+  .preview-tabs::before { transition:transform 190ms var(--curve) }
   .template-check { animation:check-in 220ms cubic-bezier(.2,.9,.3,1.35) }
   .workspace button:enabled { transition-timing-function:var(--curve) }
   @keyframes check-in { from { scale:.75; opacity:0 } }
