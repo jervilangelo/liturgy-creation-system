@@ -93,7 +93,9 @@ describe('Revised schedule', () => {
     expect(rows.get(8)).toEqual({ stringValue: 'Deacon B.' })
     expect(rows.get(40)).toEqual({ stringValue: '=song1' })
     expect(rows.get(10)).toEqual({ stringValue: 'Psalm 51' })
-    expect(changes(g, { template_id: 'communion' }).has(38)).toBe(false)
+    // Communion Sundays have a Scripture Reading again: its own row (38), apart from row 10.
+    expect(changes(g, { template_id: 'communion' }).has(38)).toBe(true)
+    expect(changes(g, { template_id: 'communion' }).get(10)).toEqual({ stringValue: 'Psalm 51' })
     expect(changes(g, { template_id: 'creed' }).get(10)).toEqual({ stringValue: 'Test Creed' })
     expect([...changes(g, { template_id: 'cpp' }).keys()]).toEqual(Object.keys(labels).map(Number))
   })

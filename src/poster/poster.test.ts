@@ -64,14 +64,16 @@ describe('poster content', () => {
     ])
   })
 
-  it('keeps Communion Proper and the song while omitting fencing and pastoral prayer', () => {
+  it('follows the Communion Sunday order: Scripture Reading restored, Pastoral Prayer kept, the Communion Song under Communion Proper', () => {
     const t = text('communion')
-    expect(t.join('\n')).not.toMatch(/Communion Fencing|Pastoral Prayer/)
-    expect(t).not.toContain('Scripture Reading: Hebrews 7')
+    expect(t.join('\n')).not.toMatch(/Communion Fencing|Pastoral Prayer:/)
+    expect(t.indexOf('Scripture Reading: Hebrews 7')).toBeGreaterThan(t.indexOf('Call to Worship and Prayer of Adoration: Psalm 91:1'))
+    expect(t.indexOf('Scripture Reading: Hebrews 7')).toBeLessThan(t.indexOf('Prayer of Confession'))
+    expect(t[t.indexOf('Pastoral Prayer') + 1]).toMatch(/^• /)
     expect(t.slice(t.indexOf('Response Song: Come Thou Long Expected Jesus'), t.indexOf('Benediction'))).toEqual([
       'Response Song: Come Thou Long Expected Jesus',
       'Communion Proper',
-      'Communion Song: Behold The Lamb',
+      '• Behold The Lamb',
     ])
     expect(t.slice(t.indexOf(''))).toEqual([
       '',

@@ -1,3 +1,4 @@
+import { FieldLabel } from './FieldLabel'
 import { ChevronDown, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { displaySongTitle } from '../../shared/songs'
@@ -8,6 +9,8 @@ interface Props {
   id: string
   label: string
   hint?: string
+  /** The song's liturgical role, shown muted beside the label (presentation only). */
+  role?: string
   value: string
   invalid: boolean
   library: SongLibrary
@@ -18,7 +21,7 @@ interface Props {
 }
 
 /** Searchable single-select over the live SongList. Free text is never accepted. */
-export function SongSelect({ id, label, hint, value, invalid, library, onChange, onClear, action }: Props) {
+export function SongSelect({ id, label, hint, role, value, invalid, library, onChange, onClear, action }: Props) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const errorId = `${id}-error`
@@ -38,10 +41,7 @@ export function SongSelect({ id, label, hint, value, invalid, library, onChange,
   return (
     <div>
       <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2">
-        <label htmlFor={id} className="flex items-baseline gap-2 text-sm font-medium">
-          {label}
-          {hint && <span className="text-xs font-normal text-faint">{hint}</span>}
-        </label>
+        <FieldLabel htmlFor={id} label={label} hint={hint} role={role} />
         {action}
       </div>
 

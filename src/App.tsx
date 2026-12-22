@@ -1,4 +1,6 @@
-import { ClipboardList, Image, Copy, Eye, Music, PencilLine } from 'lucide-react'
+import { ClipboardList, History, Image, Copy, Eye, Music, PencilLine } from 'lucide-react'
+import { useCreedHistory } from './hooks/useCreedHistory'
+import { creedAdvice } from './utils/creedRotation'
 import { useWide } from './hooks/useWide'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ModuleLoading } from './components/ModuleLoading'
@@ -119,6 +121,25 @@ export default function App({ onSignOut, module, active = true }: {
         ),
       }
     : undefined
+  // Last Sunday creed: suggest the other creed after the last finalized one, once per date and only
+  // into an empty field, so a planner's choice (or a saved draft) is never overwritten.
+  const creedHistory = useCreedHistory(draft.date, draft.templateId === 'creed')
+  const creed = useMemo(() => creedAdvice(draft.date, creedHistory.record), [draft.date, creedHistory.record])
+  const creedFilled = useRef(new Set<string>())
+  const draftReady = collab ? collab.ready : true
+  useEffect(() => {
+    if (draft.templateId !== 'creed' || !draftReady || locked || creedHistory.loading || !creed.suggestion) return
+    if (creedFilled.current.has(draft.date)) return
+    creedFilled.current.add(draft.date)
+    if (!(draft.values.creed ?? '').trim()) setValue('creed', creed.suggestion)
+  }, [draft.templateId, draft.date, draft.values.creed, draftReady, locked, creedHistory.loading, creed.suggestion, setValue])
+  const creedNote = draft.templateId === 'creed' && (
+    <p className="creed-history">
+      <History aria-hidden="true" size={13} strokeWidth={1.9} />
+      <span>{creedHistory.loading ? 'Checking the last creed reading…' : creedHistory.failed ? 'The previous creed reading could not be checked.' : creed.reference}</span>
+      {!creedHistory.loading && creed.suggestion && draft.values.creed === creed.suggestion && <span className="creed-auto">Auto-suggested</span>}
+    </p>
+  )
   const blocks = useMemo(() => renderLiturgy(template, draft.date, draft.values), [template, draft.date, draft.values])
   const { filled, total } = completion(template, draft.values)
   const hasValues = Object.values(draft.values).some((v) => v && v.trim() !== '')
@@ -291,6 +312,7 @@ export default function App({ onSignOut, module, active = true }: {
             collab={collab ?? undefined}
             locked={locked}
             assist={assist}
+            notes={creedNote ? { creed: creedNote } : undefined}
             footer={
               <SaveLiturgy
                 record={saved.record}

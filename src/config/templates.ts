@@ -14,7 +14,7 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
   song2: { id: 'song2', formLabel: 'Congregational Singing', hint: 'Song 2', kind: 'song' },
   song3: { id: 'song3', formLabel: 'Congregational Singing', hint: 'Song 3', kind: 'song' },
   scriptureReading: { id: 'scriptureReading', formLabel: 'Scripture Reading', kind: 'text', placeholder: 'Passage', scripture: true },
-  song4: { id: 'song4', formLabel: 'Congregational Singing', hint: 'Song 4', kind: 'song' },
+  song4: { id: 'song4', formLabel: 'Congregational Singing', hint: 'Song 4', role: 'Confession Song', kind: 'song' },
   congregationalReading: {
     id: 'congregationalReading',
     formLabel: 'Congregational Reading of Scripture',
@@ -23,8 +23,8 @@ export const FIELDS: Record<FieldId, FieldDefinition> = {
     scripture: true,
   },
   creed: { id: 'creed', formLabel: 'Congregational Reading of Creed', kind: 'select', list: 'creed' },
-  song5: { id: 'song5', formLabel: 'Congregational Singing', hint: 'Song 5', kind: 'song' },
-  song6: { id: 'song6', formLabel: 'Congregational Singing', hint: 'Song 6', kind: 'song' },
+  song5: { id: 'song5', formLabel: 'Congregational Singing', hint: 'Song 5', role: 'Thanksgiving Song', kind: 'song' },
+  song6: { id: 'song6', formLabel: 'Congregational Singing', hint: 'Song 6', role: 'Anticipatory Song', kind: 'song' },
   sermon: { id: 'sermon', formLabel: 'Sermon', hint: 'Passage', kind: 'text', placeholder: 'Passage', scripture: true },
   song7: { id: 'song7', formLabel: 'Response Song', kind: 'song' },
   serviceLeader: { id: 'serviceLeader', formLabel: 'Service Leader', kind: 'select', list: 'serviceLeader' },
@@ -76,7 +76,7 @@ const standardAssignments: TemplateBlock = {
 const regularMiddle: TemplateBlock = {
   lines: [
     field('Scripture Reading', 'scriptureReading'),
-    fixed('Prayer of Confession:'),
+    fixed('Prayer of Confession'),
     field('Congregational Singing', 'song4'),
     field('Congregational Reading of Scripture', 'congregationalReading'),
     fixed('Prayer of Thanksgiving'),
@@ -122,11 +122,24 @@ export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
     id: 'communion',
     name: 'First Sunday — Communion',
     description: 'First Sunday of the month',
+    // Follows the church's Communion Sunday Order of Worship (December 6, 2026 poster): Scripture
+    // Reading after the first two songs and before Prayer of Confession; Congregational Reading of
+    // Scripture after the Confession Song; Communion Proper after the Response Song.
     blocks: [
-      opening,
       {
         lines: [
-          fixed('Prayer of Confession:'),
+          date,
+          field('Preparatory Song', 'song1'),
+          fixed('Welcome and Announcement'),
+          field('Call to Worship and Prayer of Adoration', 'callToWorship'),
+          field('Congregational Singing', 'song2'),
+          field('Congregational Singing', 'song3'),
+        ],
+      },
+      {
+        lines: [
+          field('Scripture Reading', 'scriptureReading'),
+          fixed('Prayer of Confession'),
           field('Congregational Singing', 'song4'),
           field('Congregational Reading of Scripture', 'congregationalReading'),
           fixed('Prayer of Thanksgiving'),
@@ -134,17 +147,25 @@ export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
         ],
       },
       pastoralPrayer,
-      sermon,
-      { lines: [fixed('Communion Proper'), fixed('Communion Song: Behold The Lamb')] },
+      { lines: [field('Sermon Passage', 'sermon'), field('Response Song', 'song7')] },
+      {
+        lines: [
+          fixed('Communion Proper'),
+          fixed('Communion Song: Behold The Lamb'),
+          fixed('Benediction'),
+          fixed('Moment of Silence and Reflection'),
+          fixed('Doxology'),
+        ],
+      },
       {
         assignments: true,
         lines: [
           preacher,
           field('Service Leader', 'serviceLeader'),
+          field('Music Leader', 'musicLead'),
+          field('Scripture Reader', 'scriptureReader'),
           field('Pastoral Prayer', 'pastoralPrayer'),
           field('Communion Fencing', 'communionFencing'),
-          field('Scripture Reader', 'scriptureReader'),
-          field('Music Lead', 'musicLead'),
         ],
       },
     ],
@@ -158,7 +179,7 @@ export const TEMPLATES: Record<TemplateId, LiturgyTemplate> = {
       {
         lines: [
           field('Scripture Reading', 'scriptureReading'),
-          fixed('Prayer of Confession:'),
+          fixed('Prayer of Confession'),
           field('Congregational Singing', 'song4'),
           field('Congregational Reading of Creed', 'creed'),
           fixed('Prayer of Thanksgiving'),

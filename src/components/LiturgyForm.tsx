@@ -1,3 +1,4 @@
+import { referenceProblem } from '../../shared/referenceCheck'
 import { useRef, type FocusEvent, type ReactNode } from 'react'
 import type { Activity } from '../collab/useSharedDraft'
 import type { Conflict } from '../collab/draftState'
@@ -36,6 +37,14 @@ interface Props {
     note: (id: FieldId) => ReactNode
     toolbar: ReactNode
   }
+  /** Extra notes under particular fields (for example the creed history). */
+  notes?: Partial<Record<FieldId, ReactNode>>
+}
+
+/** A warning under a Scripture field when the reference is clearly wrong; it never blocks saving. */
+function ReferenceWarning({ value }: { value: string }) {
+  const problem = referenceProblem(value)
+  return problem ? <p className="mt-1.5 text-[13px] text-notice-ink" role="status">{problem}</p> : null
 }
 
 function ActivityTag({ people }: { people?: { name: string; activity: Activity }[] }) {
@@ -54,7 +63,7 @@ function ActivityTag({ people }: { people?: { name: string; activity: Activity }
  * Renders the editable fields in the same order and paragraphs as the liturgy itself.
  * Fixed elements appear as quiet, non-editable rows so the sequence stays legible.
  */
-export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer, collab, locked = false, assist }: Props) {
+export function LiturgyForm({ template, values, library, invalid, onChange, onClear, footer, collab, locked = false, assist, notes }: Props) {
   const worship = template.blocks.filter((b) => !b.assignments && !b.cpp)
   const cpp = template.blocks.filter((b) => b.cpp)
   const assignments = template.blocks.filter((b) => b.assignments)
@@ -172,6 +181,7 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
               id={`field-${line.field}`}
               label={line.label}
               hint={field.hint}
+              role={field.role}
               library={library}
               action={tag(line.field)}
               {...common}
@@ -188,7 +198,7 @@ export function LiturgyForm({ template, values, library, invalid, onChange, onCl
               label={line.label}
               {...common}
               unavailable={assist?.unavailable(line.field)}
-              note={assist?.note(line.field)}
+              note={<>{assist?.note(line.field)}{notes?.[line.field]}{field.scripture && <ReferenceWarning value={common.value} />}</>}
               action={
                 <span className="flex min-w-0 items-center gap-2">
                   {tag(line.field)}

@@ -42,13 +42,13 @@ export function buildPosterContent(template: LiturgyTemplate, date: string, valu
   else labelled('Congregational Reading of Scripture', 'congregationalReading')
   line('Prayer of Thanksgiving')
   bullet('song5')
-  if (template.id !== 'communion') line('Pastoral Prayer')
+  line('Pastoral Prayer')
   bullet('song6')
   labelled('Sermon Passage', 'sermon')
   labelled('Response Song', 'song7')
   if (template.id === 'communion') {
     line('Communion Proper')
-    line('Communion Song: Behold The Lamb')
+    items.push({ kind: 'bullet', text: 'Behold The Lamb' })
   }
   line('Benediction')
   line('Moment of Silence and Reflection')

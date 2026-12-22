@@ -629,3 +629,8 @@ html:has(.workspace[data-module='preparing']:not([hidden] *)) {
 
 /* Browsers give fieldsets min-width: min-content, so a long song title could widen a phone layout. */
 fieldset { min-width: 0 }
+
+/* Last Sunday creed history, under the creed field. */
+.creed-history { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--color-muted) }
+.creed-history svg { flex: 0 0 auto }
+.creed-auto { padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-accent-soft); color: var(--color-ink) }

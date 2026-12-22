@@ -44,6 +44,8 @@ export interface FieldDefinition {
   formLabel: string
   /** Optional hint shown beside the label, e.g. "Song 2". */
   hint?: string
+  /** The song's liturgical role, shown muted in the form only, e.g. "Confession Song". */
+  role?: string
   kind: 'text' | 'select' | 'song'
   /** For selects: which list of values to offer. */
   list?: ListId

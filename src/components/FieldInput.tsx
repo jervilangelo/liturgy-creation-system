@@ -1,3 +1,4 @@
+import { FieldLabel } from './FieldLabel'
 import { ChevronDown, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { isVolunteerRole, optionsFor, useVolunteerLists } from '../services/volunteers'
@@ -54,10 +55,7 @@ export function FieldInput({ field, label, value, invalid = false, action, onCha
   return (
     <div>
       <div className="mb-1.5 flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <label htmlFor={id} className="flex items-baseline gap-2 text-sm font-medium">
-          {name}
-          {field.hint && <span className="text-xs font-normal text-faint">{field.hint}</span>}
-        </label>
+        <FieldLabel htmlFor={id} label={name} hint={field.hint} role={field.role} />
         {action}
       </div>
       <div className="relative">

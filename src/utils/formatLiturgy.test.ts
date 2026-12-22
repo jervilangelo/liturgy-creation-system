@@ -37,7 +37,7 @@ Congregational Singing: S2
 Congregational Singing: S3
 
 Scripture Reading: P-reading
-Prayer of Confession:
+Prayer of Confession
 Congregational Singing: S4
 Congregational Reading of Scripture: P-congregational
 Prayer of Thanksgiving
@@ -56,11 +56,13 @@ Music Lead: Bro. Jherwin Gadaingan`,
 
   communion: `January 3, 2027
 Preparatory Song: S1
-Call to Worship: P-call
+Welcome and Announcement
+Call to Worship and Prayer of Adoration: P-call
 Congregational Singing: S2
 Congregational Singing: S3
 
-Prayer of Confession:
+Scripture Reading: P-reading
+Prayer of Confession
 Congregational Singing: S4
 Congregational Reading of Scripture: P-congregational
 Prayer of Thanksgiving
@@ -69,19 +71,21 @@ Congregational Singing: S5
 Pastoral Prayer
 Congregational Singing: S6
 
-Sermon: P-sermon
+Sermon Passage: P-sermon
 Response Song: S7
 
 Communion Proper
 Communion Song: Behold The Lamb
+Benediction
+Moment of Silence and Reflection
+Doxology
 
 Preacher: Pastor Kim Castardo
 Service Leader: Bro. Eder Gayondato
-Pastoral Prayer: Pastor Mark Casas
-Communion Fencing: Pastor Kim Castardo
+Music Leader: Bro. Jherwin Gadaingan
 Scripture Reader: Bro. Abbey Chavez
-Music Lead: Bro. Jherwin Gadaingan`,
-
+Pastoral Prayer: Pastor Mark Casas
+Communion Fencing: Pastor Kim Castardo`,
   cpp: `January 10, 2027
 Preparatory Song: S1
 Call to Worship: P-call
@@ -89,7 +93,7 @@ Congregational Singing: S2
 Congregational Singing: S3
 
 Scripture Reading: P-reading
-Prayer of Confession:
+Prayer of Confession
 Congregational Singing: S4
 Congregational Reading of Scripture: P-congregational
 Prayer of Thanksgiving
@@ -118,7 +122,7 @@ Congregational Singing: S2
 Congregational Singing: S3
 
 Scripture Reading: P-reading
-Prayer of Confession:
+Prayer of Confession
 Congregational Singing: S4
 Congregational Reading of Creed: Nicene Creed
 Prayer of Thanksgiving
@@ -163,8 +167,6 @@ describe('formatLiturgy', () => {
     expect(regular).not.toContain('C1')
 
     const communion = formatLiturgy(TEMPLATES.communion, '2027-01-03', values)
-    expect(communion).not.toContain('Scripture Reading:')
-    expect(communion).not.toContain('P-reading')
     expect(communion).not.toContain('Creed')
 
     const creed = formatLiturgy(TEMPLATES.creed, '2026-12-27', values)
@@ -177,7 +179,7 @@ describe('formatLiturgy', () => {
     expect(text).not.toMatch(/[{}()<>*#]|undefined|null/)
     expect(text.split('\n')[1]).toBe('Preparatory Song:')
     expect(text).not.toMatch(/ \n| $/) // no trailing spaces
-    expect(text).toContain('Prayer of Confession:\nCongregational Singing:')
+    expect(text).toContain('Prayer of Confession\nCongregational Singing:')
   })
 
   it('trims whitespace around typed values', () => {
@@ -212,7 +214,7 @@ describe('completion', () => {
   it('counts only applicable editable fields', () => {
     // Preacher counts as a required field (poster), though it is not in the copied text.
     expect(completion(TEMPLATES.regular, {})).toEqual({ filled: 0, total: 15 })
-    expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 16 })
+    expect(completion(TEMPLATES.communion, {})).toEqual({ filled: 0, total: 17 })
     expect(completion(TEMPLATES.creed, {})).toEqual({ filled: 0, total: 15 })
     expect(completion(TEMPLATES.cpp, {})).toEqual({ filled: 0, total: 18 })
     expect(completion(TEMPLATES.cpp, values)).toEqual({ filled: 18, total: 18 })
@@ -254,5 +256,45 @@ describe('lists of values', () => {
       'Bro. Jervil Angelo De Leon',
       'Deacon JP Tolin',
     ])
+  })
+})
+
+describe('Communion Sunday and punctuation', () => {
+  it('never puts a colon after Prayer of Confession, in any template, with or without a song', () => {
+    for (const t of Object.values(TEMPLATES))
+      for (const v of [values, {}, { song4: 'Old Rugged Cross' }]) {
+        const text = formatLiturgy(t, '2027-01-03', v)
+        expect(text).toMatch(/\nPrayer of Confession\n/)
+        expect(text).not.toContain('Prayer of Confession:')
+      }
+  })
+
+  it('keeps the colons that carry values', () => {
+    const text = formatLiturgy(TEMPLATES.communion, '2027-01-03', { ...values, callToWorship: 'Psalm 150:1', sermon: 'Nehemiah 11:1-36' })
+    expect(text).toContain('Call to Worship and Prayer of Adoration: Psalm 150:1')
+    expect(text).toContain('Sermon Passage: Nehemiah 11:1-36')
+    expect(text).toContain('Preparatory Song: S1')
+    expect(text).toContain('Scripture Reader: Bro. Abbey Chavez')
+  })
+
+  it('has Scripture Reading after the first two songs and before Prayer of Confession, apart from the congregational reading', () => {
+    const lines = formatLiturgy(TEMPLATES.communion, '2027-01-03', values).split('\n')
+    const at = (s: string) => lines.findIndex((l) => l.startsWith(s))
+    expect(at('Scripture Reading: P-reading')).toBe(at('Congregational Singing: S3') + 2)
+    expect(at('Scripture Reading:')).toBeLessThan(at('Prayer of Confession'))
+    expect(at('Congregational Reading of Scripture: P-congregational')).toBe(at('Congregational Singing: S4') + 1)
+    expect(at('Communion Proper')).toBe(at('Response Song:') + 2)
+    expect(at('Benediction')).toBeGreaterThan(at('Communion Song:'))
+    expect(templateFields(TEMPLATES.communion).filter((f) => f === 'scriptureReading' || f === 'congregationalReading')).toEqual(['scriptureReading', 'congregationalReading'])
+  })
+
+  it('counts Scripture Reading on its own for completion', () => {
+    const full = completion(TEMPLATES.communion, values)
+    expect(full).toEqual({ filled: 17, total: 17 })
+    expect(completion(TEMPLATES.communion, { ...values, scriptureReading: '' }).filled).toBe(16)
+  })
+
+  it('never prints the form’s song descriptions', () => {
+    for (const t of Object.values(TEMPLATES)) expect(formatLiturgy(t, '2027-01-03', values)).not.toMatch(/Confession Song|Thanksgiving Song|Anticipatory Song/)
   })
 })

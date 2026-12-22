@@ -84,8 +84,14 @@ Prepares the Sunday worship liturgy. You pick the date, choose songs from the ch
   - **"Liturgy saved successfully. Google Sheets Last Sung dates have been synchronized."** This appears only when Google confirms the change.
   - **"Liturgy saved. Google Sheets synchronization pending."** This comes with a **Retry Sync** button. The saved liturgy is never lost.
 
-## Poster
+### Creed rotation, Communion Sunday and song roles
+- **Creed rotation (Last Sunday):** the form suggests the other creed after the most recent finalized Creed Reading service before the selected date (finalized liturgies only, manual choices included). The suggestion fills the field only when it is empty and only once per date, so a planner's choice, a saved draft or another planner's edit is never overwritten. Underneath, a note reads "Last month we did … — date", "Previously used: … — date" for an older service, or "No previous creed reading recorded."
+- **Communion Sunday:** follows the church's Order of Worship: Preparatory Song, Welcome and Announcement, Call to Worship and Prayer of Adoration with two songs, **Scripture Reading**, Prayer of Confession and the Confession Song, Congregational Reading of Scripture, Prayer of Thanksgiving and its song, Pastoral Prayer and its song, Sermon Passage, Response Song, Communion Proper with the Communion Song, Benediction, Moment of Silence and Reflection, Doxology; then Preacher, Service Leader, Music Leader, Scripture Reader (and Pastoral Prayer and Communion Fencing). Scripture Reading and Congregational Reading of Scripture are separate fields and sheet rows (38 and 10).
+- **Song roles:** Songs 4, 5 and 6 show "(Confession Song)", "(Thanksgiving Song)" and "(Anticipatory Song)" muted beside their labels. These are form hints only, never part of titles, searches or any generated liturgy.
+- **Scripture references** that are clearly wrong (an unknown book, a chapter the book doesn't have, a range running backwards) show a warning under the field; saving isn't blocked and nothing is corrected automatically.
+- "Prayer of Confession" has no colon in Text Preview and Copy Liturgy; headings followed by a value keep theirs.
 
+## Poster
 - **Where the code is:** everything lives in [`src/poster/`](src/poster).
   - `config.ts` holds every size, colour and position, measured from the Canva export.
   - `content.ts` maps the form to the poster's order of worship.
