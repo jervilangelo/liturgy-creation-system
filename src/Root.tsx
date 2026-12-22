@@ -13,6 +13,7 @@ import { KIDS_MINISTRY_AVAILABLE } from '../shared/kids'
 import { useModule, type Module } from './lib/router'
 import { supabase } from './lib/supabase'
 import { signOut } from './services/auth'
+import { setLogoIntroSession } from './brand/logoIntro'
 
 // A module whose code cannot be downloaded says so inside its own frame, with Try Again.
 const failedShell = (module: Module) => ({
@@ -63,6 +64,8 @@ export default function Root() {
   if (!supabase) return <App />
   if (session === undefined) return <LoadingScreen session status={failed ? 'failed' : 'loading'} />
   if (!session) return <LoginPage />
+  // Identifies this sign-in for the sidebar logo, which plays its reveal once per sign-in.
+  setLogoIntroSession(`${session.user.id}:${session.user.last_sign_in_at ?? ''}`)
   return <Workspace key={session.user.id} />
 }
 

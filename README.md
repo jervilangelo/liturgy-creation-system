@@ -43,7 +43,11 @@ ECCM Workspace is **proprietary software, not an open-source project**. It is fo
 | Installed app | `public/site.webmanifest` with `public/brand/pwa-icon-*` and `pwa-maskable-*` |
 
 - **Light and dark:** `BrandLogo` (`src/components/BrandLogo.tsx`) renders both variants and the appearance shows one. On dark surfaces the logo always sits on its warm-white plate, as the brand guidelines require.
-- **The church logo in documents:** posters and the bulletin still draw the official ECC Manila logo from `public/img/logo.png` and `src/bulletin/assets/`. They are church documents, not app branding.
+- **Animated logo:** `AnimatedLogo` (`src/components/AnimatedLogo.tsx`) plays the finished reveal from `assets/logo-animation/`, which is kept locally and not committed. It uses that animation's own engine, ported to `src/brand/logoReveal.ts`, drawing transparent SVG that lands exactly on the official lockup.
+  - **Sign-in screen:** the stacked logo plays, holds the finished logo for 5 seconds, then plays again. The hold starts at the moment the timeline reports the logo complete.
+  - **Sidebar:** the horizontal logo plays once per sign-in, then shows the still lockup. Module changes, theme changes, reloads and new tabs don't replay it; signing out and in again does. In the phone or tablet drawer it waits until the drawer is first opened.
+  - **When it shows the still logo instead:** dark appearances (the brand guide keeps the bare logo off dark surfaces, so the plated still logo appears), reduced motion, and a failed load. The animation also pauses while hidden.
+  - **Assets:** `public/brand/animated/` holds the timeline data per variant and the shared emblem layers, about 280 KB in all. `public/brand/horizontal-on-{light,dark}@{2x,3x}.png` are the still sidebar lockups. Rebuild them with `node scripts/build-logo-animation.mjs`, which needs `ffmpeg`.- **The church logo in documents:** posters and the bulletin still draw the official ECC Manila logo from `public/img/logo.png` and `src/bulletin/assets/`. They are church documents, not app branding.
 ## Appearance
 
 Light Mode is the default. Open Appearance on the sign-in screen or in any workspace header to switch to Dark Mode or choose System Default to follow the device. Preferences are local to this browser, shared between tabs and retained across sign-out. When storage is blocked, changes last for the current page.

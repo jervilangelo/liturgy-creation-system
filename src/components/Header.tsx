@@ -4,6 +4,7 @@ import { Blocks, BookOpen, LibraryBig, CalendarDays, ClipboardList, Music2, News
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { navigate, type Module } from '../lib/router'
 import { APP_NAME } from '../config/brand'
+import { AnimatedLogo } from './AnimatedLogo'
 import { BrandLogo } from './BrandLogo'
 
 const MODULES: { id: Module; label: string }[] = [
@@ -95,7 +96,7 @@ function ModuleRail({ module, savedDate, open, onClose, onSignOut }: {
   return (
     <>
       <div ref={ref} id="module-rail" className={'module-rail print:hidden' + (open ? ' is-open' : '')}>
-        <BrandLogo variant="sidebar" className="rail-brand" />
+        <AnimatedLogo variant="horizontal" mode="once" className="rail-brand" />
         <nav aria-label="Workspaces">
           {MODULES.map(({ id, label }) => {
             const Icon = icons[id]

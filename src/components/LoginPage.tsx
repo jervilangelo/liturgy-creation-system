@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { formatCountdown } from '../../shared/loginPolicy'
 import { signIn, signInCooldown, type SignInResult } from '../services/auth'
 import { primaryButton } from './ActionButtons'
-import { BrandLogo } from './BrandLogo'
+import { AnimatedLogo } from './AnimatedLogo'
 import { APP_NAME } from '../config/brand'
 
 const inputClass =
@@ -114,7 +114,7 @@ export function LoginPage() {
         <div className="login-appearance"><Appearance /></div>
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center text-center">
-            <h1><BrandLogo variant="stacked" className="login-brand" /></h1>
+            <h1><AnimatedLogo variant="stacked" mode="loop" holdMs={5000} className="login-brand" /></h1>
           </div>
 
           <form

@@ -38,6 +38,9 @@ const darkReading = () => root.dataset.theme === 'dark' && !paper()
 export const useAppearance = () => useSyncExternalStore(subscribe, current)
 export const usePaper = () => useSyncExternalStore(subscribe, paper)
 export const useDarkReading = () => useSyncExternalStore(subscribe, darkReading)
+const dark = () => root.dataset.theme === 'dark'
+/** Whether the resolved appearance is dark (Dark Mode, or System Default on a dark device). */
+export const useDark = () => useSyncExternalStore(subscribe, dark)
 
 function persist(key:string, value:string) {
   try { localStorage.setItem(key, value) } catch { /* The in-memory preference lasts for this page. */ }
