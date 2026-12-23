@@ -1,6 +1,7 @@
 import { CopyMOM } from './CopyMOM'
 import { MeetingMinutes } from './MeetingMinutes'
-import { dateProblem, type Minutes } from '../../utils/parseMOM'
+import { dateProblem, parseMOM, type Minutes } from '../../utils/parseMOM'
+import { htmlToMinutes } from '../../utils/momPaste'
 import { Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ServiceReview } from '../../types/serviceReview'
@@ -22,6 +23,7 @@ interface Props {
 
 export function MeetingMinutesEditor({ review, onChange, missing, mom, busy }: Props) {
   const [preview, setPreview] = useState(false)
+  const [pasted, setPasted] = useState<number | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = area.current
@@ -130,7 +132,7 @@ export function MeetingMinutesEditor({ review, onChange, missing, mom, busy }: P
         {['Raw Text', 'Formatted Preview'].map((label,i) => <button key={label} type="button" aria-pressed={preview === !!i}
           className="min-h-11 flex-1 rounded text-sm font-medium aria-pressed:bg-surface" onClick={() => setPreview(!!i)}>{label}</button>)}
       </div>
-      {preview ? <MeetingMinutes review={review} /> : <textarea
+      {preview ? <MeetingMinutes review={review} onEdit={(content) => set({ content })} /> : <textarea
         ref={area}
         aria-label="Meeting minutes"
         aria-invalid={missing.includes('meeting minutes') && !review.content.trim()}
@@ -139,7 +141,32 @@ export function MeetingMinutesEditor({ review, onChange, missing, mom, busy }: P
         rows={16}
         value={review.content}
         onChange={(e) => set({ content: e.target.value })}
+        onPaste={(e) => {
+          const plain = e.clipboardData.getData('text/plain')
+          const html = e.clipboardData.getData('text/html')
+          const structured = html ? htmlToMinutes(html) : null
+          // Use the rich-text structure only if it kept every word of the plain text.
+          const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+          const kept = structured !== null && words(plain).every((w, _, all) => words(structured).filter((x) => x === w).length >= all.filter((x) => x === w).length)
+          const text = kept ? structured! : plain
+          const el = e.currentTarget
+          const whole = el.selectionStart === 0 && el.selectionEnd === el.value.length
+          // Inserted here (not by the browser), so switching to the preview can't drop the paste.
+          e.preventDefault()
+          // insertText keeps Undo working; the fallback sets the value directly.
+          if (!document.execCommand('insertText', false, text)) set({ content: el.value.slice(0, el.selectionStart) + text + el.value.slice(el.selectionEnd) })
+          // A full paste is organized straight away: show the sections to review before saving.
+          if ((whole || !el.value.trim()) && parseMOM(text).sections.length) {
+            setPasted(parseMOM(text).sections.length)
+            setPreview(true)
+          }
+        }}
       />}
+      {pasted !== null && preview && (
+        <p role="status" className="mt-2 text-sm text-muted">
+          Organized into {pasted} {pasted === 1 ? 'section' : 'sections'}. Review them below, correct any heading, then save.
+        </p>
+      )}
       {missing.includes('meeting minutes') && !review.content.trim() && (
         <p className="mt-2 text-sm text-danger">Add meeting minutes before finalizing.</p>
       )}

@@ -635,3 +635,8 @@ fieldset { min-width: 0 }
 .creed-history svg { flex: 0 0 auto }
 .creed-auto { padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-accent-soft); color: var(--color-ink) }
 
+
+/* Service Review: correcting the minutes' sections. */
+.mom-point-edit { display: flex; align-items: flex-start; gap: 8px; min-width: 0 }
+.mom-point-tools { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; margin-top: -2px; white-space: normal }
+@media (max-width: 560px) { .mom-point-edit { flex-direction: column; gap: 2px } .mom-point-tools { margin-left: -6px } }

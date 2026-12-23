@@ -315,8 +315,13 @@ The second module, at **/service-review**, is the archive of the weekly planning
 - **Right column:** the **minutes of the meeting**: service date, meeting date and time, attendees, then the minutes as written, plus the last-updated time and who saved it. **Previous review** opens the review before it for reference, without leaving the current one.
 - **Phones:** the two columns become **Meeting Minutes** and **Liturgy** tabs.
 
-### Writing the minutes
+### Sections in pasted minutes
+- **Headings:** a line that is exactly a liturgy element (from Liturgy Planning and the Bulletin) or a ministry category (Service Leading, Music Ministry, Foundations Class, Other Matters, Action Items, …) always starts its own section, even with no blank line before it, in any pasted form ("III. PRAYER OF THANKSGIVING:", "**Sermon**", "- Foundations Class", "## Other Matters"). It's shown by its clean name. A small list of aliases maps common variants ("Thanksgiving Prayer", "Sermon Review", "Foundation Class", "Other Concerns"); a sentence that only mentions a heading stays a point. Other headings are recognised from reliable formatting (markdown, bold, or a short title line after a blank line). The list is in `src/utils/momHeadings.ts`.
+- **Pasting:** rich text from Google Docs, Word or Notion keeps its headings and nested lists; if converting would drop any word, the plain text is used instead. A full paste switches to the formatted view to review before saving. Sections keep the order they were written in.
+- **Corrections:** **Edit Sections** in the formatted view renames or merges sections, adds one, and makes a point a heading, moves it or removes it. Each is a small edit to the saved text, with Undo.
+- **Storage:** the minutes are still saved as the text itself and the sections are read from it, so earlier reviews show the improved sections without being rewritten.
 
+### Writing the minutes
 - **Create Service Review** opens a blank document. Meeting details default to Monday at 8 PM. Select attendees or type custom names.
 - Type or paste the minutes, or use **Upload Text File** to import a UTF-8 `.txt` file locally. Confirm before replacing existing text. The original file stays on your device.
 - **Save Minutes** saves a draft or updates an existing finalized review. **Finalize Review** requires a meeting date, time, attendee and nonblank minutes.
