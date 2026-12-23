@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+﻿import { describe, expect, it } from 'vitest'
+import { getStroke } from 'perfect-freehand'
 import { addSample, arrowHead, bounds, hits, inkPath, pathFromOutline, PRESETS, strokeOptions, type InkItem, type Point, type ShapeItem } from './freehand'
 
 const ink = (tool: InkItem['tool'], points: Point[], pressure = false): InkItem => ({ id: 'a', kind: 'ink', tool, points, size: PRESETS[tool].size, opacity: PRESETS[tool].opacity, pressure, color: '#f00', dx: 0, dy: 0 })
@@ -57,4 +58,15 @@ describe('selection and erasing', () => {
   it('draws an arrowhead at the end of an arrow', () => {
     expect(arrowHead(0, 0, 100, 0, 3)).toContain('L100,0')
   })
+})
+
+it('Smoothness changes how much the outline follows hand jitter', () => {
+  const jitter: Point[] = Array.from({ length: 40 }, (_, i) => [i * 4, (i % 2 ? 3 : -3), 0.5] as Point)
+  // A smoother outline wiggles less, so its perimeter is shorter.
+  const perimeter = (smooth: number) => {
+    const o = getStroke(jitter, strokeOptions({ tool: 'pen', size: 4, pressure: false, smooth }))
+    return o.reduce((sum, p, i) => sum + Math.hypot(p[0] - o[(i + 1) % o.length][0], p[1] - o[(i + 1) % o.length][1]), 0)
+  }
+  expect(perimeter(1)).toBeLessThan(perimeter(0.6))
+  expect(perimeter(0.6)).toBeLessThan(perimeter(0))
 })

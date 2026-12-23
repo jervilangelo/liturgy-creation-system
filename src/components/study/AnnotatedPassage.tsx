@@ -4,7 +4,7 @@ import { addSample, arrowHead, bounds, hits, inkPath, PRESETS, type InkTool, typ
 import { PassageText } from '../scripture/PassageModal'
 
 export type AnnTool = 'read' | 'select' | InkTool | ShapeTool | 'text' | 'eraser' | 'laser'
-export interface AnnSettings { tool: AnnTool; color: string; highlight: string; thickness: number; opacity: number; eraser: number; fontSize: number }
+export interface AnnSettings { tool: AnnTool; color: string; highlight: string; thickness: number; opacity: number; eraser: number; fontSize: number; smooth: number }
 const INK_TOOLS: readonly string[] = ['fine', 'pen', 'marker', 'highlight', 'underline']
 const SHAPE_TOOLS: readonly string[] = ['ellipse', 'rect', 'line', 'arrow']
 
@@ -68,6 +68,9 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
   const liveShape = useRef<SVGGElement>(null)
   const laser = useRef<SVGGElement>(null)
   const [avail, setAvail] = useState(0)
+  /** Room beside the text, in screen pixels, out to the edges of the reading area: marks can go there too. */
+  const [pad, setPad] = useState({ l: 0, r: 0 })
+  const frameEl = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState<TextItem | null>(null)
@@ -94,6 +97,23 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
     setHeight(el.offsetHeight)
     return () => ro.disconnect()
   }, [frame.width, frame.size])
+  useLayoutEffect(() => {
+    const el = frameEl.current
+    const area = outer.current?.closest<HTMLElement>('.sr-reader') ?? null
+    if (fit || !el || !area) return
+    const measure = () => {
+      const f = el.getBoundingClientRect()
+      const a = area.getBoundingClientRect()
+      const l = Math.max(0, Math.floor(f.left - a.left))
+      const r = Math.max(0, Math.floor(a.right - f.right))
+      setPad((p) => (p.l === l && p.r === r ? p : { l, r }))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(area)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fit, scale, frame.width])
 
   const tool = readOnly ? 'read' : settings.tool
   const toPoint = (e: { clientX: number; clientY: number }): [number, number] => {
@@ -103,7 +123,7 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
   }
   const save = (next: Item[]) => commit(pageKey, next, frame)
   const topHit = (x: number, y: number, radius: number) => [...items].reverse().find((it) => hits(it, x, y, radius))
-  const inkSettings = (t: InkTool) => ({ size: PRESETS[t].size * settings.thickness, opacity: settings.opacity * PRESETS[t].opacity, color: t === 'highlight' ? settings.highlight : settings.color })
+  const inkSettings = (t: InkTool) => ({ smooth: settings.smooth, size: PRESETS[t].size * settings.thickness, opacity: settings.opacity * PRESETS[t].opacity, color: t === 'highlight' ? settings.highlight : settings.color })
 
   // Keyboard: delete the selected mark.
   useEffect(() => {
@@ -142,7 +162,7 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
     if (INK_TOOLS.includes(g.kind)) {
       const s = inkSettings(g.kind as InkTool)
       const el = g.kind === 'highlight' ? liveHighlight.current : liveInk.current
-      el?.setAttribute('d', inkPath({ tool: g.kind as InkTool, points: g.points, size: s.size, pressure: g.pressure }, false))
+      el?.setAttribute('d', inkPath({ tool: g.kind as InkTool, points: g.points, size: s.size, pressure: g.pressure, smooth: s.smooth }, false))
       el?.setAttribute('fill', s.color)
       el?.setAttribute('opacity', String(s.opacity))
     } else if (SHAPE_TOOLS.includes(g.kind) && liveShape.current) {
@@ -174,7 +194,7 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
       const hit = topHit(x, y, 4)
       if (hit?.kind === 'text') { setEditing(hit.id); return }
       e.preventDefault()
-      const note: TextItem = { id: uid(), kind: 'text', x: Math.max(0, Math.min(x, frame.width - 220)), y, w: 220, text: '', fontSize: settings.fontSize, color: settings.color, dx: 0, dy: 0 }
+      const note: TextItem = { id: uid(), kind: 'text', x: Math.max(-pad.l / scale, Math.min(x, frame.width + pad.r / scale - 220)), y, w: 220, text: '', fontSize: settings.fontSize, color: settings.color, dx: 0, dy: 0 }
       setDraft(note)
       setEditing(note.id)
       return
@@ -228,9 +248,11 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
     if (liveShape.current) liveShape.current.innerHTML = ''
     if (cancel || g.kind === 'laser') return
     if (INK_TOOLS.includes(g.kind)) {
+      const [x, y] = toPoint(e)
+      addSample(g.points, x, y, g.pressure ? e.pressure || 0.5 : 0.5)
       if (!g.points.length) return
       const s = inkSettings(g.kind as InkTool)
-      save([...items, { id: uid(), kind: 'ink', tool: g.kind as InkTool, points: g.points, size: s.size, opacity: s.opacity, pressure: g.pressure, color: s.color, dx: 0, dy: 0 }])
+      save([...items, { id: uid(), kind: 'ink', tool: g.kind as InkTool, points: g.points, size: s.size, opacity: s.opacity, pressure: g.pressure, smooth: s.smooth, color: s.color, dx: 0, dy: 0 }])
     } else if (SHAPE_TOOLS.includes(g.kind)) {
       if (Math.hypot(g.end[0] - g.start[0], g.end[1] - g.start[1]) < 6) return
       save([...items, { id: uid(), kind: g.kind as ShapeTool, x1: g.start[0], y1: g.start[1], x2: g.end[0], y2: g.end[1], size: 3 * settings.thickness, opacity: settings.opacity, color: settings.color, dx: 0, dy: 0 }])
@@ -262,12 +284,16 @@ export function AnnotatedPassage({ pageKey, text, canonical, live, settings, rea
   const notes = [...(items.filter((i) => i.kind === 'text') as TextItem[]), ...(draft ? [draft] : [])]
   const w = frame.width
   const h = Math.max(height, 40)
+  // The export widens its page to take in any marks drawn in the margins.
+  const span = fit ? items.reduce((m, it) => { const b = bounds(it); return { l: Math.min(m.l, b.x), r: Math.max(m.r, b.x + b.w) } }, { l: 0, r: w }) : { l: 0, r: w }
+  const fitScale = fit && avail ? avail / (span.r - span.l) : 1
   return (
     <div ref={outer} className="ap-outer">
       {/* The export uses CSS zoom so printed pages break between lines; the reader uses a transform. */}
-      <div className="ap-frame" style={fit ? undefined : { width: w * scale, height: h * scale }}>
-        <div ref={surface} className={'ap-surface tool-' + tool} style={{ width: w, ...(fit ? { zoom: scale, '--ap-print-zoom': PRINT_WIDTH / w } : { transform: scale !== 1 ? `scale(${scale})` : undefined }), touchAction: tool === 'read' ? 'auto' : 'none' } as CSSProperties}
+      <div ref={frameEl} className="ap-frame" style={(fit ? { width: span.r - span.l, paddingLeft: -span.l, paddingRight: span.r - w, zoom: fitScale, '--ap-print-zoom': PRINT_WIDTH / (span.r - span.l) } : { width: w * scale, height: h * scale }) as CSSProperties}>
+        <div ref={surface} className={'ap-surface tool-' + tool} style={{ width: w, transform: !fit && scale !== 1 ? `scale(${scale})` : undefined, touchAction: tool === 'read' ? 'auto' : 'none' }}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={(e) => onUp(e)} onPointerCancel={(e) => onUp(e, true)} onLostPointerCapture={(e) => onUp(e)}>
+          {!readOnly && <div className="ap-pad" style={{ left: -pad.l / scale, right: -pad.r / scale }} aria-hidden="true" />}
           <svg className="ap-layer ap-under" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
             {below.map((it) => <ShapeEl key={it.id} item={it as Exclude<Item, TextItem>} selected={selected === it.id} />)}
             <path ref={liveHighlight} />

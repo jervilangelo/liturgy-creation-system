@@ -12,27 +12,33 @@ export type ShapeTool = 'ellipse' | 'rect' | 'line' | 'arrow'
 export type Point = [x: number, y: number, pressure: number]
 
 interface Base { id: string; color: string; dx: number; dy: number }
-export type InkItem = Base & { kind: 'ink'; tool: InkTool; points: Point[]; size: number; opacity: number; pressure: boolean }
+export type InkItem = Base & { kind: 'ink'; tool: InkTool; points: Point[]; size: number; opacity: number; pressure: boolean; smooth?: number }
 export type ShapeItem = Base & { kind: ShapeTool; x1: number; y1: number; x2: number; y2: number; size: number; opacity: number }
 export type TextItem = Base & { kind: 'text'; x: number; y: number; w: number; text: string; fontSize: number }
 export type Item = InkItem | ShapeItem | TextItem
 
-/** Pen presets: each has its own feel instead of one configuration for every tool. */
+/**
+ * Pen presets: each has its own feel instead of one configuration for every tool. Smoothing and
+ * streamline follow the perfect-freehand demo's balance; `smooth` (the Smoothness slider) shifts both.
+ */
+export const DEFAULT_SMOOTH = 0.6
 export const PRESETS: Record<InkTool, { size: number; thinning: number; smoothing: number; streamline: number; opacity: number; taper: boolean }> = {
-  fine: { size: 2.4, thinning: 0.5, smoothing: 0.5, streamline: 0.4, opacity: 1, taper: true },
-  pen: { size: 4, thinning: 0.55, smoothing: 0.6, streamline: 0.5, opacity: 1, taper: true },
-  marker: { size: 8, thinning: 0.2, smoothing: 0.62, streamline: 0.55, opacity: 0.95, taper: false },
-  highlight: { size: 18, thinning: 0, smoothing: 0.7, streamline: 0.6, opacity: 0.38, taper: false },
+  fine: { size: 2.6, thinning: 0.45, smoothing: 0.62, streamline: 0.6, opacity: 1, taper: true },
+  pen: { size: 4.2, thinning: 0.5, smoothing: 0.65, streamline: 0.62, opacity: 1, taper: true },
+  marker: { size: 8, thinning: 0.15, smoothing: 0.7, streamline: 0.68, opacity: 0.95, taper: false },
+  highlight: { size: 18, thinning: 0, smoothing: 0.75, streamline: 0.72, opacity: 0.38, taper: false },
   underline: { size: 3.2, thinning: 0, smoothing: 0.5, streamline: 0, opacity: 1, taper: false },
 }
 
-export function strokeOptions(item: Pick<InkItem, 'tool' | 'size' | 'pressure'>, last = true): StrokeOptions {
+export function strokeOptions(item: Pick<InkItem, 'tool' | 'size' | 'pressure' | 'smooth'>, last = true): StrokeOptions {
   const p = PRESETS[item.tool]
+  const shift = ((item.smooth ?? DEFAULT_SMOOTH) - DEFAULT_SMOOTH) * 0.6
+  const clamp = (n: number) => Math.min(0.95, Math.max(0, n))
   return {
     size: item.size,
     thinning: p.thinning,
-    smoothing: p.smoothing,
-    streamline: p.streamline,
+    smoothing: clamp(p.smoothing + shift),
+    streamline: p.streamline ? clamp(p.streamline + shift) : 0,
     // Real pressure only from styluses; mouse and touch get a natural simulated swell.
     simulatePressure: !item.pressure && p.thinning > 0,
     start: { cap: true, taper: 0 },
@@ -60,7 +66,7 @@ export function pathFromOutline(points: number[][]): string {
 }
 
 /** The filled outline of an ink item. An underline is drawn straight from its first to last point. */
-export function inkPath(item: Pick<InkItem, 'tool' | 'points' | 'size' | 'pressure'>, last = true): string {
+export function inkPath(item: Pick<InkItem, 'tool' | 'points' | 'size' | 'pressure' | 'smooth'>, last = true): string {
   if (!item.points.length) return ''
   const pts = item.tool === 'underline' && item.points.length > 1 ? straighten(item.points) : item.points
   // A single tap still leaves a dot.

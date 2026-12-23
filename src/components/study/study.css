@@ -1091,6 +1091,9 @@ html.study-focus .study-page.workspace { padding-left: 0 !important }
 .ap-frame { position: relative; margin: 0 auto; max-width: none }
 .ap-surface { position: relative; transform-origin: top left; -webkit-tap-highlight-color: transparent }
 .ap-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none }
+/* Catches pen input in the margins beside the text, out to the edges of the reading area. */
+.ap-pad { position: absolute; top: -24px; bottom: -24px; z-index: 0 }
+.sr-reader { overflow-x: clip }
 .ap-layer * { pointer-events: none }
 .ap-under { z-index: 0 }
 .ap-text { position: relative; z-index: 1; font-size: var(--passage-size, 19px); line-height: var(--passage-leading, 1.75) }
@@ -1208,6 +1211,6 @@ html.study-present, html.study-present body { background: var(--color-ground) }
 .study-paper .ap-print { width: 100%; overflow: hidden }
 @media print {
   .study-paper .ap-print { overflow: visible }
-  .study-paper .ap-surface { zoom: var(--ap-print-zoom) !important }
+  .study-paper .ap-frame { zoom: var(--ap-print-zoom) !important }
   .ap-note { box-shadow: none }
 }

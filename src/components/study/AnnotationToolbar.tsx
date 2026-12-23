@@ -113,6 +113,7 @@ export function AnnotationToolbar({ pageKey, settings, onChange, selected, onSel
                 ))}
               </div>
               <label className="at-range"><span>Thickness</span><input type="range" min={0.5} max={2.5} step={0.1} value={settings.thickness} onChange={(e) => set({ thickness: +e.target.value })} /></label>
+              {(['fine', 'pen', 'marker', 'highlight'] as AnnTool[]).includes(tool) && <label className="at-range"><span>Smoothness</span><input type="range" min={0} max={1} step={0.05} value={settings.smooth} onChange={(e) => set({ smooth: +e.target.value })} /></label>}
               <label className="at-range"><span>Opacity</span><input type="range" min={0.2} max={1} step={0.05} value={settings.opacity} onChange={(e) => set({ opacity: +e.target.value })} /></label>
               {tool === 'eraser' && <label className="at-range"><span>Eraser size</span><input type="range" min={4} max={30} step={1} value={settings.eraser} onChange={(e) => set({ eraser: +e.target.value })} /></label>}
               {tool === 'text' && <label className="at-range"><span>Text size</span><input type="range" min={12} max={30} step={1} value={settings.fontSize} onChange={(e) => set({ fontSize: +e.target.value })} /></label>}

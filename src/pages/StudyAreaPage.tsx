@@ -43,7 +43,7 @@ function readPresent(): Present {
     return { zoom: 1.4, look: dark ? 'dark' : 'light', bar: 'top' }
   }
 }
-const START: AnnSettings = { tool: 'pen', color: '#e5484d', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16 }
+const START: AnnSettings = { tool: 'pen', color: '#e5484d', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16, smooth: 0.6 }
 
 function initialLocation(): { ref: string; edition: Edition; context: string | null } {
   const q = new URLSearchParams(location.search)

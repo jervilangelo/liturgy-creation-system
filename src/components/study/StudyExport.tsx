@@ -9,7 +9,7 @@ import { exportLimit } from '../../utils/studyExport'
 import { primaryButton } from '../ActionButtons'
 import { AnnotatedPassage, type AnnSettings } from './AnnotatedPassage'
 
-const READ: AnnSettings = { tool: 'read', color: '#000', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16 }
+const READ: AnnSettings = { tool: 'read', color: '#000', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16, smooth: 0.6 }
 
 interface Props {
   study: Study
