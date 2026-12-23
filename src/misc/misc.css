@@ -74,6 +74,7 @@
     box-shadow: 0 0 0 1px var(--color-line), 0 4px 14px #0000001a;
   }
   .misc-preview-image img { width: 100%; height: 100%; object-fit: contain; display: block }
+  .misc-note { font-size: 12.5px; line-height: 1.45; color: var(--color-notice-ink, var(--color-ink)); background: var(--color-notice-bg); border: 1px solid var(--color-notice-line); border-radius: 8px; padding: 7px 10px }
   .misc-preview-meta { display: grid; gap: 10px; min-width: 0 }
   .misc-preview-meta dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13px }
   .misc-preview-meta dt { color: var(--color-muted) }

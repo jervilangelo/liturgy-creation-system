@@ -26,7 +26,7 @@ import { Toast } from '../components/Toast'
 import { useSongLibrary } from '../hooks/useSongLibrary'
 import { navigate } from '../lib/router'
 import { supabase } from '../lib/supabase'
-import { preparePdf, preparePng, renderCover, type PreparedFile } from '../misc/cover'
+import { croppedOnWebsite, preparePdf, preparePng, renderCover, type PreparedFile } from '../misc/cover'
 import { Dropzone } from '../misc/Dropzone'
 import { fetchTargets, publish, type TargetStatus } from '../misc/publishApi'
 import { findUpcoming, liturgyStamp, type Upcoming } from '../misc/upcoming'
@@ -416,6 +416,11 @@ export default function MiscellaneousPage({ onSignOut }: { onSignOut: () => void
                       {manualPng.file.width} × {manualPng.file.height} px · {size(manualPng.file.size)}
                     </dd>
                   </dl>
+                  {manualPng.file.width && manualPng.file.height && croppedOnWebsite(manualPng.file.width, manualPng.file.height) ? (
+                    <p className="misc-note" role="note">
+                      The website shows the bulletin in a US Letter (8.5 × 11) frame, so this image’s edges will be cropped there. Export it at 2550 × 3300 px, or use Generate from Liturgy.
+                    </p>
+                  ) : null}
                   <FileActions onRemove={() => setManualPng(null)} replace={<Replace accept="image/png" onFile={(f) => void choosePng(f)} />} />
                   {websiteFile?.stale && <Stale />}
                 </Preview>

@@ -6,8 +6,16 @@ import { createBulletin } from '../bulletin/templates'
 import { loadPdf } from '../components/worship/pdf'
 import type { Song } from '../../shared/songs'
 
-/** Pixel width of the website cover: A4 width at 300 DPI, the page's own proportions kept. */
-export const COVER_WIDTH = 2480
+/**
+ * The website (ecc-manila.org/what-to-expect) shows the bulletin in a US Letter frame (8.5 × 11)
+ * with object-fit: cover, so an A4 page would lose its top and bottom. The website cover is
+ * therefore Letter-shaped at 300 DPI, with the whole A4 page fitted inside and centred on white.
+ */
+export const WEBSITE_ASPECT = 8.5 / 11
+export const COVER_WIDTH = 2550
+export const COVER_HEIGHT = 3300
+/** True when an image of this size would be cropped by the website's Letter frame (over 1% off). */
+export const croppedOnWebsite = (width: number, height: number) => Math.abs(width / height - WEBSITE_ASPECT) / WEBSITE_ASPECT > 0.01
 
 export interface PreparedFile {
   blob: Blob
@@ -47,18 +55,27 @@ export async function renderCover(date: string, find: (title: string) => Song | 
   try {
     const page = await pdf.getPage(front + 1)
     const base = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: COVER_WIDTH / base.width })
+    // Fit the whole page inside the Letter-shaped cover (whichever side limits), centred.
+    const viewport = page.getViewport({ scale: Math.min(COVER_WIDTH / base.width, COVER_HEIGHT / base.height) })
     stage('Preparing high-resolution image…')
+    const pageCanvas = document.createElement('canvas')
+    pageCanvas.width = Math.round(viewport.width)
+    pageCanvas.height = Math.round(viewport.height)
+    const pctx = pageCanvas.getContext('2d')!
+    pctx.fillStyle = '#ffffff'
+    pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
+    await page.render({ canvas: pageCanvas, viewport, background: '#ffffff' }).promise
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(viewport.width)
-    canvas.height = Math.round(viewport.height)
+    canvas.width = COVER_WIDTH
+    canvas.height = COVER_HEIGHT
     const ctx = canvas.getContext('2d')!
     ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    await page.render({ canvas, viewport, background: '#ffffff' }).promise
+    ctx.fillRect(0, 0, COVER_WIDTH, COVER_HEIGHT)
+    ctx.drawImage(pageCanvas, Math.round((COVER_WIDTH - pageCanvas.width) / 2), Math.round((COVER_HEIGHT - pageCanvas.height) / 2))
+    pageCanvas.width = pageCanvas.height = 0
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The cover could not be drawn.'))), 'image/png'))
     canvas.width = canvas.height = 0
-    return { blob, name: `ECCM-Bulletin-${date}-Cover.png`, size: blob.size, sha256: await sha256(blob), width: viewport.width, height: viewport.height }
+    return { blob, name: `ECCM-Bulletin-${date}-Cover.png`, size: blob.size, sha256: await sha256(blob), width: COVER_WIDTH, height: COVER_HEIGHT }
   } finally {
     void pdf.loadingTask.destroy()
   }
