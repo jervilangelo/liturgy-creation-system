@@ -7,6 +7,16 @@ import { copyText } from '../../utils/clipboard'
 import { ChevronDown, Heading, Merge, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
 
 const action = 'min-h-10 rounded px-2 text-[13px] font-medium text-accent hover:bg-raised'
+/** Whether a minutes section is about the given liturgy element (Sermon also matches Preaching). */
+function sectionMatches(title: string, element: string | null): boolean {
+  if (!element) return false
+  const t = title.toLowerCase()
+  const e = element.toLowerCase().replace(/\s*passage$/, '')
+  if (/sermon|preach/.test(e)) return /sermon|preach/.test(t)
+  if (e === 'scripture reading') return /^scripture read/.test(t)
+  if (e.startsWith('call to worship')) return t.startsWith('call to worship')
+  return t === e || t.startsWith(e)
+}
 const tool = 'inline-grid size-8 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent'
 
 /**
@@ -14,9 +24,22 @@ const tool = 'inline-grid size-8 shrink-0 place-items-center rounded text-muted 
  * be corrected: each correction is a small edit to the saved text itself, so the text stays the
  * one record and nothing needs pasting again.
  */
-export function MeetingMinutes({ review, print = false, search = '', onEdit }: { review: ServiceReview; print?: boolean; search?: string; onEdit?: (content: string) => void }) {
+export function MeetingMinutes({ review, print = false, search = '', onEdit, priority = null, startCollapsed = false }: {
+  review: ServiceReview
+  print?: boolean
+  search?: string
+  onEdit?: (content: string) => void
+  /** A liturgy element (e.g. "Sermon"); matching sections open first, the others start collapsed. */
+  priority?: string | null
+  /** Start with sections collapsed (except the priority ones), as in the Study Area panel. */
+  startCollapsed?: boolean
+}) {
   const mom = useMemo(() => parseMOM(review.content), [review.content])
-  const [closed, setClosed] = useState<number[]>([])
+  const [closed, setClosed] = useState<number[]>(() => {
+    if (!startCollapsed && !priority) return []
+    const hit = mom.sections.map((s, i) => (sectionMatches(s.title, priority) ? i : -1)).filter((i) => i >= 0)
+    return mom.sections.map((_, i) => i).filter((i) => !hit.includes(i) && (startCollapsed || hit.length > 0))
+  })
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [renaming, setRenaming] = useState<{ index: number; value: string } | null>(null)

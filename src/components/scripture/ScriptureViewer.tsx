@@ -36,7 +36,7 @@ export function ScriptureViewer({ reference, context }: Props) {
       </button>
       <button type="button" title="Open in Study Area" aria-label={'Open in Study Area: ' + reference}
         className="min-h-9 rounded px-1 text-[13px] font-medium text-accent hover:bg-raised"
-        onClick={() => navigate('study', '?passage=' + encodeURIComponent(reference))}>Study</button>
+        onClick={() => navigate('study', '?passage=' + encodeURIComponent(reference) + (context ? '&context=' + encodeURIComponent(context) : ''))}>Study</button>
       {open !== null && (
         <Suspense fallback={null}>
           <PassageModal reference={open} onClose={() => setOpen(null)} />

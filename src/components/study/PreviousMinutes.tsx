@@ -8,7 +8,8 @@ import { MeetingMinutes } from '../service-review/MeetingMinutes'
 import { CopyMOM } from '../service-review/CopyMOM'
 
 const repo = serviceReviewRepository()
-export function PreviousMinutes() {
+/** `focus`: the liturgy element the passage was opened from (e.g. "Sermon"); its feedback is shown first. */
+export function PreviousMinutes({ focus = null }: { focus?: string | null } = {}) {
   const [date,setDate] = useState('')
   const [record,setRecord] = useState<ServiceReview | null>()
   const [query,setQuery] = useState('')
@@ -61,7 +62,7 @@ export function PreviousMinutes() {
       <>
         {!date && record.serviceDate !== sunday && <p className="text-muted">No finalized minutes for {formatServiceDate(sunday)}. Showing {formatServiceDate(record.serviceDate)}.</p>}
         <input className="study-input w-full" type="search" placeholder="Find in these minutes" aria-label="Find in these minutes" value={search} onChange={e=>setSearch(e.target.value)} />
-        <MeetingMinutes key={record.id} review={record} search={search}/>
+        <MeetingMinutes key={record.id} review={record} search={search} priority={focus} startCollapsed/>
         <div className="flex flex-wrap gap-2">
           <CopyMOM review={record}/>
           <button className="study-btn" onClick={()=>navigate('review','?date='+record.serviceDate)}>Open Service Review</button>

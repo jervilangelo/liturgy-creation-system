@@ -1,65 +1,64 @@
-import { setPaper, usePaper } from '../services/appearance'
-import { lazy, Suspense, useCallback, useEffect, useState, memo, useRef, type CSSProperties } from 'react'
-import {
-  PenLine,
-  Type,
-  LibraryBig,
-  BookOpen,
-  Download,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-  PanelRight,
-  Plus,
-  Info,
-} from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, memo, type CSSProperties } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, FileDown, Info, LibraryBig, Maximize2, MessagesSquare, Minimize2, NotebookPen, PenLine, Search, Wrench, X } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
-import { editions, referenceKey, type Edition } from '../../shared/editions'
+import { editions, isEdition, referenceKey, type Edition } from '../../shared/editions'
 import { preference, remember, reportView } from '../services/edition'
-import {
-  layerFor,
-  createStudy,
-  editStudy,
-  deleteStudy,
-  clearStudies,
-  hasUnsavedStudies,
-  visitReference,
-  openStudy,
-  useStudies,
-  type Study,
-} from '../services/studies'
+import { layerFor, editStudy, clearStudies, hasUnsavedStudies, visitReference, useStudies } from '../services/studies'
+import { usePrefs, WIDTHS } from '../services/readingPrefs'
 import { Header } from '../components/Header'
-import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ModuleLoading } from '../components/ModuleLoading'
 import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
 import { PassageText } from '../components/scripture/PassageModal'
-import { Navigation } from '../components/study/Navigation'
-import { MomDisclosure, MomPane } from '../components/study/MomPane'
+import { BookPicker } from '../components/study/BookPicker'
+import { ReadingPrefs } from '../components/study/ReadingPrefs'
+import { adjacent } from '../utils/bible'
+import { readReference } from '../utils/studyNavigation'
 import { useWide } from '../hooks/useWide'
+import { exportLegacyStudies, hasLegacyStudies } from '../services/legacyStudies'
 import '../components/study/study.css'
-
 import { Bar, Skeleton, TextLines } from '../components/Skeleton'
-import type { Panel } from '../components/study/Commentary'
+import type { Panel as CommentarySelection } from '../components/study/Commentary'
+
+// Everything beyond the passage loads only when it is first opened.
 const CommentaryPanel = lazy(() => import('../components/study/Commentary'))
 const StudyExport = lazy(() => import('../components/study/StudyExport'))
 const Annotations = lazy(() => import('../components/study/Annotations'))
-// Previous MOM is its own pane beside the Scripture (MomPane), not a tab.
-const tabs = ['Reader', 'Personal Notes', 'My Studies'] as const
-type Tab = (typeof tabs)[number] | 'Commentary'
-const stamp = (ms: number) =>
-  new Date(ms).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
+const PreviousMinutes = lazy(() => import('../components/study/PreviousMinutes').then((m) => ({ default: m.PreviousMinutes })))
 
-const Reading = memo(function Reading({
-  passage,
-  id,
-  size,
-  width,
-  layout,
-  marks,
-}: { passage: Passage } & Pick<Study, 'id' | 'size' | 'width' | 'layout' | 'marks'>) {
-  const [drawing, setDrawing] = useState(!!marks.length)
+type Side = 'commentary' | 'review' | 'notes' | null
+const LAST = 'study-last'
+const TEMP = 'Your annotations are temporary. Download your study before refreshing or leaving this page.'
+
+function initialLocation(): { ref: string; edition: Edition; context: string | null } {
+  const q = new URLSearchParams(location.search)
+  let last: { ref?: string; edition?: string } = {}
+  try {
+    last = JSON.parse(localStorage.getItem(LAST) ?? '{}')
+  } catch {
+    /* none */
+  }
+  const version = q.get('version')
+  return {
+    ref: q.get('passage') || last.ref || 'John 1',
+    edition: version && isEdition(version) ? version : last.edition && isEdition(last.edition) && !q.get('passage') ? last.edition : preference(),
+    context: q.get('context'),
+  }
+}
+
+/** The title already names the passage; a first line that only repeats it is dropped. */
+const withoutReferenceLine = (text: string, canonical: string) => text.replace(/^\s*([^\n]*)\n/, (line, first: string) => (first.trim().toLowerCase() === canonical.trim().toLowerCase() ? '' : line))
+
+const Reading = memo(function Reading({ passage, id, marks, layout, annotating, onExitAnnotate }: {
+  passage: Passage
+  id: string
+  marks: ReturnType<typeof layerFor>['marks']
+  layout: ReturnType<typeof layerFor>['layout']
+  annotating: boolean
+  onExitAnnotate: () => void
+}) {
+  const prefs = usePrefs()
   const edition = passage.edition ?? 'ESV'
   useEffect(() => {
     const token = passage.fumsToken
@@ -67,579 +66,292 @@ const Reading = memo(function Reading({
     const frame = requestAnimationFrame(() => reportView(token))
     return () => cancelAnimationFrame(frame)
   }, [passage])
+  const prev = adjacent(passage.canonical, -1)
+  const next = adjacent(passage.canonical, 1)
   return (
     <article
-      onCopy={(e) => {
-        if (edition !== 'ESV') e.preventDefault()
-      }}
-      className={'study-reading mx-auto ' + (drawing ? 'is-drawing' : '')}
-      style={{ maxWidth: width, '--passage-size': size + 'px' } as CSSProperties}
+      className="sr-reading"
+      onCopy={(e) => edition !== 'ESV' && e.preventDefault()}
+      style={{ '--passage-size': prefs.size + 'px', '--passage-leading': String(prefs.leading), maxWidth: WIDTHS[prefs.width] } as CSSProperties}
+      data-verses={prefs.verses ? 'on' : 'off'}
+      data-headings={prefs.headings ? 'on' : 'off'}
     >
-      <div className="chapter-heading">
-        <h1>
-          {passage.canonical} <span className="text-sm text-muted">{edition}</span>
-        </h1>
-        {!drawing && (
-          <button
-            className="study-btn mark-entry"
-            title={marks.length ? 'Show annotations' : 'Annotate passage'}
-            aria-label={marks.length ? 'Show annotations' : 'Annotate passage'}
-            onClick={() => setDrawing(true)}
-          >
-            <PenLine size={17} />
-            <span>{marks.length ? 'Show annotations' : 'Annotate passage'}</span>
-          </button>
-        )}
-      </div>
-      {passage.limited && (
-        <p role="alert" className="mb-4 text-sm text-notice-ink">
-          The provider may have shortened this selection. Try a smaller range.
-        </p>
-      )}
-      {drawing ? (
-        <Suspense fallback={<p>Loading annotation tools…</p>}>
-          <Annotations
-            edition={edition}
-            text={passage.text}
-            id={id}
-            width={width}
-            size={size}
-            layout={layout}
-            marks={marks}
-            exit={() => setDrawing(false)}
-          />
+      <header className="sr-title">
+        <h1>{passage.canonical}</h1>
+        <p>{editions[edition].name}</p>
+      </header>
+      {passage.limited && <p role="alert" className="sr-notice">The provider may have shortened this selection. Try a smaller range.</p>}
+      {annotating ? (
+        <Suspense fallback={<p className="sr-muted">Preparing annotation tools…</p>}>
+          <p className="sr-temp"><Info size={14} aria-hidden="true" /> {TEMP}</p>
+          <Annotations edition={edition} text={passage.text} id={id} width={WIDTHS[prefs.width]} size={prefs.size} layout={layout} marks={marks} exit={onExitAnnotate} />
         </Suspense>
       ) : (
-        <>
-          <div className="reader-prose">
-            <PassageText text={passage.text} canonical={passage.canonical} />
-          </div>
-        </>
+        <div className="sr-prose">
+          <PassageText text={withoutReferenceLine(passage.text, passage.canonical)} canonical={passage.canonical} />
+        </div>
       )}
-      <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-muted">
-        {edition !== 'ESV' ? (
-          <>
-            {passage.copyright} · <a href="https://www.api.bible/">API.Bible</a>
-          </>
-        ) : (
-          <>
-            {ESV_COPYRIGHT}{' '}
-            <a className="underline" target="_blank" rel="noopener noreferrer" href="https://www.esv.org/">
-              ESV.org
-            </a>
-          </>
-        )}
+      <nav className="sr-pager" aria-label="Chapters">
+        {prev ? <a href={'?passage=' + encodeURIComponent(prev)} data-go={prev}><ChevronLeft size={15} aria-hidden="true" />{prev}</a> : <span />}
+        {next ? <a href={'?passage=' + encodeURIComponent(next)} data-go={next}>{next}<ChevronRight size={15} aria-hidden="true" /></a> : <span />}
+      </nav>
+      <p className="sr-attribution">
+        {edition !== 'ESV' ? <>{passage.copyright} · <a href="https://www.api.bible/">API.Bible</a></> : <>{ESV_COPYRIGHT} <a target="_blank" rel="noopener noreferrer" href="https://www.esv.org/">ESV.org</a></>}
       </p>
     </article>
   )
 })
 
-function Library({
-  items,
-  selected,
-  edition,
-  choose,
-  remove,
-}: {
-  items: Study[]
-  selected: string
-  edition: Edition
-  choose: (s: Study) => void
-  remove: (s: Study) => void
-}) {
-  const [q, setQ] = useState('')
-  const matches = items.filter((s) =>
-    [s.title, s.reference, s.notes].some((v) => v.toLowerCase().includes(q.trim().toLowerCase())),
-  )
-  return (
-    <>
-      <input
-        type="search"
-        className="study-input w-full"
-        aria-label="Search studies"
-        placeholder="Search studies"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      {!matches.length && <p className="my-4 text-muted">No matching studies.</p>}
-      <ul className="study-library">
-        {matches.map((s) => (
-          <li key={s.id} aria-current={selected === s.id ? 'true' : undefined}>
-            <button
-              className="w-full text-left leading-6 wrap-anywhere hover:text-accent"
-              onClick={() => choose(s)}
-            >
-              <strong className="block font-semibold">{s.title || 'Untitled study'}</strong>
-              <span className="text-accent">
-                {s.reference} ·{' '}
-                {[
-                  ...(s.marks.length ? ['ESV'] : []),
-                  ...Object.entries(s.layers ?? {})
-                    .filter(([, l]) => l.marks.length)
-                    .map(([key]) => key),
-                ].join(', ') || edition}
-              </span>{' '}
-              · {s.notes ? 'Notes' : 'No notes'} ·{' '}
-              {s.marks.length || Object.values(s.layers ?? {}).some((l) => l.marks.length)
-                ? 'Annotated'
-                : 'No marks'}
-              <span className="block text-xs leading-5 text-muted">
-                Created {stamp(s.created)} · Updated {stamp(s.updated)}
-              </span>
-            </button>
-            <div className="flex flex-wrap">
-              <button
-                className="study-btn"
-                onClick={() => {
-                  const name = window.prompt('Rename study', s.title)
-                  if (name?.trim()) editStudy(s.id, { title: name })
-                }}
-              >
-                Rename
-              </button>
-              <button className="study-btn" onClick={() => choose(createStudy(s.reference, s))}>
-                Duplicate
-              </button>
-              <button className="study-btn" onClick={() => remove(s)}>
-                Delete
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
+/** A small menu anchored to a toolbar button; closes on outside click and Escape. */
+function useMenu() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(false)
+      ref.current?.querySelector<HTMLElement>('button')?.focus()
+    }
+    document.addEventListener('pointerdown', down)
+    document.addEventListener('keydown', key, true)
+    return () => {
+      document.removeEventListener('pointerdown', down)
+      document.removeEventListener('keydown', key, true)
+    }
+  }, [open])
+  return { open, setOpen, ref }
 }
 
 function Workspace({ onReady }: { onReady: () => void }) {
-  const { items, current } = useStudies()
-  const active = items.find((s) => s.id === current)
-  const [edition, setEdition] = useState<Edition>(preference)
-  const [ref, setRef] = useState(
-    () => new URLSearchParams(location.search).get('passage') || active?.reference || 'John 1',
-  )
-  const [passage, setPassage] = useState<Passage>()
-  const [error, setError] = useState('')
+  const [start] = useState(initialLocation)
+  const [ref, setRef] = useState(start.ref)
+  const [edition, setEdition] = useState<Edition>(start.edition)
   const [attempt, retry] = useState(0)
-  const opened = !!passage || !!error
-  useEffect(() => {
-    if (opened) onReady()
-  }, [opened, onReady])
-  const [tab, setTab] = useState<Tab>(() =>
-    matchMedia('(min-width: 1024px)').matches ? 'Personal Notes' : 'Reader',
-  )
+  // Results are kept with the request they answer, so a stale passage or error is never shown.
+  const request = ref + '|' + edition + '|' + attempt
+  const [result, setResult] = useState<{ key: string; passage?: Passage; error?: string }>()
+  const passage = result?.key === request ? result.passage : undefined
+  const error = result?.key === request ? result.error ?? '' : ''
+  const [side, setSide] = useState<Side>(null)
+  const [annotating, setAnnotating] = useState(false)
+  const [focus, setFocus] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const [panel, setPanel] = useState<Panel>(() => {
+  const [search, setSearch] = useState('')
+  const [searchError, setSearchError] = useState('')
+  const [commentary, setCommentary] = useState<CommentarySelection>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('study-commentary') || '{}')
-      return {
-        source: saved.source === 'spurgeon' ? 'spurgeon' : 'henry',
-        size: saved.size >= 14 && saved.size <= 26 ? Number(saved.size) : 17,
-      }
+      return { source: saved.source === 'spurgeon' ? 'spurgeon' : 'henry', size: saved.size >= 14 && saved.size <= 26 ? Number(saved.size) : 17 }
     } catch {
       return { source: 'henry', size: 17 }
     }
   })
-  const [focus, setFocus] = useState(false)
+  const [legacy, setLegacy] = useState(false)
+  const push = useRef(false)
   const wide = useWide()
-  const [confirm, setConfirm] = useState<{ study: Study; notes: boolean }>()
-  const reader = useRef<HTMLDivElement>(null)
-  const paper = usePaper()
-  const settings = useRef<HTMLDetailsElement>(null)
+  const tools = useMenu()
+  const { items, current } = useStudies()
+  const opened = !!passage || !!error
   useEffect(() => {
-    function outside(event: PointerEvent | KeyboardEvent) {
-      const node = settings.current
-      if (!node?.open) return
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== 'Escape') return
-        node.querySelector('summary')?.focus()
-      } else if (node.contains(event.target as Node)) return
-      node.open = false
-    }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', outside)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', outside)
-    }
+    if (opened) onReady()
+  }, [opened, onReady])
+  useEffect(() => {
+    void hasLegacyStudies().then(setLegacy)
   }, [])
-  const [side, setSide] = useState(() => {
-    try {
-      const width = Number(localStorage.getItem('study-sidebar'))
-      if (width >= 330 && width <= 540) return width
-    } catch {
-      /* storage disabled */
-    }
-    return 390
-  })
   useEffect(() => {
     try {
-      localStorage.setItem('study-sidebar', String(side))
-      localStorage.setItem('study-commentary', JSON.stringify({ source: panel.source, size: panel.size }))
+      localStorage.setItem('study-commentary', JSON.stringify({ source: commentary.source, size: commentary.size }))
     } catch {
-      /* settings stay in memory */
+      /* this visit only */
     }
-  }, [side, panel.source, panel.size])
-  const go = (next: string) => {
-    setError('')
-    setPassage(undefined)
+  }, [commentary.source, commentary.size])
+
+  const go = useCallback((next: string, record = true) => {
+    push.current = record
+    setSearchError('')
+    setAnnotating(false)
     setRef(next)
     retry((n) => n + 1)
-    setTab((t) => (matchMedia('(min-width: 1024px)').matches ? t : 'Reader'))
-  }
+  }, [])
 
+  // One request per navigation; a slower earlier answer never replaces a later one.
   useEffect(() => {
     let live = true
+    const key = ref + '|' + edition + '|' + attempt
     fetchPassage(ref, edition)
       .then((p) => {
         if (!live) return
-        setPassage(p)
+        setResult({ key, passage: p })
         visitReference(p.canonical)
-        window.history.replaceState(null, '', location.pathname + '?passage=' + encodeURIComponent(p.canonical))
+        const url = location.pathname + '?passage=' + encodeURIComponent(p.canonical) + (edition !== 'ESV' ? '&version=' + edition : '')
+        if (push.current && url !== location.pathname + location.search) window.history.pushState({ study: true }, '', url)
+        else window.history.replaceState({ study: true }, '', url)
+        push.current = false
+        try {
+          localStorage.setItem(LAST, JSON.stringify({ ref: p.canonical, edition }))
+        } catch {
+          /* optional */
+        }
       })
-      .catch((e: Error) => {
-        if (live) setError(e.message || 'Could not open this passage.')
-      })
+      .catch((e: Error) => live && setResult({ key, error: e.message || 'Could not open this passage.' }))
     return () => {
       live = false
     }
-    // Look up only on navigation, never when the local document changes.
   }, [ref, attempt, edition])
-  // The leave dialog's Download Study opens the export.
+
+  // Back and Forward move between passages.
+  useEffect(() => {
+    const pop = () => {
+      if (!location.pathname.endsWith('/study-area')) return
+      const q = new URLSearchParams(location.search)
+      const p = q.get('passage')
+      const v = q.get('version')
+      if (v && isEdition(v)) setEdition(v)
+      else if (!v) setEdition('ESV')
+      if (p) go(p, false)
+    }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [go])
+
+  // Focus mode hides the workspace chrome; Escape leaves it.
+  useEffect(() => {
+    document.documentElement.classList.toggle('study-focus', focus)
+    if (!focus) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && setFocus(false)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('keydown', key)
+      document.documentElement.classList.remove('study-focus')
+    }
+  }, [focus])
   useEffect(() => {
     const open = () => setExporting(true)
     window.addEventListener('study:export', open)
     return () => window.removeEventListener('study:export', open)
   }, [])
 
-  const choose = (s: Study) => {
-    openStudy(s.id)
-    go(s.reference)
-    setTab(matchMedia('(min-width: 1024px)').matches ? 'Personal Notes' : 'Reader')
-  }
-  const layer = active && layerFor(active, edition)
-  const study =
-    active && layer && referenceKey(active.reference) === referenceKey(passage?.canonical ?? ref)
-      ? { ...active, marks: layer.marks, layout: layer.layout }
-      : undefined
-  const sidebar = !focus && tab !== 'Reader'
   const reference = passage?.canonical ?? ref
+  const active = items.find((s) => s.id === current)
+  const layer = active ? layerFor(active, edition) : undefined
+  const study = active && layer && passage && referenceKey(active.reference) === referenceKey(passage.canonical) ? { ...active, marks: layer.marks, layout: layer.layout } : undefined
+  const toggle = (s: Exclude<Side, null>) => setSide((cur) => (cur === s ? null : s))
+  const prev = adjacent(reference, -1)
+  const next = adjacent(reference, 1)
+
   return (
     <>
       {exporting && study && (
-        <Suspense fallback={<p role="status">Opening preview…</p>}>
-          <StudyExport
-            edition={edition}
-            selection={{ source: panel.source, ref: panel.independent ?? reference }}
-            study={study}
-            passage={passage}
-            close={() => setExporting(false)}
-          />
+        <Suspense fallback={<p role="status" className="sr-muted sr-pad">Preparing your study…</p>}>
+          <StudyExport edition={edition} selection={{ source: commentary.source, ref: commentary.independent ?? reference }} study={study} passage={passage} close={() => setExporting(false)} />
         </Suspense>
       )}
-      <main
-        hidden={exporting && !!study}
-        className="study-shell print:hidden mx-auto max-w-[1440px] px-2 py-3 sm:px-6"
-      >
-        <div className="study-actions">
-          <div className="study-identity">
-            <BookOpen aria-hidden="true" className="size-5 shrink-0 text-accent" />
-            <strong title={study?.title || reference}>{study?.title || reference}</strong>
-            <span className="study-temp-note" title="Annotations are temporary. Download your study before leaving or refreshing this page.">
-              <Info size={13} aria-hidden="true" />
-              <span>Annotations are temporary. Download your study before leaving or refreshing this page.</span>
-            </span>
-          </div>
-          {!focus && (
-            <button
-              aria-label="Commentary"
-              title="Commentary"
-              className="study-btn"
-              aria-pressed={tab === 'Commentary'}
-              onClick={() => {
-                if (tab === 'Commentary') setPanel({ ...panel, independent: undefined })
-                setTab(tab === 'Commentary' ? 'Reader' : 'Commentary')
-              }}
-            >
-              <LibraryBig size={17} />
-              <span className="hidden sm:inline">Commentary</span>
-            </button>
-          )}
-          <button
-            className="study-btn"
-            aria-label={focus ? 'Exit focus' : 'Focus'}
-            title={focus ? 'Exit focus' : 'Focus'}
-            onClick={() => setFocus(!focus)}
-          >
-            {focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            <span className="hidden sm:inline">{focus ? 'Exit focus' : 'Focus'}</span>
-          </button>
-          {!focus && (
-            <>
-              <button
-                aria-label="Export PDF"
-                title="Export PDF"
-                className="study-btn"
-                disabled={!study}
-                onClick={() => setExporting(true)}
-              >
-                <Download size={16} />
-                <span className="hidden sm:inline">Export PDF</span>
-              </button>
-              <button
-                className={primaryButton + ' study-primary'}
-                aria-label="New Study"
-                title="New Study"
-                disabled={!passage}
-                onClick={() => {
-                  createStudy(reference)
-                  setTab('Personal Notes')
-                }}
-              >
-                <Plus size={16} />
-                <span className="hidden sm:inline">New Study</span>
-              </button>
-              <button
-                title="Toggle sidebar"
-                aria-label="Toggle sidebar"
-                aria-pressed={sidebar}
-                className="study-btn max-lg:hidden"
-                onClick={() => setTab(sidebar ? 'Reader' : 'Personal Notes')}
-              >
-                <PanelRight size={17} />
-              </button>
-            </>
-          )}
-        </div>
-
-        {!focus && (
-          <nav aria-label="Study panels" className="study-segments mobile-segments grid grid-cols-3 lg:hidden">
-            {tabs.map((name, i) => (
-              <button key={name} aria-pressed={tab === name} className="study-btn" onClick={() => setTab(name)}>
-                {['Reader', 'Notes', 'Studies'][i]}
-              </button>
-            ))}
-          </nav>
-        )}
-        <div
-          className="study-board has-split grid grid-cols-1"
-          style={
-            {
-              '--side': 'min(' + side + 'px, 42vw)',
-              '--cols': ['minmax(0,1fr)', wide && !focus && 'auto', sidebar && 'var(--side)'].filter(Boolean).join(' '),
-            } as CSSProperties
-          }
-        >
-          <div ref={reader} className={'study-reader study-card ' + (sidebar ? 'max-lg:hidden' : '')}>
-            <Navigation key={reference} reference={reference} go={go}>
-              <div className="relative rounded-md focus-within:ring-2">
-                <span aria-hidden className="study-btn text-accent">
-                  {edition}
-                  <ChevronDown size={14} />
-                </span>
-                <select
-                  aria-label="Bible translation"
-                  className="absolute inset-0 w-full cursor-pointer opacity-0"
-                  value={edition}
-                  onChange={(e) => {
-                    const next = e.target.value as Edition
-                    remember(next)
-                    setEdition(next)
-                    go(reference)
-                  }}
-                >
-                  {Object.entries(editions).map(([key, item]) => (
-                    <option key={key} value={key}>
-                      {key} — {item.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </Navigation>
-            {error ? (
-              <p role="alert" className="my-8 text-danger">
-                {error}{' '}
-                <button className="study-btn" onClick={() => go(ref)}>
-                  Retry
-                </button>
-              </p>
-            ) : !passage ? (
-              <Skeleton label="Opening passage…" className="passage-skeleton">
-                <Bar kind="title" w="34%" h={30} />
-                <Bar w="18%" h={10} />
-                <TextLines count={6} last="44%" />
-              </Skeleton>
-            ) : !study ? (
-              <p className="my-6">Create a new study to continue.</p>
-            ) : (
-              <>
-                <details ref={settings} className="reading-settings">
-                  <summary aria-label="Reading settings" title="Reading settings" className="study-btn">
-                    <Type size={17} />
-                  </summary>
-                  <div className="flex flex-wrap gap-4">
-                    <label className="flex items-center gap-2" title="Use a light page for dark ink">
-                      <input type="checkbox" checked={paper} onChange={e => setPaper(e.target.checked)} />
-                      Paper Mode
-                    </label>
-                    {study.layout && (
-                      <p className="basis-full text-muted">
-                        Annotated pages keep their original line breaks. Switch to Reader for adjustable text.
-                      </p>
-                    )}
-                    <label>
-                      Text size {study.size}px{' '}
-                      <input
-                        type="range"
-                        min="16"
-                        max="28"
-                        value={study.size}
-                        onChange={(e) => editStudy(study.id, { size: +e.target.value })}
-                      />
-                    </label>
-                    <label>
-                      Reading width{' '}
-                      <input
-                        type="range"
-                        min="440"
-                        max="900"
-                        value={study.width}
-                        onChange={(e) => editStudy(study.id, { width: +e.target.value })}
-                      />
-                    </label>
-                    {sidebar && (
-                      <label className="max-lg:hidden">
-                        Panel width{' '}
-                        <input
-                          type="range"
-                          min="330"
-                          max="540"
-                          value={side}
-                          onChange={(e) => setSide(+e.target.value)}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </details>
-                <Reading
-                  key={study.id + edition}
-                  passage={passage}
-                  id={study.id}
-                  size={study.size}
-                  width={study.width}
-                  layout={study.layout}
-                  marks={study.marks}
-                />
-              </>
+      <main hidden={exporting && !!study} className={'sr-shell print:hidden' + (focus ? ' is-focus' : '')}>
+        <div className="sr-toolbar" role="toolbar" aria-label="Bible reader">
+          <div className="sr-toolbar-main">
+            <BookPicker reference={reference} go={(r) => go(r)} />
+            <label className="sr-chip sr-version">
+              <span className="sr-version-long">{editions[edition].name}</span>
+              <span className="sr-version-short">{edition}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+              <select aria-label="Bible translation" value={edition} onChange={(e) => { const v = e.target.value as Edition; remember(v); push.current = true; setEdition(v) }}>
+                {Object.entries(editions).map(([key, item]) => <option key={key} value={key}>{item.name} ({key})</option>)}
+              </select>
+            </label>
+            {!focus && (
+              <form className="sr-search" role="search" onSubmit={(e) => {
+                e.preventDefault()
+                const r = readReference(search)
+                if ('error' in r) return setSearchError(r.error)
+                setSearch('')
+                go(r.ref)
+              }}>
+                <Search size={15} aria-hidden="true" />
+                <input type="search" value={search} placeholder="Go to a passage, e.g. Rom 8:28" aria-label="Go to a passage" aria-invalid={!!searchError} aria-describedby={searchError ? 'sr-search-error' : undefined}
+                  onChange={(e) => { setSearch(e.target.value); setSearchError('') }} enterKeyHint="go" />
+              </form>
             )}
           </div>
-          {wide && !focus && <MomPane />}
-          {!wide && !focus && tab === 'Reader' && <MomDisclosure />}
-          {sidebar && (
-            <aside className={'study-panel study-card text-sm'}>
-              <div className="study-segments panel-switch max-lg:hidden">
-                {tabs.slice(1).map((name, i) => (
-                  <button
-                    key={name}
-                    aria-pressed={tab === name}
-                    className="study-btn"
-                    onClick={() => setTab(name)}
-                  >
-                    {['Notes', 'My Studies'][i]}
-                  </button>
-                ))}
+          <div className="sr-toolbar-side">
+            <button type="button" className="sr-icon" aria-label={prev ? `Previous chapter: ${prev}` : 'No previous chapter'} title={prev} disabled={!prev} onClick={() => prev && go(prev)}><ChevronLeft size={18} /></button>
+            <button type="button" className="sr-icon" aria-label={next ? `Next chapter: ${next}` : 'No next chapter'} title={next} disabled={!next} onClick={() => next && go(next)}><ChevronRight size={18} /></button>
+            <ReadingPrefs />
+            {!focus && <>
+              <div ref={tools.ref} className="sr-pop-anchor">
+                <button type="button" className="sr-icon" aria-label="Study tools" title="Study tools" aria-expanded={tools.open} onClick={() => tools.setOpen((o) => !o)}><Wrench size={17} /></button>
+                {tools.open && (
+                  <div className="sr-menu sr-tools" role="menu">
+                    <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); setAnnotating((a) => !a) }}><PenLine size={16} aria-hidden="true" />{annotating ? 'Stop annotating' : 'Annotate passage'}</button>
+                    <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); toggle('notes') }}><NotebookPen size={16} aria-hidden="true" />{side === 'notes' ? 'Hide notes' : 'Notes'}</button>
+                    <button type="button" role="menuitem" disabled={!study} onClick={() => { tools.setOpen(false); setExporting(true) }}><Download size={16} aria-hidden="true" />Download study (PDF)</button>
+                    {legacy && <button type="button" role="menuitem" onClick={() => { tools.setOpen(false); void exportLegacyStudies() }}><FileDown size={16} aria-hidden="true" />Export older saved notes</button>}
+                    <p className="sr-menu-note">Annotations and notes are temporary and stay only in this tab.</p>
+                  </div>
+                )}
               </div>
-              <div key={tab} className={'panel-content ' + (tab === 'Commentary' ? 'has-commentary' : '')}>
-                {tab === 'Commentary' && (
-                  <Suspense fallback={<p className="study-loading">Opening commentary…</p>}>
-                    <CommentaryPanel
-                      panel={panel}
-                      reference={reference}
-                      change={setPanel}
-                      close={() => {
-                        setPanel({ ...panel, independent: undefined })
-                        setTab('Reader')
-                      }}
-                    />
+              <button type="button" className="sr-icon" aria-label="Commentary" title="Commentary" aria-pressed={side === 'commentary'} onClick={() => toggle('commentary')}><LibraryBig size={17} /></button>
+              <button type="button" className="sr-icon" aria-label="Previous Service Review" title="Previous Service Review" aria-pressed={side === 'review'} onClick={() => toggle('review')}><MessagesSquare size={17} /></button>
+            </>}
+            <button type="button" className={'sr-icon' + (focus ? ' is-on' : '')} aria-label={focus ? 'Exit focus reading' : 'Focus reading'} title={focus ? 'Exit focus reading (Esc)' : 'Focus reading'} aria-pressed={focus} onClick={() => setFocus(!focus)}>
+              {focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+          </div>
+        </div>
+        {searchError && <p id="sr-search-error" role="alert" className="sr-search-error">{searchError}</p>}
+
+        <div className={'sr-body' + (side && !focus && wide ? ' has-side' : '')}>
+          <div className="sr-reader" onClick={(e) => {
+            const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-go]')
+            if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.dataset.go!); window.scrollTo({ top: 0 }) }
+          }}>
+            {error ? (
+              <div role="alert" className="sr-error">
+                <p>{error}</p>
+                <button type="button" className={secondaryButton} onClick={() => go(ref, false)}>Try Again</button>
+              </div>
+            ) : !passage || !study ? (
+              <Skeleton label="Opening passage…" className="sr-reading sr-skeleton">
+                <Bar kind="title" w="40%" h={34} />
+                <Bar w="26%" h={11} />
+                <TextLines count={9} last="52%" />
+              </Skeleton>
+            ) : (
+              <Reading key={study.id + edition} passage={passage} id={study.id} marks={study.marks} layout={study.layout} annotating={annotating} onExitAnnotate={() => setAnnotating(false)} />
+            )}
+          </div>
+          {side && !focus && (
+            <aside className={'sr-side' + (wide ? '' : ' is-sheet')} aria-label={side === 'commentary' ? 'Commentary' : side === 'review' ? 'Previous Service Review' : 'Notes'}>
+              <header className="sr-side-head">
+                <h2>{side === 'commentary' ? 'Commentary' : side === 'review' ? 'Previous Service Review' : 'Notes'}</h2>
+                <button type="button" className="sr-icon" aria-label="Close panel" onClick={() => setSide(null)}><X size={18} /></button>
+              </header>
+              <div className="sr-side-body">
+                {side === 'commentary' && (
+                  <Suspense fallback={<p className="sr-muted">Opening commentary…</p>}>
+                    <CommentaryPanel panel={commentary} reference={reference} change={setCommentary} close={() => { setCommentary({ ...commentary, independent: undefined }); setSide(null) }} />
                   </Suspense>
                 )}
-                {tab === 'Personal Notes' &&
-                  (study ? (
-                    <>
-                      <label className="note-title">
-                        Study title
-                        <input
-                          className="study-input mt-1 w-full"
-                          value={study.title}
-                          onChange={(e) => editStudy(study.id, { title: e.target.value })}
-                        />
-                      </label>
-                      <div className="mt-4 flex items-center justify-between">
-                        <label htmlFor="study-notes" className="font-semibold">
-                          Personal notes
-                        </label>
-                        <button
-                          disabled={!study.notes}
-                          className="study-btn"
-                          onClick={() => setConfirm({ study, notes: true })}
-                        >
-                          Clear notes
-                        </button>
-                      </div>
-                      <textarea
-                        id="study-notes"
-                        spellCheck={false}
-                        autoComplete="off"
-                        placeholder="Write observations, questions or reflections…"
-                        value={study.notes}
-                        onChange={(e) => editStudy(study.id, { notes: e.target.value })}
-                        className="study-notepad"
-                      />
-                    </>
-                  ) : (
-                    <p>Open a passage to write notes.</p>
-                  ))}
-                {tab === 'My Studies' && (
-                  <Library
-                    selected={current}
-                    edition={edition}
-                    items={items}
-                    choose={choose}
-                    remove={(s) => setConfirm({ study: s, notes: false })}
-                  />
+                {side === 'review' && (
+                  <Suspense fallback={<p className="sr-muted">Opening the previous review…</p>}>
+                    <PreviousMinutes focus={start.context} />
+                  </Suspense>
                 )}
-                {tab !== 'Commentary' && (
-                  <p className="mt-3 text-xs leading-5 text-muted">
-                    Notes and annotations stay only in this tab and aren’t saved anywhere. Reloading or closing the
-                    page clears them, so download your study first. Other people, even on this account, never see them.
-                  </p>
+                {side === 'notes' && study && (
+                  <>
+                    <p className="sr-temp"><Info size={14} aria-hidden="true" /> {TEMP}</p>
+                    <label htmlFor="sr-notes" className="sr-notes-label">Notes on {reference}</label>
+                    <textarea id="sr-notes" className="sr-notes" spellCheck={false} placeholder="Write observations, questions or reflections…" value={study.notes} onChange={(e) => editStudy(study.id, { notes: e.target.value })} />
+                    <button type="button" className={primaryButton} onClick={() => setExporting(true)}><Download size={15} aria-hidden="true" /> Download study (PDF)</button>
+                  </>
                 )}
               </div>
             </aside>
           )}
         </div>
-        <ConfirmDialog
-          open={!!confirm}
-          title={confirm?.notes ? 'Clear notes?' : 'Delete this study?'}
-          message={
-            'This permanently removes ' +
-            (confirm?.notes ? 'the notes for ' : 'the study ') +
-            (confirm?.study.title || reference) +
-            ' from this browser.'
-          }
-          confirmLabel={confirm?.notes ? 'Clear notes' : 'Delete study'}
-          onCancel={() => setConfirm(undefined)}
-          onConfirm={() => {
-            if (!confirm) return
-            if (confirm.notes) editStudy(confirm.study.id, { notes: '' })
-            else {
-              const next = items.find((s) => s.id !== confirm.study.id)
-              deleteStudy(confirm.study.id)
-              if (next && active?.id === confirm.study.id) choose(next)
-            }
-            setConfirm(undefined)
-          }}
-        />
+        {focus && <button type="button" className="sr-focus-exit" onClick={() => setFocus(false)}><Minimize2 size={15} aria-hidden="true" /> Exit focus</button>}
       </main>
     </>
   )
