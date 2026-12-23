@@ -70,6 +70,8 @@ type Rpc = { ok: boolean; reason?: string; rev?: number; version?: number; value
 export function useSharedDraft(editorName: string | null) {
   const client = supabase!
   const [date, setDateState] = useState(initialDate)
+  // The date chosen most recently (set synchronously): a slower answer for a date left behind is ignored.
+  const selected = useRef<string | null>(null)
   const [state, setState] = useState<SharedState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -176,6 +178,7 @@ export function useSharedDraft(editorName: string | null) {
   const reload = useCallback(async () => {
     const d = stateRef.current?.date ?? date
     const { data, error } = await client.rpc('open_liturgy_draft', { p_date: d, p_template: detectTemplate(d) })
+    if ((selected.current ?? date) !== d) return
     if (error || !data) {
       setSaveError('Could not load the shared draft.')
       return
@@ -438,6 +441,7 @@ export function useSharedDraft(editorName: string | null) {
       setEditors([])
       setArrivals([])
       tracker.current = newTracker()
+      selected.current = d
       setDateState(d)
     },
     [commit, sendAll],

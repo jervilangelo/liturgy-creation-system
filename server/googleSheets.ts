@@ -113,7 +113,7 @@ export async function sheetsFetch<T>(config: SheetsConfig, path: string, init: R
   return (await res.json()) as T
 }
 
-const quoteSheet = (name: string) => `'${name.replace(/'/g, "''")}'`
+export const quoteSheet = (name: string) => `'${name.replace(/'/g, "''")}'`
 
 let tabCache: { key: string; title: string; until: number } | null = null
 
@@ -121,7 +121,7 @@ let tabCache: { key: string; title: string; until: number } | null = null
  * The tab that holds the SongList table (today "Song List"). Found by the table's name
  * on each new instance, so renaming the tab or moving the table keeps working.
  */
-async function songTab(config: SheetsConfig): Promise<string> {
+export async function songTab(config: SheetsConfig): Promise<string> {
   const key = `${config.spreadsheetId}:${config.sheetName}`
   if (tabCache?.key === key && tabCache.until > Date.now()) return tabCache.title
   const meta = await sheetsFetch<{ sheets?: { properties?: { title?: string }; tables?: { name?: string }[] }[] }>(
@@ -143,7 +143,7 @@ export function columnLetter(index: number): string {
   return s
 }
 
-interface Layout {
+export interface Layout {
   headerRow: number // 0-based index into the values array
   title: number
   lastSung: number
@@ -166,7 +166,7 @@ export function findLayout(values: unknown[][]): Layout {
 }
 
 /** Every row of the sheet, unformatted (dates as serial numbers). No fixed row range. */
-async function readValues(config: SheetsConfig): Promise<unknown[][]> {
+export async function readValues(config: SheetsConfig): Promise<unknown[][]> {
   const range = encodeURIComponent(quoteSheet(await songTab(config)))
   const data = await sheetsFetch<{ values?: unknown[][] }>(
     config,

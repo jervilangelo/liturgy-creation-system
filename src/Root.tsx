@@ -21,6 +21,7 @@ const failedShell = (module: Module) => ({
   default: ({ onSignOut }: { onSignOut?: () => void }) => <ModuleShell module={module} onSignOut={onSignOut} failed />,
 })
 const loadWorship = () => import('./pages/WorshipPage')
+const loadSuggestions = () => import('./pages/SongSuggestionPage')
 const loadBulletin = () => import('./pages/BulletinPage')
 const loadStudy = () => import('./pages/StudyAreaPage')
 const loadReview = () => import('./pages/ServiceReviewPage')
@@ -29,6 +30,7 @@ const loadResources = () => import('./pages/ResourcesPage')
 // Kids Ministry is a work in progress: its notice loads in place of the workspace until it is ready.
 const loadKids = () => (KIDS_MINISTRY_AVAILABLE ? import('./pages/KidsMinistryPage') : import('./pages/KidsComingSoon'))
 const WorshipPage = lazy(() => loadWorship().catch(() => failedShell('worship')))
+const SongSuggestionPage = lazy(() => loadSuggestions().catch(() => failedShell('suggestions')))
 const BulletinPage = lazy(() => loadBulletin().catch(() => failedShell('bulletin')))
 const StudyAreaPage = lazy(() => loadStudy().catch(() => failedShell('study')))
 const MiscellaneousPage = lazy(() => loadMisc().catch(() => failedShell('misc')))
@@ -74,7 +76,7 @@ function Workspace() {
   const module = useModule()
   // Service Leader and Reader lists from the Admin Console, kept current while the app is open.
   useEffect(() => startVolunteerSync(), [])
-  const independent = module === 'study' || module === 'worship' || module === 'bulletin' || module === 'misc' || module === 'kids' || module === 'resources'
+  const independent = module === 'study' || module === 'worship' || module === 'suggestions' || module === 'bulletin' || module === 'misc' || module === 'kids' || module === 'resources'
   const [planningMounted, setPlanningMounted] = useState(!independent)
   if (!independent && !planningMounted) setPlanningMounted(true)
   const onSignOut = () => void signOut()
@@ -84,7 +86,7 @@ function Workspace() {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500))
     const cancel = window.cancelIdleCallback ?? window.clearTimeout
     const id = idle(() => {
-      for (const load of [loadWorship, loadReview, loadStudy, loadBulletin, loadMisc, loadKids, loadResources]) void load().catch(() => {})
+      for (const load of [loadWorship, loadSuggestions, loadReview, loadStudy, loadBulletin, loadMisc, loadKids, loadResources]) void load().catch(() => {})
     })
     return () => cancel(id)
   }, [])
@@ -97,6 +99,9 @@ function Workspace() {
       </div>}
       {module === 'worship' && <Suspense fallback={<ModuleShell module="worship" onSignOut={onSignOut} className="worship" />}>
         <WorshipPage onSignOut={onSignOut} />
+      </Suspense>}
+      {module === 'suggestions' && <Suspense fallback={<ModuleShell module="suggestions" onSignOut={onSignOut} className="suggestions-page" />}>
+        <SongSuggestionPage onSignOut={onSignOut} />
       </Suspense>}
       {module === 'bulletin' && <Suspense fallback={<ModuleShell module="bulletin" onSignOut={onSignOut} className="bulletin-module" />}>
         <BulletinPage onSignOut={onSignOut} />

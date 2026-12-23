@@ -148,6 +148,12 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      cpp_song_registrations: {
+        Row: { service_date: string; slot: string; title: string; title_key: string; mode: string; status: string; detail: string | null; previous_title: string | null; songlist_row: number | null; attempts: number; claimed_at: string | null; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       song_recordings: {
         Row: { song_key: string; song_title: string; video_id: string; video_title: string | null; channel_title: string | null; updated_by: string | null; updated_at: string }
         Insert: { song_key: string; song_title: string; video_id: string; video_title?: string | null; channel_title?: string | null; updated_by?: string | null; updated_at?: string }

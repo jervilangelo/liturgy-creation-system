@@ -268,6 +268,22 @@ export default function App({ onSignOut, module, active = true }: {
         result.sync.status === 'synced' ? 'success' : 'error',
         3500,
       )
+      // CPP: new songs go into the official SongList (safe to repeat; Song Suggestion shows the outcome).
+      if (draft.templateId === 'cpp' && (draft.values.cppSong1Mode === 'new' || draft.values.cppSong2Mode === 'new')) {
+        const values = { ...draft.values } as Record<string, string>
+        void import('./services/songSuggestions')
+          .then((m) => m.registerFinalizedCpp(draft.date, values))
+          .then((results) => {
+            const added = results.filter((r) => r.status === 'registered').length
+            const stuck = results.some((r) => r.status === 'failed' || r.status === 'pending')
+            if (stuck) showToast('Liturgy saved. Adding the new songs to the SongList is pending; retry from Song Suggestion.', 'error', 5000)
+            else if (added) {
+              showToast(added === 1 ? 'New CPP song added to the SongList.' : 'New CPP songs added to the SongList.', 'success', 3500)
+              library.refresh({ force: true })
+            }
+          })
+          .catch(() => showToast('Liturgy saved. Adding the new songs to the SongList is pending; retry from Song Suggestion.', 'error', 5000))
+      }
     } catch (e) {
       if (claimed) await collab?.reopen() // the save failed: undo the finalization
       if (e instanceof LiturgyConflictError) setConflict({ current: e.current })

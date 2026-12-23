@@ -7,6 +7,7 @@ export type ModuleState = 'loading' | 'ready' | 'failed'
 export const MODULE_COPY: Record<Module, { title: string; detail: string }> = {
   planning: { title: 'Preparing your workspace…', detail: 'Loading liturgy templates and song library.' },
   worship: { title: 'Preparing your worship workspace…', detail: 'Retrieving songs and chord information.' },
+  suggestions: { title: 'Preparing song suggestions…', detail: 'Retrieving proposed songs and upcoming CPP selections.' },
   misc: { title: 'Preparing your workspace…', detail: 'Retrieving the upcoming liturgy and publishing status.' },
   bulletin: { title: 'Preparing your document…', detail: 'Loading templates, fonts, and service information.' },
   review: { title: 'Preparing your workspace…', detail: 'Retrieving service records and meeting minutes.' },

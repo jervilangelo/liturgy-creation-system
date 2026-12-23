@@ -47,6 +47,8 @@
   "rewrites": [
     { "source": "/worship-planning", "destination": "/index.html" },
     { "source": "/worship-planning/(.*)", "destination": "/index.html" },
+    { "source": "/song-suggestion", "destination": "/index.html" },
+    { "source": "/song-suggestion/(.*)", "destination": "/index.html" },
     { "source": "/bulletin", "destination": "/index.html" },
     { "source": "/bulletin/(.*)", "destination": "/index.html" },
     { "source": "/miscellaneous", "destination": "/index.html" },
