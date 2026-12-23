@@ -1084,3 +1084,130 @@ html.study-focus .study-page.workspace { padding-left: 0 !important }
 }
 @media (prefers-reduced-motion: reduce) { .sr-menu, .sr-nav-pop, .sr-side, .sr-sheet[open] { animation: none } }
 :root[data-ui-theme='glass'] .sr-side, :root[data-ui-theme='glass'] .sr-nav-pop, :root[data-ui-theme='glass'] .sr-menu { background: color-mix(in srgb, var(--color-surface) 97%, var(--color-ground)) }
+/* ================= Annotated passage (AnnotatedPassage) =================
+   The Scripture stays themed HTML. Highlights paint in an SVG beneath it, ink and shapes in an
+   SVG above it; neither layer takes pointer events (hit-testing is geometric). */
+.ap-outer { width: 100%; min-width: 0 }
+.ap-frame { position: relative; margin: 0 auto; max-width: none }
+.ap-surface { position: relative; transform-origin: top left; -webkit-tap-highlight-color: transparent }
+.ap-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none }
+.ap-layer * { pointer-events: none }
+.ap-under { z-index: 0 }
+.ap-text { position: relative; z-index: 1; font-size: var(--passage-size, 19px); line-height: var(--passage-leading, 1.75) }
+.ap-text > div { font-size: var(--passage-size, 19px) !important; line-height: var(--passage-leading, 1.75) !important }
+.ap-text h3 { margin: 1.4em 0 .4em; font-size: .78em; letter-spacing: .01em; color: var(--color-ink) }
+.ap-text[data-headings='off'] h3 { display: none }
+.ap-text[data-verses='off'] sup { display: none }
+.ap-text sup { color: var(--color-muted) }
+.ap-over { z-index: 2 }
+.ap-laser { z-index: 4 }
+.ap-surface:not(.tool-read) .ap-text { user-select: none; -webkit-user-select: none }
+.ap-surface.tool-select { cursor: default }
+.ap-surface:is(.tool-fine, .tool-pen, .tool-marker, .tool-highlight, .tool-underline, .tool-ellipse, .tool-rect, .tool-line, .tool-arrow) { cursor: crosshair }
+.ap-surface.tool-text { cursor: text }
+.ap-surface.tool-eraser { cursor: cell }
+.ap-surface.tool-laser { cursor: none }
+.ap-selection { fill: none; stroke: var(--at-gold); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.ap-note { position: absolute; z-index: 3; min-width: 80px; padding: 6px 9px; border-left: 3px solid; border-radius: 4px 8px 8px 4px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); box-shadow: 0 2px 10px rgb(0 0 0 / .10); font-family: system-ui, sans-serif; line-height: 1.35; overflow-wrap: anywhere }
+.ap-note-text { white-space: pre-wrap }
+.ap-note.is-selected { outline: 1.5px dashed var(--at-gold); outline-offset: 3px }
+.ap-note.is-editing { padding: 0; resize: horizontal; overflow: hidden }
+.ap-note textarea { display: block; width: 100%; min-height: 3.2em; padding: 6px 9px; border: 0; background: transparent; color: inherit; font: inherit; line-height: 1.35; resize: none; outline: none; field-sizing: content }
+.ap-surface.tool-text .ap-note, .ap-surface.tool-select .ap-note { cursor: move }
+
+:root { --at-gold: #a87a12 }
+@media screen { :root[data-theme='dark'] { --at-gold: #e8c063 } }
+
+/* ================= Annotation toolbar ================= */
+.at-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 5px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 4px 16px rgb(0 0 0 / .06) }
+.at-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px }
+.at-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 38px; height: 38px; padding: 0 8px; border-radius: 10px; color: var(--color-ink); font-size: 13px; font-weight: 600; transition: background-color 120ms, color 120ms }
+.at-btn:hover:not(:disabled) { background: var(--color-raised) }
+.at-btn:disabled { opacity: .38; cursor: default }
+.at-btn[aria-pressed='true'] { color: var(--at-gold); background: color-mix(in srgb, var(--at-gold) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--at-gold) 45%, transparent) }
+.at-btn.at-danger { color: var(--color-danger) }
+.at-split { padding: 0 4px 0 8px }
+.at-menu-anchor { position: relative }
+.at-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; display: grid; min-width: 190px; padding: 6px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 12px 32px rgb(0 0 0 / .16); animation: sr-pop 160ms cubic-bezier(.32,.72,0,1) both }
+.at-group:last-child .at-pop { left: auto; right: 0 }
+.at-pop > button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; font-size: 14px; text-align: left; color: var(--color-ink) }
+.at-pop > button:hover { background: var(--color-raised) }
+.at-pop > button[aria-checked='true'] { color: var(--at-gold); font-weight: 650 }
+.at-pen-sample { display: inline-block; width: 22px; border-radius: 9px }
+.at-pen-sample.is-fine { height: 2px } .at-pen-sample.is-pen { height: 4px } .at-pen-sample.is-marker { height: 8px }
+.at-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .25), 0 0 0 1px var(--color-line) }
+.at-style { display: grid; gap: 10px; width: 230px; padding: 4px }
+.at-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
+.at-colors button { display: grid; place-items: center; height: 40px; border-radius: 10px }
+.at-colors button span { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .22) }
+.at-colors button[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--at-gold) }
+.at-range { display: grid; gap: 2px; font-size: 12.5px; color: var(--color-muted) }
+.at-range input { width: 100%; accent-color: var(--at-gold) }
+.at-hint { font-size: 12px; color: var(--color-muted) }
+.at-confirm { display: inline-flex; gap: 2px }
+.sr-annotate { position: sticky; top: 64px; z-index: 15; max-width: 820px; margin: 0 auto 16px }
+@media (max-width: 639px) {
+  .sr-annotate { top: 8px }
+  /* One row that scrolls sideways; popovers are fixed so they are not clipped. */
+  .at-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none }
+  .at-bar::-webkit-scrollbar { display: none }
+  .at-group { flex-wrap: nowrap }
+  .at-btn { min-width: 42px; height: 42px }
+  .at-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)) }
+  .at-group:last-child .at-pop { left: 12px; right: 12px }
+  .at-style { width: auto }
+}
+
+/* ================= Presentation mode ================= */
+html.study-present .study-page .module-rail, html.study-present .study-page .app-header, html.study-present .study-page .sr-toolbar, html.study-present .study-page .sr-search-error { display: none }
+html.study-present .study-page.workspace { padding-left: 0 !important }
+html.study-present, html.study-present body { background: var(--color-ground) }
+.sr-shell.is-present { max-width: none; min-height: 100dvh; padding: 0 max(20px, env(safe-area-inset-right)) 120px max(20px, env(safe-area-inset-left)); background: var(--color-ground); color: var(--color-ink) }
+.sr-shell.is-present .sr-body { padding-top: calc(var(--sp-dock, 56px) + 36px) }
+.sr-shell.is-present[data-bar='bottom'] .sr-body { padding-top: 40px }
+.sr-shell.is-present[data-bar='bottom'] { padding-bottom: calc(var(--sp-dock, 56px) + 48px) }
+.sr-shell.is-present .sr-reading { max-width: none !important }
+.sr-shell.is-present .sr-title h1 { font-size: clamp(30px, 3.4vw, 54px) }
+.sr-shell.is-present .sr-pager, .sr-shell.is-present .sr-attribution { max-width: 900px; margin-left: auto; margin-right: auto }
+[data-look='light'] {
+  --color-ground: #fbfaf6; --color-surface: #ffffff; --color-raised: #eeeeeb; --color-line: #e3e3df; --color-control: #cbcbc5;
+  --color-ink: #1d1d1b; --color-muted: #5c5a55; --color-faint: #6b6963; --color-accent: #3c6455; --color-accent-soft: #e3ebe6;
+  --color-notice-bg: #fbf5e6; --color-notice-line: #ecdcaf; --color-notice-ink: #7a4a0c; --at-gold: #a87a12; color-scheme: light
+}
+[data-look='dark'] {
+  --color-ground: #0e1012; --color-surface: #1b1e21; --color-raised: #282c30; --color-line: #383d41; --color-control: #545c62;
+  --color-ink: #eceef0; --color-muted: #b8bec4; --color-faint: #a3aab2; --color-accent: #91ceb4; --color-accent-soft: #233e35;
+  --color-notice-bg: #392f20; --color-notice-line: #68512b; --color-notice-ink: #efc47a; --at-gold: #e8c063; color-scheme: dark
+}
+.sp-dock { position: fixed; left: 50%; z-index: 50; display: grid; gap: 6px; width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); transition: opacity 200ms }
+.sp-dock[data-bar='top'] { top: max(12px, env(safe-area-inset-top)) }
+.sp-dock[data-bar='bottom'] { bottom: max(12px, env(safe-area-inset-bottom)) }
+.sp-dock[data-bar='bottom'] { grid-auto-flow: row; }
+.sp-dock[data-bar='bottom'] > .sp-bar { order: 2 }
+.sp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 5px; border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgb(0 0 0 / .18); color: var(--color-ink) }
+.sp-bar .sr-chip { height: 38px }
+.sp-sep { width: 1px; height: 24px; margin: 0 2px; background: var(--color-line) }
+.sp-zoom { min-width: 46px; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--color-muted) }
+.sp-collapsed { justify-self: center; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-ink); font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / .16) }
+.sp-dock .at-bar { box-shadow: 0 10px 30px rgb(0 0 0 / .18); background: color-mix(in srgb, var(--color-surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px) }
+.sp-dock[data-bar='bottom'] .at-pop, .sp-dock[data-bar='bottom'] .sr-menu { top: auto; bottom: calc(100% + 6px) }
+.sp-more { display: grid; gap: 10px; width: 240px; padding: 6px }
+.sp-more label { display: grid; gap: 3px; font-size: 12.5px; color: var(--color-muted) }
+.sp-more .sr-seg button { flex: 1 }
+.sp-check { display: flex !important; grid-auto-flow: column; align-items: center; gap: 8px !important; font-size: 14px !important; color: var(--color-ink) !important }
+@media (max-width: 639px) {
+  /* Fixed popovers must anchor to the screen: no transform or backdrop filter on their ancestors. */
+  .sr-toolbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--color-ground) }
+  .sr-toolbar .sr-present-btn { display: none }
+  .sp-dock { left: 8px; right: 8px; width: auto; max-width: none; transform: none }
+  .sp-bar, .sp-dock .at-bar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--color-surface) }
+}
+@media (prefers-reduced-motion: reduce) { .at-pop { animation: none } }
+
+/* Export: the annotated passage on paper. */
+.study-paper .ap-print { width: 100%; overflow: hidden }
+@media print {
+  .study-paper .ap-print { overflow: visible }
+  .study-paper .ap-surface { zoom: var(--ap-print-zoom) !important }
+  .ap-note { box-shadow: none }
+}

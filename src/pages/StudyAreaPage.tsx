@@ -1,16 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, memo, type CSSProperties } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Download, FileDown, Info, LibraryBig, Maximize2, MessagesSquare, Minimize2, NotebookPen, PenLine, Search, Wrench, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, memo } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, ChevronsUp, Download, FileDown, Info, LibraryBig, Maximize2, MessagesSquare, Minimize2, Moon, NotebookPen, PanelBottom, PanelTop, PenLine, Presentation, Search, SlidersHorizontal, Sun, Wrench, X } from 'lucide-react'
 import { ESV_COPYRIGHT, type Passage } from '../../shared/scripture'
 import { fetchPassage } from '../services/scripture'
 import { editions, isEdition, referenceKey, type Edition } from '../../shared/editions'
 import { preference, remember, reportView } from '../services/edition'
-import { layerFor, editStudy, clearStudies, hasUnsavedStudies, visitReference, useStudies } from '../services/studies'
-import { usePrefs, WIDTHS } from '../services/readingPrefs'
+import { editStudy, clearStudies, hasUnsavedStudies, visitReference, useStudies } from '../services/studies'
+import { annotationKey, clearAllAnnotations, hasUnsavedAnnotations, useAnnotations } from '../services/annotations'
+import { setPrefs, usePrefs, WIDTHS } from '../services/readingPrefs'
 import { Header } from '../components/Header'
 import { ModuleLoading } from '../components/ModuleLoading'
 import { MODULE_COPY, useModuleEntry } from '../components/moduleEntry'
 import { primaryButton, secondaryButton } from '../components/ActionButtons'
-import { PassageText } from '../components/scripture/PassageModal'
+import { AnnotatedPassage, type AnnSettings } from '../components/study/AnnotatedPassage'
+import { AnnotationToolbar } from '../components/study/AnnotationToolbar'
 import { BookPicker } from '../components/study/BookPicker'
 import { ReadingPrefs } from '../components/study/ReadingPrefs'
 import { adjacent } from '../utils/bible'
@@ -24,12 +26,24 @@ import type { Panel as CommentarySelection } from '../components/study/Commentar
 // Everything beyond the passage loads only when it is first opened.
 const CommentaryPanel = lazy(() => import('../components/study/Commentary'))
 const StudyExport = lazy(() => import('../components/study/StudyExport'))
-const Annotations = lazy(() => import('../components/study/Annotations'))
 const PreviousMinutes = lazy(() => import('../components/study/PreviousMinutes').then((m) => ({ default: m.PreviousMinutes })))
 
 type Side = 'commentary' | 'review' | 'notes' | null
 const LAST = 'study-last'
-const TEMP = 'Your annotations are temporary. Download your study before refreshing or leaving this page.'
+const TEMP = 'Annotations are temporary. Download your study before refreshing or leaving.'
+const PRESENT = 'study-present-view'
+/** How Presentation Mode looks (remembered on this device; never any annotation). */
+interface Present { zoom: number; look: 'light' | 'dark'; bar: 'top' | 'bottom' }
+function readPresent(): Present {
+  const dark = document.documentElement.dataset.theme === 'dark'
+  try {
+    const p = JSON.parse(localStorage.getItem(PRESENT) ?? '{}')
+    return { zoom: p.zoom >= 0.8 && p.zoom <= 2.4 ? p.zoom : 1.4, look: p.look === 'light' || p.look === 'dark' ? p.look : dark ? 'dark' : 'light', bar: p.bar === 'bottom' ? 'bottom' : 'top' }
+  } catch {
+    return { zoom: 1.4, look: dark ? 'dark' : 'light', bar: 'top' }
+  }
+}
+const START: AnnSettings = { tool: 'pen', color: '#e5484d', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16 }
 
 function initialLocation(): { ref: string; edition: Edition; context: string | null } {
   const q = new URLSearchParams(location.search)
@@ -50,15 +64,19 @@ function initialLocation(): { ref: string; edition: Edition; context: string | n
 /** The title already names the passage; a first line that only repeats it is dropped. */
 const withoutReferenceLine = (text: string, canonical: string) => text.replace(/^\s*([^\n]*)\n/, (line, first: string) => (first.trim().toLowerCase() === canonical.trim().toLowerCase() ? '' : line))
 
-const Reading = memo(function Reading({ passage, id, marks, layout, annotating, onExitAnnotate }: {
+const Reading = memo(function Reading({ passage, pageKey, settings, tools, zoom, presenting, selected, onSelect }: {
   passage: Passage
-  id: string
-  marks: ReturnType<typeof layerFor>['marks']
-  layout: ReturnType<typeof layerFor>['layout']
-  annotating: boolean
-  onExitAnnotate: () => void
+  pageKey: string
+  settings: AnnSettings
+  /** Annotation tools are active (otherwise the passage only reads). */
+  tools: boolean
+  zoom: number
+  presenting: boolean
+  selected: string | null
+  onSelect: (id: string | null) => void
 }) {
   const prefs = usePrefs()
+  const { items } = useAnnotations(pageKey)
   const edition = passage.edition ?? 'ESV'
   useEffect(() => {
     const token = passage.fumsToken
@@ -68,29 +86,20 @@ const Reading = memo(function Reading({ passage, id, marks, layout, annotating, 
   }, [passage])
   const prev = adjacent(passage.canonical, -1)
   const next = adjacent(passage.canonical, 1)
+  const text = withoutReferenceLine(passage.text, passage.canonical)
   return (
-    <article
-      className="sr-reading"
-      onCopy={(e) => edition !== 'ESV' && e.preventDefault()}
-      style={{ '--passage-size': prefs.size + 'px', '--passage-leading': String(prefs.leading), maxWidth: WIDTHS[prefs.width] } as CSSProperties}
-      data-verses={prefs.verses ? 'on' : 'off'}
-      data-headings={prefs.headings ? 'on' : 'off'}
-    >
-      <header className="sr-title">
+    <article className="sr-reading" onCopy={(e) => edition !== 'ESV' && e.preventDefault()} style={presenting ? undefined : { maxWidth: WIDTHS[prefs.width] }}>
+      <header className="sr-title" style={presenting ? { maxWidth: WIDTHS[prefs.width] * zoom, margin: '0 auto 20px' } : undefined}>
         <h1>{passage.canonical}</h1>
         <p>{editions[edition].name}</p>
       </header>
       {passage.limited && <p role="alert" className="sr-notice">The provider may have shortened this selection. Try a smaller range.</p>}
-      {annotating ? (
-        <Suspense fallback={<p className="sr-muted">Preparing annotation tools…</p>}>
-          <p className="sr-temp"><Info size={14} aria-hidden="true" /> {TEMP}</p>
-          <Annotations edition={edition} text={passage.text} id={id} width={WIDTHS[prefs.width]} size={prefs.size} layout={layout} marks={marks} exit={onExitAnnotate} />
-        </Suspense>
-      ) : (
-        <div className="sr-prose">
-          <PassageText text={withoutReferenceLine(passage.text, passage.canonical)} canonical={passage.canonical} />
-        </div>
-      )}
+      {(tools || items.length > 0) && !presenting && <p className="sr-temp"><Info size={14} aria-hidden="true" /> {TEMP}</p>}
+      <div className="sr-prose">
+        <AnnotatedPassage pageKey={pageKey} text={text} canonical={passage.canonical} settings={settings} readOnly={!tools} zoom={presenting ? zoom : 1}
+          live={{ size: prefs.size, leading: prefs.leading, verses: prefs.verses, headings: prefs.headings, maxWidth: WIDTHS[prefs.width] }}
+          selected={selected} onSelect={onSelect} />
+      </div>
       <nav className="sr-pager" aria-label="Chapters">
         {prev ? <a href={'?passage=' + encodeURIComponent(prev)} data-go={prev}><ChevronLeft size={15} aria-hidden="true" />{prev}</a> : <span />}
         {next ? <a href={'?passage=' + encodeURIComponent(next)} data-go={next}>{next}<ChevronRight size={15} aria-hidden="true" /></a> : <span />}
@@ -125,6 +134,40 @@ function useMenu() {
   return { open, setOpen, ref }
 }
 
+/** Presentation layout: width, spacing, verses, headings and where the controls sit. */
+function PresentMenu({ present, change }: { present: Present; change: (p: Partial<Present>) => void }) {
+  const menu = useMenu()
+  const prefs = usePrefs()
+  return (
+    <div ref={menu.ref} className="sr-pop-anchor">
+      <button type="button" className="sr-icon" aria-label="Presentation layout" title="Layout" aria-expanded={menu.open} onClick={() => menu.setOpen((o) => !o)}><SlidersHorizontal size={17} /></button>
+      {menu.open && (
+        <div className="sr-menu sp-more" role="dialog" aria-label="Presentation layout">
+          <label>Width
+            <div className="sr-seg sr-seg-small" role="radiogroup" aria-label="Width">
+              {(['narrow', 'medium', 'wide'] as const).map((w) => <button key={w} type="button" role="radio" aria-checked={prefs.width === w} onClick={() => setPrefs({ width: w })}>{w[0].toUpperCase() + w.slice(1)}</button>)}
+            </div>
+          </label>
+          <label>Line spacing
+            <div className="sr-seg sr-seg-small" role="radiogroup" aria-label="Line spacing">
+              {([['Tight', 1.55], ['Normal', 1.75], ['Loose', 2]] as const).map(([t, v]) => <button key={t} type="button" role="radio" aria-checked={prefs.leading === v} onClick={() => setPrefs({ leading: v })}>{t}</button>)}
+            </div>
+          </label>
+          <label className="sp-check"><input type="checkbox" checked={prefs.verses} onChange={(e) => setPrefs({ verses: e.target.checked })} /> Verse numbers</label>
+          <label className="sp-check"><input type="checkbox" checked={prefs.headings} onChange={(e) => setPrefs({ headings: e.target.checked })} /> Section headings</label>
+          <label>Controls
+            <div className="sr-seg sr-seg-small" role="radiogroup" aria-label="Controls position">
+              <button type="button" role="radio" aria-checked={present.bar === 'top'} onClick={() => change({ bar: 'top' })}><PanelTop size={14} aria-hidden="true" /> Top</button>
+              <button type="button" role="radio" aria-checked={present.bar === 'bottom'} onClick={() => change({ bar: 'bottom' })}><PanelBottom size={14} aria-hidden="true" /> Bottom</button>
+            </div>
+          </label>
+          <p className="sr-muted">Once a passage has annotations its layout is held so marks stay on their words; size still scales.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Workspace({ onReady }: { onReady: () => void }) {
   const [start] = useState(initialLocation)
   const [ref, setRef] = useState(start.ref)
@@ -138,6 +181,11 @@ function Workspace({ onReady }: { onReady: () => void }) {
   const [side, setSide] = useState<Side>(null)
   const [annotating, setAnnotating] = useState(false)
   const [focus, setFocus] = useState(false)
+  const [presenting, setPresenting] = useState(false)
+  const [present, setPresent] = useState(readPresent)
+  const [collapsed, setCollapsed] = useState(false)
+  const [settings, setSettings] = useState<AnnSettings>(START)
+  const [selected, setSelected] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [search, setSearch] = useState('')
   const [searchError, setSearchError] = useState('')
@@ -172,7 +220,7 @@ function Workspace({ onReady }: { onReady: () => void }) {
   const go = useCallback((next: string, record = true) => {
     push.current = record
     setSearchError('')
-    setAnnotating(false)
+    setSelected(null)
     setRef(next)
     retry((n) => n + 1)
   }, [])
@@ -228,6 +276,66 @@ function Workspace({ onReady }: { onReady: () => void }) {
       document.documentElement.classList.remove('study-focus')
     }
   }, [focus])
+  // Presentation Mode: fullscreen where the browser allows it, otherwise a full-window view.
+  const fullscreen = useRef(false)
+  const shell = useRef<HTMLElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
+  // The passage starts below (or ends above) the floating controls, whatever their height.
+  useEffect(() => {
+    const el = dock.current
+    if (!presenting || !el) return
+    const ro = new ResizeObserver(() => shell.current?.style.setProperty('--sp-dock', el.offsetHeight + 'px'))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [presenting, collapsed])
+  const enterPresent = () => {
+    setFocus(false)
+    setPresenting(true)
+    setCollapsed(false)
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void }
+    try {
+      if (document.fullscreenEnabled && el.requestFullscreen) el.requestFullscreen().then(() => (fullscreen.current = true), () => {})
+      else el.webkitRequestFullscreen?.()
+    } catch {
+      /* the full-window view still works */
+    }
+  }
+  const exitPresent = useCallback(() => {
+    setPresenting(false)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }, [])
+  useEffect(() => {
+    document.documentElement.classList.toggle('study-present', presenting)
+    if (!presenting) return
+    const change = () => {
+      if (!document.fullscreenElement && fullscreen.current) {
+        fullscreen.current = false
+        setPresenting(false)
+      }
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.fullscreenElement || document.querySelector('dialog[open]') || (e.target as HTMLElement).closest('input,textarea,select')) return
+      setPresenting(false)
+    }
+    document.addEventListener('fullscreenchange', change)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('fullscreenchange', change)
+      document.removeEventListener('keydown', key)
+      document.documentElement.classList.remove('study-present')
+    }
+  }, [presenting])
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRESENT, JSON.stringify(present))
+    } catch {
+      /* this visit only */
+    }
+  }, [present])
+  const download = () => {
+    exitPresent()
+    setExporting(true)
+  }
   useEffect(() => {
     const open = () => setExporting(true)
     window.addEventListener('study:export', open)
@@ -236,8 +344,23 @@ function Workspace({ onReady }: { onReady: () => void }) {
 
   const reference = passage?.canonical ?? ref
   const active = items.find((s) => s.id === current)
-  const layer = active ? layerFor(active, edition) : undefined
-  const study = active && layer && passage && referenceKey(active.reference) === referenceKey(passage.canonical) ? { ...active, marks: layer.marks, layout: layer.layout } : undefined
+  const study = active && passage && referenceKey(active.reference) === referenceKey(passage.canonical) ? active : undefined
+  const pageKey = annotationKey(reference, edition)
+  const zoomBy = (d: number) => setPresent((p) => ({ ...p, zoom: Math.round(Math.min(2.4, Math.max(0.8, p.zoom + d)) * 10) / 10 }))
+  const translation = (
+    <label className="sr-chip sr-version">
+      <span className="sr-version-long">{editions[edition].name}</span>
+      <span className="sr-version-short">{edition}</span>
+      <ChevronDown size={14} aria-hidden="true" />
+      <select aria-label="Bible translation" value={edition} onChange={(e) => { const v = e.target.value as Edition; remember(v); push.current = true; setSelected(null); setEdition(v) }}>
+        {Object.entries(editions).map(([key, item]) => <option key={key} value={key}>{item.name} ({key})</option>)}
+      </select>
+    </label>
+  )
+  const toolbar = passage && study && (
+    <AnnotationToolbar pageKey={pageKey} settings={settings} onChange={setSettings} selected={selected} onSelect={setSelected}
+      onDownload={download} onPresent={enterPresent} presenting={presenting} canDownload={!!study} />
+  )
   const toggle = (s: Exclude<Side, null>) => setSide((cur) => (cur === s ? null : s))
   const prev = adjacent(reference, -1)
   const next = adjacent(reference, 1)
@@ -246,21 +369,16 @@ function Workspace({ onReady }: { onReady: () => void }) {
     <>
       {exporting && study && (
         <Suspense fallback={<p role="status" className="sr-muted sr-pad">Preparing your study…</p>}>
-          <StudyExport edition={edition} selection={{ source: commentary.source, ref: commentary.independent ?? reference }} study={study} passage={passage} close={() => setExporting(false)} />
+          <StudyExport edition={edition} selection={{ source: commentary.source, ref: commentary.independent ?? reference }} study={study} passage={passage} pageKey={pageKey}
+            text={passage ? withoutReferenceLine(passage.text, passage.canonical) : ''} close={() => setExporting(false)} />
         </Suspense>
       )}
-      <main hidden={exporting && !!study} className={'sr-shell print:hidden' + (focus ? ' is-focus' : '')}>
+      <main ref={shell} hidden={exporting && !!study} className={'sr-shell print:hidden' + (focus ? ' is-focus' : '') + (presenting ? ' is-present' : '')}
+        data-look={presenting ? present.look : undefined} data-bar={presenting ? present.bar : undefined}>
         <div className="sr-toolbar" role="toolbar" aria-label="Bible reader">
           <div className="sr-toolbar-main">
             <BookPicker reference={reference} go={(r) => go(r)} />
-            <label className="sr-chip sr-version">
-              <span className="sr-version-long">{editions[edition].name}</span>
-              <span className="sr-version-short">{edition}</span>
-              <ChevronDown size={14} aria-hidden="true" />
-              <select aria-label="Bible translation" value={edition} onChange={(e) => { const v = e.target.value as Edition; remember(v); push.current = true; setEdition(v) }}>
-                {Object.entries(editions).map(([key, item]) => <option key={key} value={key}>{item.name} ({key})</option>)}
-              </select>
-            </label>
+            {translation}
             {!focus && (
               <form className="sr-search" role="search" onSubmit={(e) => {
                 e.preventDefault()
@@ -284,9 +402,10 @@ function Workspace({ onReady }: { onReady: () => void }) {
                 <button type="button" className="sr-icon" aria-label="Study tools" title="Study tools" aria-expanded={tools.open} onClick={() => tools.setOpen((o) => !o)}><Wrench size={17} /></button>
                 {tools.open && (
                   <div className="sr-menu sr-tools" role="menu">
-                    <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); setAnnotating((a) => !a) }}><PenLine size={16} aria-hidden="true" />{annotating ? 'Stop annotating' : 'Annotate passage'}</button>
+                    <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); setSelected(null); setAnnotating((a) => !a) }}><PenLine size={16} aria-hidden="true" />{annotating ? 'Stop annotating' : 'Annotate passage'}</button>
                     <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); toggle('notes') }}><NotebookPen size={16} aria-hidden="true" />{side === 'notes' ? 'Hide notes' : 'Notes'}</button>
                     <button type="button" role="menuitem" disabled={!study} onClick={() => { tools.setOpen(false); setExporting(true) }}><Download size={16} aria-hidden="true" />Download study (PDF)</button>
+                    <button type="button" role="menuitem" disabled={!passage} onClick={() => { tools.setOpen(false); enterPresent() }}><Presentation size={16} aria-hidden="true" />Presentation mode</button>
                     {legacy && <button type="button" role="menuitem" onClick={() => { tools.setOpen(false); void exportLegacyStudies() }}><FileDown size={16} aria-hidden="true" />Export older saved notes</button>}
                     <p className="sr-menu-note">Annotations and notes are temporary and stay only in this tab.</p>
                   </div>
@@ -295,6 +414,7 @@ function Workspace({ onReady }: { onReady: () => void }) {
               <button type="button" className="sr-icon" aria-label="Commentary" title="Commentary" aria-pressed={side === 'commentary'} onClick={() => toggle('commentary')}><LibraryBig size={17} /></button>
               <button type="button" className="sr-icon" aria-label="Previous Service Review" title="Previous Service Review" aria-pressed={side === 'review'} onClick={() => toggle('review')}><MessagesSquare size={17} /></button>
             </>}
+            {!focus && <button type="button" className="sr-icon sr-present-btn" aria-label="Presentation mode" title="Presentation mode" onClick={enterPresent}><Presentation size={17} /></button>}
             <button type="button" className={'sr-icon' + (focus ? ' is-on' : '')} aria-label={focus ? 'Exit focus reading' : 'Focus reading'} title={focus ? 'Exit focus reading (Esc)' : 'Focus reading'} aria-pressed={focus} onClick={() => setFocus(!focus)}>
               {focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
@@ -302,7 +422,34 @@ function Workspace({ onReady }: { onReady: () => void }) {
         </div>
         {searchError && <p id="sr-search-error" role="alert" className="sr-search-error">{searchError}</p>}
 
-        <div className={'sr-body' + (side && !focus && wide ? ' has-side' : '')}>
+        {presenting && (
+          <div ref={dock} className="sp-dock" data-bar={present.bar}>
+            {collapsed ? (
+              <button type="button" className="sp-collapsed" onClick={() => setCollapsed(false)}>{present.bar === 'top' ? <ChevronsDown size={15} aria-hidden="true" /> : <ChevronsUp size={15} aria-hidden="true" />} Show controls</button>
+            ) : (
+              <>
+                <div className="sp-bar" role="toolbar" aria-label="Presentation">
+                  <BookPicker reference={reference} go={(r) => go(r)} />
+                  {translation}
+                  <button type="button" className="sr-icon" aria-label={prev ? `Previous chapter: ${prev}` : 'No previous chapter'} title={prev} disabled={!prev} onClick={() => prev && go(prev)}><ChevronLeft size={18} /></button>
+                  <button type="button" className="sr-icon" aria-label={next ? `Next chapter: ${next}` : 'No next chapter'} title={next} disabled={!next} onClick={() => next && go(next)}><ChevronRight size={18} /></button>
+                  <span className="sp-sep" aria-hidden="true" />
+                  <button type="button" className="sr-icon" aria-label="Smaller" title="Smaller" disabled={present.zoom <= 0.8} onClick={() => zoomBy(-0.1)}><span className="text-[12px] font-semibold">A−</span></button>
+                  <output className="sp-zoom" aria-label="Zoom">{Math.round(present.zoom * 100)}%</output>
+                  <button type="button" className="sr-icon" aria-label="Larger" title="Larger" disabled={present.zoom >= 2.4} onClick={() => zoomBy(0.1)}><span className="text-[16px] font-semibold">A+</span></button>
+                  <PresentMenu present={present} change={(p) => setPresent((cur) => ({ ...cur, ...p }))} />
+                  <button type="button" className="sr-icon" aria-label={present.look === 'dark' ? 'Light presentation' : 'Dark presentation'} title={present.look === 'dark' ? 'Light' : 'Dark'} onClick={() => setPresent((p) => ({ ...p, look: p.look === 'dark' ? 'light' : 'dark' }))}>{present.look === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
+                  <span className="sp-sep" aria-hidden="true" />
+                  <button type="button" className={'sr-icon' + (annotating ? ' is-on' : '')} aria-label="Annotation tools" title="Annotation tools" aria-pressed={annotating} onClick={() => { setSelected(null); setAnnotating((a) => !a) }}><PenLine size={17} /></button>
+                  <button type="button" className="sr-icon" aria-label="Hide controls" title="Hide controls" onClick={() => setCollapsed(true)}>{present.bar === 'top' ? <ChevronsUp size={17} /> : <ChevronsDown size={17} />}</button>
+                  <button type="button" className="sr-icon" aria-label="Exit presentation" title="Exit presentation (Esc)" onClick={exitPresent}><Minimize2 size={17} /></button>
+                </div>
+                {annotating && toolbar}
+              </>
+            )}
+          </div>
+        )}
+        <div className={'sr-body' + (side && !focus && !presenting && wide ? ' has-side' : '')}>
           <div className="sr-reader" onClick={(e) => {
             const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-go]')
             if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.dataset.go!); window.scrollTo({ top: 0 }) }
@@ -319,10 +466,13 @@ function Workspace({ onReady }: { onReady: () => void }) {
                 <TextLines count={9} last="52%" />
               </Skeleton>
             ) : (
-              <Reading key={study.id + edition} passage={passage} id={study.id} marks={study.marks} layout={study.layout} annotating={annotating} onExitAnnotate={() => setAnnotating(false)} />
+              <>
+                {annotating && !presenting && <div className="sr-annotate">{toolbar}</div>}
+                <Reading passage={passage} pageKey={pageKey} settings={settings} tools={annotating} zoom={present.zoom} presenting={presenting} selected={selected} onSelect={setSelected} />
+              </>
             )}
           </div>
-          {side && !focus && (
+          {side && !focus && !presenting && (
             <aside className={'sr-side' + (wide ? '' : ' is-sheet')} aria-label={side === 'commentary' ? 'Commentary' : side === 'review' ? 'Previous Service Review' : 'Notes'}>
               <header className="sr-side-head">
                 <h2>{side === 'commentary' ? 'Commentary' : side === 'review' ? 'Previous Service Review' : 'Notes'}</h2>
@@ -383,8 +533,9 @@ export default function StudyAreaPage({ onSignOut }: { onSignOut: () => void }) 
   const onReady = useCallback(() => setOpened(true), [])
   const entry = useModuleEntry(opened ? 'ready' : 'loading')
   const signOut = () => {
-    if (hasUnsavedStudies()) return setLeaving(true)
+    if (hasUnsavedStudies() || hasUnsavedAnnotations()) return setLeaving(true)
     clearStudies()
+    clearAllAnnotations()
     onSignOut()
   }
   return (
@@ -396,7 +547,7 @@ export default function StudyAreaPage({ onSignOut }: { onSignOut: () => void }) 
         <LeaveStudyDialog
           onCancel={() => setLeaving(false)}
           onDownload={() => { setLeaving(false); window.dispatchEvent(new Event('study:export')) }}
-          onDiscard={() => { setLeaving(false); clearStudies(); onSignOut() }}
+          onDiscard={() => { setLeaving(false); clearStudies(); clearAllAnnotations(); onSignOut() }}
         />
       )}
     </div>

@@ -2,32 +2,36 @@ import { useEffect, useState } from 'react'
 import type { Edition } from '../../../shared/editions'
 import { ESV_COPYRIGHT, type Passage } from '../../../shared/scripture'
 import { markExported, type Study } from '../../services/studies'
+import { markAnnotationsExported, useAnnotations } from '../../services/annotations'
+import { usePrefs } from '../../services/readingPrefs'
 import { commentary, sources, type Commentary, type Selection } from '../../services/commentary'
 import { exportLimit } from '../../utils/studyExport'
-import { makeLayout, fingerprint, type Layout } from '../../utils/studyLayout'
 import { primaryButton } from '../ActionButtons'
-import { StudySheet } from './StudySheet'
+import { AnnotatedPassage, type AnnSettings } from './AnnotatedPassage'
+
+const READ: AnnSettings = { tool: 'read', color: '#000', highlight: '#ffd60a', thickness: 1, opacity: 1, eraser: 12, fontSize: 16 }
 
 interface Props {
   study: Study
   passage?: Passage
   edition: Edition
   selection: Selection
+  /** The passage's annotation page and the text exactly as the reader shows it. */
+  pageKey: string
+  text: string
   close: () => void
 }
 
-export default function StudyExport({ study, passage, edition, selection, close }: Props) {
+export default function StudyExport({ study, passage, edition, selection, pageKey, text, close }: Props) {
   const reason = exportLimit(edition, passage)
-  const existing = passage && study.layout?.signature === fingerprint(passage.text) ? study.layout : undefined
-  const mismatch = !!study.marks.length && !existing
+  const { items } = useAnnotations(pageKey)
+  const prefs = usePrefs()
   const [scripture, setScripture] = useState(!reason)
-  const [marks, setMarks] = useState(!mismatch && !reason)
+  const [marks, setMarks] = useState(!reason)
   const [notes, setNotes] = useState(true)
   const [reference, setReference] = useState(true)
   const [include, setInclude] = useState(false)
   const [extra, setExtra] = useState<Commentary | null>()
-  const [layout, setLayout] = useState<Layout | undefined>(existing)
-  const [failed, setFailed] = useState(false)
   const [paper, setPaper] = useState('A4')
   const [orientation, setOrientation] = useState('portrait')
   const { source, ref } = selection
@@ -47,20 +51,6 @@ export default function StudyExport({ study, passage, edition, selection, close 
     }
   }, [include, source, ref])
   useEffect(() => {
-    if (!scripture || !passage || layout) return
-    let live = true
-    makeLayout(passage.text, 640, 19)
-      .then((result) => {
-        if (live) setLayout(result)
-      })
-      .catch(() => {
-        if (live) setFailed(true)
-      })
-    return () => {
-      live = false
-    }
-  }, [scripture, passage, layout])
-  useEffect(() => {
     const title = document.title
     const date = new Date(study.updated).toLocaleDateString('sv-SE', { timeZone: 'Asia/Manila' })
     document.title = 'ECCM-Study-' + study.reference.replace(/[^a-z0-9]+/gi, '-') + '-' + edition + '-' + date
@@ -70,10 +60,9 @@ export default function StudyExport({ study, passage, edition, selection, close 
     }
   }, [study.updated, study.reference, edition])
   const ready =
-    (!scripture || (!reason && layout && !failed)) &&
+    (!scripture || !reason) &&
     (!include || extra) &&
     (scripture || reference || include || (notes && study.notes.trim()))
-  const width = orientation === 'landscape' ? 115 : paper === 'A4' ? 165 : 158
   return (
     <main className="study-export mx-auto p-3 sm:p-6 print:max-w-none print:p-0">
       <style>
@@ -88,7 +77,7 @@ export default function StudyExport({ study, passage, edition, selection, close 
           <button className="study-btn" onClick={close}>
             Back to study
           </button>
-          <button className={primaryButton + ' study-primary'} disabled={!ready} onClick={() => { window.print(); markExported() }}>
+          <button className={primaryButton + ' study-primary'} disabled={!ready} onClick={() => { window.print(); markExported(); if (marks && scripture) markAnnotationsExported() }}>
             Download PDF
           </button>
         </div>
@@ -106,11 +95,11 @@ export default function StudyExport({ study, passage, edition, selection, close 
           <label>
             <input
               type="checkbox"
-              disabled={!scripture || mismatch}
+              disabled={!scripture || !items.length}
               checked={scripture && marks}
               onChange={(e) => setMarks(e.target.checked)}
             />{' '}
-            Annotations
+            Annotations{items.length ? ` (${items.length})` : ' (none)'}
           </label>
           <label>
             <input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Personal notes
@@ -166,36 +155,32 @@ export default function StudyExport({ study, passage, edition, selection, close 
           {reason || 'For noncommercial ministry use.'} Choose Save as PDF in the print dialog and disable browser
           headers and footers.
         </p>
-        {mismatch && <p role="alert">The passage changed. Artwork cannot be aligned and is excluded.</p>}
         {!ready && (
           <p role="status">
             {include && !extra
               ? extra === null
                 ? 'Commentary unavailable. Uncheck it to continue.'
                 : 'Loading commentary…'
-              : scripture
-                ? failed
-                  ? 'Page layout failed. Reopen the preview to retry.'
-                  : 'Preparing pages…'
-                : 'Select content to export.'}
+              : 'Select content to export.'}
           </p>
         )}
       </section>
       {ready && (
-        <article className="study-paper mx-auto max-w-[178mm] bg-white p-4 text-black wrap-anywhere sm:p-8 print:p-0">
+        <article data-look="light" className="study-paper mx-auto max-w-[178mm] bg-white p-4 text-black wrap-anywhere sm:p-8 print:p-0">
           <h1 className="text-xl font-semibold">{study.title || 'Personal study'}</h1>
           {(scripture || reference) && (
             <p className="mt-1 text-sm">
               {study.reference} ({edition})
             </p>
           )}
-          {scripture && layout && passage && (
+          {scripture && passage && (
             <>
-              {layout.pages.map((_, index) => (
-                <div key={index} className="mx-auto my-3 break-inside-avoid" style={{ maxWidth: width + 'mm' }}>
-                  <StudySheet layout={layout} index={index} text={passage.text} marks={marks ? study.marks : []} />
+              <div className="my-4">
+                <div className="ap-print">
+                  <AnnotatedPassage pageKey={marks ? pageKey : pageKey + '|plain'} text={text} canonical={passage.canonical} settings={READ} readOnly fit
+                    live={{ size: prefs.size, leading: prefs.leading, verses: prefs.verses, headings: prefs.headings, maxWidth: 640 }} />
                 </div>
-              ))}
+              </div>
               <p className="text-xs">
                 {ESV_COPYRIGHT.replace('Publishers.', 'Publishers. ESV Text Edition: 2025.').replace(
                   'translated into',

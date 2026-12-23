@@ -1,10 +1,9 @@
-import type { Layout, Mark } from '../utils/studyLayout'
 import { useSyncExternalStore } from 'react'
 
-import { referenceKey, type Edition } from '../../shared/editions'
+import { referenceKey } from '../../shared/editions'
 
 /**
- * Study Area sessions: annotations, drawings, highlights and personal notes. They are temporary
+ * Study Area sessions: personal notes (annotations live in services/annotations). They are temporary
  * and private to this browser tab: kept in memory only (never in localStorage, sessionStorage,
  * IndexedDB, Supabase or any cloud storage), so a reload, a new tab or another device starts clean,
  * even on the shared account. The PDF export is how a study is kept.
@@ -12,15 +11,11 @@ import { referenceKey, type Edition } from '../../shared/editions'
  * Earlier versions kept studies in this browser's IndexedDB database "eccm-personal-studies". It
  * is no longer read or written; it is left in place (not deleted automatically).
  */
-type Layer = { marks: Mark[]; layout?: Layout }
 export interface Study {
-  layers?: Partial<Record<Edition, Layer>>
   id: string
   title: string
   reference: string
   notes: string
-  marks: Mark[]
-  layout?: Layout
   created: number
   updated: number
   size: number
@@ -43,7 +38,7 @@ const subscribe = (fn: () => void) => {
     listeners.delete(fn)
   }
 }
-const hasWork = (s: Study) => !!s.notes.trim() || s.marks.length > 0 || Object.values(s.layers ?? {}).some((l) => !!l?.marks.length)
+const hasWork = (s: Study) => !!s.notes.trim()
 function publish(change: Partial<Library>, work = false) {
   library = { ...library, ...change }
   if (work) library = { ...library, unsaved: library.items.some(hasWork) }
@@ -54,26 +49,18 @@ function publish(change: Partial<Library>, work = false) {
 export function flush() {}
 export function loadStudies() {}
 
-export function editStudy(id: string, patch: Partial<Pick<Study, 'notes' | 'title' | 'size' | 'width' | 'marks' | 'layout' | 'layers'>>) {
+export function editStudy(id: string, patch: Partial<Pick<Study, 'notes' | 'title' | 'size' | 'width'>>) {
   const item = library.items.find((s) => s.id === id)
   if (!item) return
-  const work = 'notes' in patch || 'marks' in patch || 'layers' in patch
+  const work = 'notes' in patch
   publish({ items: [{ ...item, ...patch, updated: Date.now() }, ...library.items.filter((s) => s !== item)] }, work)
-}
-export function layerFor(study: Study, edition: Edition): Layer {
-  return edition === 'ESV' ? study : study.layers?.[edition] ?? { marks: [] }
-}
-export function saveLayer(id: string, edition: Edition, layer: Layer) {
-  if (edition === 'ESV') return editStudy(id, layer)
-  const item = library.items.find((s) => s.id === id)
-  if (item) editStudy(id, { layers: { ...item.layers, [edition]: layer } })
 }
 export function createStudy(reference: string, source?: Study) {
   const now = Date.now()
   const id = crypto.randomUUID()
   const current = library.items.find((s) => s.id === library.current)
   const study: Study = {
-    notes: '', marks: [], size: current?.size ?? 19, width: current?.width ?? 700, ...source,
+    notes: '', size: current?.size ?? 19, width: current?.width ?? 700, ...source,
     reference, id, title: source ? source.title + ' (copy)' : reference, updated: now, created: now,
   }
   publish({ items: [study, ...library.items], current: id }, !!source)
